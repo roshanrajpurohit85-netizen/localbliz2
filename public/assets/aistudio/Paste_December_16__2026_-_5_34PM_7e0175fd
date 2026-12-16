@@ -1,0 +1,927 @@
+# LOCALBIZ AI — COMPLETE PREMIUM SAAS TRANSFORMATION & BUSINESS INTELLIGENCE ENGINE
+
+## 1. YOUR ROLE AND OBJECTIVE
+
+Act as a combined team of:
+- Senior SaaS product architect.
+- Principal UI/UX designer.
+- Creative director.
+- Senior frontend engineer.
+- Backend and database architect.
+- Geospatial intelligence engineer.
+- Data scientist.
+- Product security and QA engineer.
+
+You are working on an existing application called **LocalBiz AI**.
+
+The application already has working features. This is not a request to rebuild it from zero.
+
+Your mission is to transform it into a professional, commercially credible, visually distinctive business intelligence platform for small and local businesses, particularly in India.
+
+The objective is to combine:
+
+1. Premium visual design.
+2. Powerful but understandable business intelligence.
+3. Genuine local competitor discovery.
+4. Offline-market opportunity estimation.
+5. Financial and customer analysis.
+6. Practical AI-powered business recommendations.
+7. An intuitive, connected user experience.
+8. A reliable, scalable backend.
+
+The final product must feel like a mature SaaS company has designed and engineered it.
+
+Do not create another generic AI dashboard.
+
+---
+
+# 2. RESEARCH BEFORE IMPLEMENTATION
+
+Do not immediately start coding.
+
+First, research the following products and their design approaches using their current public websites, product demonstrations, design documentation and relevant engineering resources.
+
+### Design and product references
+
+**CRED — https://cred.club**
+Study:
+- Visual identity.
+- Typography.
+- Graphic compositions.
+- Brand personality.
+- Motion design.
+- Attention to detail.
+
+**Apple — https://www.apple.com**
+Study:
+- Product storytelling.
+- Scroll-based animation.
+- Section composition.
+- Editorial typography.
+- 3D product demonstrations.
+- Whitespace and visual hierarchy.
+
+**Linear — https://linear.app**
+Study:
+- Dashboard architecture.
+- Navigation.
+- Product interactions.
+- Keyboard accessibility.
+- Component consistency.
+- Information hierarchy.
+
+Also study:
+https://linear.app/method
+
+**Stripe — https://stripe.com**
+Study:
+- Explaining complicated products.
+- Product illustrations.
+- Dashboard presentations.
+- Data visualisations.
+- Documentation and navigation.
+
+**Notion — https://www.notion.com**
+Study:
+- Onboarding.
+- Guided product discovery.
+- Feature explanations.
+- User-friendly workflows.
+
+**Shopify — https://www.shopify.com**
+Study:
+- Merchant-focused user experience.
+- Operational dashboards.
+- Forms and interactions.
+- Design consistency.
+
+Study its Polaris design documentation:
+https://shopify.dev/docs/api/polaris
+
+**QuickBooks — https://quickbooks.intuit.com**
+Study:
+- Financial dashboards.
+- Business performance indicators.
+- Cash-flow presentation.
+- Financial explanations.
+
+### Research deliverable
+
+Before implementing the design, create an internal comparison of these products.
+
+Identify:
+- What makes their designs distinctive.
+- How they establish visual hierarchy.
+- How they organise complex products.
+- How they guide first-time users.
+- How they use graphics.
+- How they animate interfaces.
+- How they display complex information.
+- What can genuinely improve LocalBiz AI.
+
+Do not copy their websites.
+
+Translate their strongest design principles into an original LocalBiz AI design language.
+
+---
+
+# 3. AUDIT THE COMPLETE EXISTING PRODUCT
+
+Inspect the existing application before modifying it.
+
+Understand:
+
+- All public pages.
+- All authenticated pages.
+- Every major feature.
+- Existing frontend architecture.
+- Backend structure.
+- Database and relationships.
+- APIs and integrations.
+- AI integrations.
+- Authentication.
+- User permissions.
+- Existing calculations.
+- Data persistence.
+- Current design system.
+- Mobile experience.
+
+Create an internal implementation map showing:
+
+| Component | Current state | Proposed improvement |
+|---|---|---|
+| Public website | Audit | Refine |
+| Dashboard | Audit | Improve |
+| Financial intelligence | Audit | Preserve and improve |
+| Local market | Audit | Extend |
+| Customer intelligence | Audit | Improve |
+| Recommendations | Audit | Improve |
+| Growth simulator | Audit | Improve |
+| Reports | Audit | Improve |
+| AI assistant | Audit | Improve |
+| Backend | Audit | Strengthen |
+| Geospatial system | Audit | Build or extend |
+
+Do not delete existing working features.
+
+Do not replace real backend functionality with static demonstrations.
+
+Preserve existing APIs, routes, user data, calculations and authentication wherever possible.
+
+If an architectural improvement is necessary, implement migrations carefully and preserve backward compatibility.
+
+---
+
+# 4. THE CORE PRODUCT IDENTITY
+
+LocalBiz AI should communicate one simple promise:
+
+**Understand your business. Discover your market. Make smarter decisions.**
+
+The platform should help local business owners answer five questions:
+
+1. How is my business performing?
+2. What is happening around my business?
+3. What do my customers think?
+4. What should I improve?
+5. How do I measure whether my actions are working?
+
+Build the product around this connected journey:
+
+BUSINESS INFORMATION → BUSINESS ANALYSIS → MARKET DISCOVERY → CUSTOMER INTELLIGENCE → RECOMMENDATIONS → ACTION → PERFORMANCE TRACKING.
+
+The application must not feel like a collection of unrelated tools.
+
+Every module should contribute to the same business-growth journey.
+
+---
+
+# 5. PREMIUM VISUAL DESIGN SYSTEM
+
+Create an original visual direction.
+
+Use lessons from CRED, Apple, Linear and Stripe, but establish LocalBiz AI's own identity.
+
+### Brand personality
+
+- Premium.
+- Intelligent.
+- Modern.
+- Trustworthy.
+- Precise.
+- Confident.
+- Approachable.
+
+### Existing brand colours
+
+Preserve and refine the current palette:
+
+- Midnight: #10131B
+- Navy: #18243A
+- Light background: #F5F6F8
+- White: #FFFFFF
+- Teal: #13B8A6
+- Lavender: #B9A0F5
+- Amber: #E7A85C
+- Main text: #171B24
+- Secondary text: #727987
+- Borders: #E7E9EE
+
+Create semantic tokens for:
+- Primary surfaces.
+- Secondary surfaces.
+- Interactive elements.
+- AI-related elements.
+- Success states.
+- Warnings.
+- Errors.
+- Data visualisation colours.
+
+Do not use all accent colours simultaneously.
+
+### Typography
+
+Introduce a real typography system.
+
+Suggested direction:
+
+- Instrument Serif or DM Serif Display for selected editorial headlines.
+- Inter or Manrope for interface and body content.
+- Tabular numerical styling for financial figures.
+
+Create separate styles for:
+- Marketing headlines.
+- Page titles.
+- Section headings.
+- Module headings.
+- Card titles.
+- KPI figures.
+- Body content.
+- Supporting descriptions.
+- Buttons.
+- Navigation.
+- Chart labels.
+- Financial data.
+- Report content.
+
+Different modules may have different typographic personalities while retaining a consistent overall system.
+
+Load and verify the actual fonts. Do not merely define font-family values without applying them.
+
+### Layout system
+
+Create consistent rules for:
+- Spacing.
+- Grid structures.
+- Container widths.
+- Alignment.
+- Shadows.
+- Borders.
+- Radii.
+- Responsive breakpoints.
+- Component hierarchy.
+
+Avoid giving every component identical rounded corners and shadows.
+
+The interface should have intentional visual rhythm.
+
+---
+
+# 6. ORIGINAL GRAPHICS AND 3D EXPERIENCES
+
+Create a reusable visual asset library.
+
+Do not rely on generic stock illustrations or random AI-looking gradients.
+
+Create original visuals for:
+
+- Business performance.
+- Financial intelligence.
+- Revenue and expenses.
+- Market opportunities.
+- Competitor positioning.
+- Customer sentiment.
+- Business recommendations.
+- Growth opportunities.
+- Business progress.
+- Reports.
+
+Use SVG, custom illustrations, data-driven graphics and selective 3D.
+
+### 3D experiences
+
+**Marketing homepage:**
+
+Build an original 3D visual representing business data turning into intelligence.
+
+It could use connected geometric objects, layered data surfaces or abstract structures.
+
+**Business Intelligence:**
+
+Use carefully designed dimensional graphics to explain financial relationships. Keep the underlying charts easy to read.
+
+**Local Market:**
+
+Use an interactive geospatial experience, market clusters and commercial activity layers.
+
+**Customer Voice:**
+
+Use animated sentiment and theme visualisations.
+
+**Recommendations:**
+
+Use visual problem-to-action journeys.
+
+**Growth Simulator:**
+
+Allow users to change assumptions and see scenario visualisations respond.
+
+**Reports:**
+
+Use sophisticated editorial layouts and animated data presentation where appropriate.
+
+Do not use 3D merely for decoration.
+
+The graphics must explain or strengthen the information being presented.
+
+### Motion technologies
+
+Choose appropriately for the existing architecture:
+- Three.js.
+- React Three Fiber where applicable.
+- GSAP.
+- Motion / Framer Motion.
+- SVG animation.
+- CSS transforms.
+- Rive or Lottie where appropriate.
+
+Use a small, compatible technology stack rather than adding unnecessary dependencies.
+
+Ensure 3D assets are lazy-loaded, dispose of unused resources, pause when off-screen and provide accessible static alternatives.
+
+Respect reduced-motion preferences.
+
+---
+
+# 7. COMPLETE APPLICATION EXPERIENCE
+
+Preserve the current working modules while organising them around understandable business tasks.
+
+Suggested main workspace:
+
+1. Overview.
+2. Understand My Business.
+3. Explore My Market.
+4. Understand My Customers.
+5. Improve My Business.
+6. Reports.
+7. AI Business Assistant.
+
+Secondary tools should be placed inside the relevant modules rather than unnecessarily expanding the main navigation.
+
+### Overview
+
+Answer:
+- How is the business performing?
+- What has changed?
+- What needs attention?
+- What should I do next?
+
+### Understand My Business
+
+Include actual financial analysis, revenue, expenses, profitability, trends, SWOT and business reports.
+
+### Explore My Market
+
+Include nearby competitor discovery, market comparisons and the new offline-business intelligence system described below.
+
+### Understand My Customers
+
+Include feedback analysis, sentiment, recurring themes and customer preferences.
+
+### Improve My Business
+
+Include recommendations, action plans, growth scenarios and progress measurement.
+
+### Reports
+
+Present structured business and market reports.
+
+### AI Business Assistant
+
+Answer questions using actual available business context and verified data.
+
+Keep the first-time experience simple.
+
+A business owner should understand what the platform does within 30 seconds and know how to start within two minutes.
+
+---
+
+# 8. MAJOR NEW FEATURE: OFFLINE BUSINESS INTELLIGENCE
+
+## The opportunity
+
+Many small businesses operate in physical markets without maintaining a Google Business Profile or appearing in online business directories.
+
+This creates a gap in ordinary online competitor discovery.
+
+A local clothing store might find several competitors online, yet an actual commercial market may contain many additional physical shops that are not visible in its online search results.
+
+LocalBiz AI should help business owners understand both:
+
+1. Businesses that can be discovered through online listings.
+2. Areas where additional offline commercial activity may exist but is not adequately represented in online data.
+
+This should become one of the platform's distinctive capabilities.
+
+However, the system must never present unverified shops or speculative counts as confirmed facts.
+
+## A. Build a multi-layer local market intelligence map
+
+Create a map with separate selectable layers.
+
+### Layer 1: Online-listed businesses
+
+Use authorised data sources to discover available nearby businesses.
+
+Display:
+- Business name.
+- Category.
+- Approximate location.
+- Distance.
+- Available listing information.
+- Source.
+- Last updated date.
+
+Where Google Places API is used, comply with its display, attribution, retention, storage, mapping and other applicable terms.
+
+Important: Google Places results are search results, not a complete census of businesses in a neighbourhood.
+
+Do not use Google Places results to manufacture an independent dataset of businesses or infer the number of unlisted businesses.
+
+### Layer 2: Commercial activity potential
+
+Identify areas that may contain significant offline commercial activity.
+
+Use independent, appropriately licensed sources such as:
+
+- Overture Maps.
+- OpenStreetMap.
+- GHSL.
+- WorldPop.
+- Municipal open-data datasets where available.
+- Independently obtained business registries.
+- Field surveys and verified observations.
+
+Reference documentation:
+
+https://docs.overturemaps.org/
+
+https://www.openstreetmap.org/copyright
+
+https://ghsl.jrc.ec.europa.eu/
+
+https://www.worldpop.org/
+
+https://h3geo.org/
+
+Evaluate source quality, freshness, geographical coverage and licensing individually.
+
+Do not assume that any single source provides complete coverage.
+
+### Layer 3: Offline-business opportunity
+
+Create a separate layer for estimated commercial activity that may not be represented in online directories.
+
+The system should distinguish between:
+
+- Confirmed listed businesses.
+- Independently recorded businesses.
+- Commercially active locations.
+- Survey-validated unlisted businesses.
+- Estimated market opportunity.
+
+Never represent estimated commercial activity as individually verified businesses.
+
+## B. Geospatial intelligence engine
+
+Build a reliable geographic analysis pipeline.
+
+Use the existing mapping stack where suitable. Otherwise evaluate:
+
+- PostgreSQL with PostGIS.
+- H3 geographic indexing.
+- GeoJSON.
+- OpenStreetMap-based map rendering where licensing permits.
+- A permitted map provider.
+- A separate licensed business-data source.
+
+Divide the selected area into geographic cells or appropriate street segments.
+
+Allow users to:
+- Search for a location.
+- Select a business category.
+- Choose a search radius.
+- Draw or select an area.
+- Compare nearby commercial zones.
+- Toggle geographic layers.
+- Inspect individual confirmed listings.
+- View area-level opportunity summaries.
+
+Create a consistent geography and spatial reference system.
+
+Do not confuse map tiles, geographic boundaries and business records. They are separate data types and need appropriate providers and licensing.
+
+## C. Commercial activity estimation
+
+Build an explainable estimation model.
+
+Potential independent inputs:
+
+- Commercial and retail land-use indicators.
+- Non-residential built-up surface.
+- Street-network characteristics.
+- Independently mapped amenities.
+- Population distribution.
+- Verified business records.
+- Commercial corridor observations.
+- Local survey data.
+
+Do not directly convert population density into shop counts.
+
+Do not directly convert Google listing counts into total physical businesses.
+
+Create a commercial activity potential score based on defensible features and a documented methodology.
+
+Possible outputs:
+- High commercial activity potential.
+- Medium commercial activity potential.
+- Low commercial activity potential.
+- Limited data coverage.
+- Insufficient validation.
+
+The score must be explainable.
+
+Show which data sources and observations contributed to it.
+
+## D. Estimate the offline listing gap using validation
+
+This is an important statistical requirement.
+
+Where local field surveys or suitable business-owner responses are available:
+
+1. Stratify a selected area into commercial activity groups.
+2. Sample street segments or geographic units.
+3. Count actual operating storefronts in the sampled locations.
+4. Record whether sampled businesses have a verified online listing status, preferably through owner confirmation or another permitted validation method.
+5. Apply sampling weights to estimate totals.
+6. Calculate uncertainty intervals using an appropriate cluster-aware statistical method.
+7. Store sample sizes, survey dates, coverage and methodology.
+8. Publish the estimation method and limitations.
+
+Only calculate an estimated unlisted-business count when sufficient representative evidence exists.
+
+A statistically meaningful estimate should show:
+- Estimated total physical businesses.
+- Estimated online-listed proportion.
+- Estimated unlisted proportion.
+- Estimated number or range of unlisted businesses.
+- Confidence interval.
+- Sample size.
+- Survey date.
+- Data coverage.
+
+If validation is insufficient, show commercial activity potential instead of an invented listing-gap count.
+
+Do not create fake sample sizes, confidence percentages, business counts or survey evidence.
+
+## E. Market map visualisation
+
+Design an interactive, professional intelligence interface.
+
+Visual elements:
+
+- Online business markers.
+- Category filters.
+- Commercial activity heatmap or polygons.
+- Survey-validated opportunity areas.
+- Area comparison.
+- Geographic boundaries.
+- Map legend.
+- Source and confidence indicators.
+
+Use different visual treatments for different evidence categories.
+
+For example:
+
+- Confirmed online listings: individual map markers.
+- Estimated commercial activity: shaded geographic cells.
+- Survey-validated opportunity: a separate highlighted layer.
+- Insufficient coverage: clearly labelled uncertain regions.
+
+Do not put random shop icons into areas based on assumptions.
+
+## F. User-facing market intelligence report
+
+When users select an area, produce a report that explains:
+
+**1. Online market visibility**
+
+How many relevant listings were returned by the selected authorised search and what categories were found.
+
+**2. Commercial activity**
+
+Which locations show evidence of high commercial activity.
+
+**3. Market coverage**
+
+Where available data is strong, incomplete or outdated.
+
+**4. Offline opportunity**
+
+Whether there is a validated estimate of potentially unlisted business activity or only an unvalidated commercial activity indicator.
+
+**5. Business implications**
+
+What the selected business owner can learn from this information.
+
+Example wording:
+
+"This area shows strong commercial activity based on the available geographic evidence. Online business listings provide only partial market visibility. The number of offline businesses has not yet been independently validated."
+
+When sufficient field survey information exists, show the estimated range and methodology.
+
+**6. Recommended next steps**
+
+Suggest:
+- Which areas deserve further research.
+- Which business categories should be compared.
+- Whether a physical market survey would be useful.
+- What business opportunities might warrant investigation.
+
+Every conclusion should identify its underlying evidence.
+
+---
+
+# 9. BACKEND AND DATA ARCHITECTURE
+
+Make the backend as important as the frontend.
+
+Do not create a frontend-only demonstration of business intelligence.
+
+First understand and preserve the current backend architecture.
+
+Then implement the appropriate missing capabilities.
+
+### Suggested logical services
+
+1. User and authentication service.
+2. Business profile service.
+3. Financial data service.
+4. Local business discovery service.
+5. Geospatial intelligence service.
+6. Data source and licensing registry.
+7. Business market estimation service.
+8. Customer feedback service.
+9. Recommendation engine.
+10. Action and KPI tracking service.
+11. Report generation service.
+12. AI orchestration service.
+
+These may be implemented as modular services within the existing backend. Do not introduce unnecessary microservices for the sake of architecture.
+
+### Suggested data entities
+
+Adapt these to the existing schema rather than blindly creating duplicate tables:
+
+- users
+- business_profiles
+- business_locations
+- business_categories
+- financial_records
+- business_metrics
+- competitor_records
+- data_sources
+- source_licences
+- geographic_cells
+- geographic_observations
+- market_surveys
+- survey_observations
+- business_estimates
+- estimate_versions
+- customer_feedback
+- market_insights
+- recommendations
+- action_tasks
+- business_kpis
+- growth_scenarios
+- generated_reports
+
+Use appropriate foreign keys, indexes, timestamps and data validation.
+
+For geospatial data, use suitable spatial indexing.
+
+Support asynchronous jobs for expensive geographic analysis, imports and report generation.
+
+Add caching where useful, but respect the storage and expiry requirements of the underlying data providers.
+
+### Data provenance
+
+Every important market insight should have:
+
+- Source name.
+- Source type.
+- Collection or publication date.
+- Geographic coverage.
+- Data quality status.
+- Confidence or uncertainty information.
+- Applicable licence or usage restrictions.
+
+This must be queryable from the backend and visible to users where appropriate.
+
+### Security
+
+Ensure:
+- Proper user authentication.
+- Per-business data isolation.
+- Role-based access where required.
+- Database access policies.
+- Input validation.
+- Secure server-side API keys.
+- Rate limiting.
+- Audit logging for sensitive operations.
+- Secure file uploads.
+- Protection against cross-tenant data leakage.
+
+If using Supabase, properly configure Row Level Security and database policies. If using another backend, implement equivalent controls.
+
+Never expose private API keys in frontend source code.
+
+---
+
+# 10. BUSINESS INTELLIGENCE AND AI
+
+Use deterministic calculations for financial values.
+
+AI should explain results and provide contextual recommendations rather than inventing metrics.
+
+Recommendations should follow this structure:
+
+1. What is happening?
+2. What evidence supports this?
+3. Why does it matter?
+4. What should the owner do?
+5. What effort or cost might be involved?
+6. How will success be measured?
+
+For example:
+
+"Your monthly expenses have increased relative to revenue. Review the categories contributing most to the increase before changing prices."
+
+Only produce this recommendation when the underlying financial data supports it.
+
+### AI architecture
+
+Where possible:
+- Use structured input.
+- Retrieve relevant business information.
+- Generate schema-constrained outputs.
+- Validate outputs.
+- Store recommendation evidence.
+- Track the source and time of each insight.
+
+If AI is unavailable, the application should still provide reliable deterministic reports and calculations.
+
+Do not pretend an AI integration is working unless it has actually been tested.
+
+Growth Simulator outputs must be labelled as hypothetical scenarios, not guaranteed outcomes.
+
+---
+
+# 11. CONNECTED BUSINESS GROWTH WORKFLOW
+
+Connect the application into one continuous process.
+
+Example: A clothing shop in Navi Mumbai.
+
+The owner:
+
+1. Adds the store's business and financial information.
+2. Sees revenue, expenses and profitability.
+3. Selects the surrounding market.
+4. Finds online-listed clothing competitors.
+5. Examines commercial activity in surrounding streets.
+6. Reviews offline-business opportunity estimates where validated data exists.
+7. Reads customer feedback.
+8. Receives recommendations based on the available evidence.
+9. Creates an action plan.
+10. Tracks business KPIs.
+
+The result should be one integrated business intelligence experience.
+
+Label illustrative information and demo data accurately.
+
+Never claim the example represents a verified real business unless it does.
+
+---
+
+# 12. IMPLEMENTATION ORDER
+
+Execute the project in the following order.
+
+### Phase 1 — Product and code audit
+Inspect the full application and identify current working capabilities.
+
+### Phase 2 — Research and design specification
+Research reference products and prepare an original LocalBiz AI design system.
+
+### Phase 3 — UX and visual refinement
+Implement typography, layouts, module visual identities and graphics.
+
+### Phase 4 — Motion and 3D
+Introduce the appropriate visual experiences without compromising speed or usability.
+
+### Phase 5 — Geospatial data foundation
+Implement data-source integrations, geographic indexing and coverage tracking.
+
+### Phase 6 — Offline market intelligence
+Implement commercial activity scoring and, where sufficient evidence exists, statistically validated listing-gap estimation.
+
+### Phase 7 — Backend strengthening
+Improve persistence, data provenance, security, processing and integrations.
+
+### Phase 8 — AI and recommendations
+Connect genuine business data to evidence-based insights.
+
+### Phase 9 — Quality assurance
+Test all workflows, responsive layouts, maps, calculations, APIs, permissions and interactions.
+
+Do not skip the audit and jump straight into visual redesign.
+
+---
+
+# 13. FINAL ACCEPTANCE TESTS
+
+The product is not finished merely because the pages look attractive.
+
+Test the following:
+
+### Product
+- A new business owner understands the product within 30 seconds.
+- The first useful action is obvious.
+- The main business journey can be completed without external explanation.
+
+### Design
+- All pages have intentional visual hierarchy.
+- Typography is distinctive and correctly applied.
+- Graphics are original and meaningful.
+- Different modules have appropriate visual identities.
+- Animations are polished and purposeful.
+
+### Functionality
+- Existing working features remain functional.
+- All buttons and forms work.
+- Data persists correctly.
+- APIs return valid responses.
+- AI outputs are validated.
+- Errors are handled clearly.
+
+### Market intelligence
+- Map layers are differentiated.
+- Online listings are not presented as a complete market census.
+- Offline activity is clearly labelled as estimated.
+- Validated counts have documented statistical support.
+- Sources, freshness and confidence are visible.
+- No unsupported competitor listings or counts are invented.
+
+### Performance and security
+- Desktop, tablet and mobile tested.
+- Heavy graphics load efficiently.
+- Sensitive data remains isolated.
+- API keys are protected.
+- Database policies are verified.
+- No major accessibility problems remain.
+
+---
+
+# FINAL DIRECTIVE
+
+I want LocalBiz AI to become a serious business product, not an impressive-looking student prototype.
+
+Its design must be memorable.
+
+Its interface must be easy to understand.
+
+Its intelligence must be useful.
+
+Its backend must be trustworthy.
+
+Its market analysis must acknowledge uncertainty rather than fabricate certainty.
+
+Its recommendations must help real business owners make better decisions.
+
+**The central competitive advantage should be this: LocalBiz AI helps a small-business owner understand not just their own business, but also the market surrounding it — including commercial opportunities that ordinary online listings may not reveal.**
+
+Preserve what already works. Build what is missing. Make every major improvement genuinely functional.
+
+At completion, report what was implemented, what was tested, what remains incomplete and which data sources actually power the platform.

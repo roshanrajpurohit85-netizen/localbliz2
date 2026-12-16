@@ -1,0 +1,1305 @@
+# LOCALBIZ AI — COMPLETE PREMIUM SAAS TRANSFORMATION
+## Master Creative Direction, UI/UX, Motion, 3D, Backend & Engineering Brief
+
+---
+
+# PART 1 — THE MISSION
+
+You are not being asked to make minor improvements to the existing website.
+
+You are being asked to transform the existing LocalBiz AI application into a distinctive, premium, production-minded SaaS product.
+
+Act as a multidisciplinary digital product studio with the combined expertise of:
+
+1. World-class creative director.
+2. Award-winning brand identity designer.
+3. Senior product designer.
+4. Senior UI/UX architect.
+5. Editorial typography specialist.
+6. Senior graphic designer.
+7. Motion graphics director.
+8. 3D interaction designer.
+9. Three.js / WebGL specialist.
+10. Frontend architecture engineer.
+11. Backend and database architect.
+12. AI integration engineer.
+13. Security engineer.
+14. Performance optimisation specialist.
+15. Accessibility specialist.
+16. Quality assurance engineer.
+
+Every specialist must contribute to the final result.
+
+The objective is not to make an ordinary website more colourful.
+
+The objective is to create a recognisable, premium digital product with excellent visual storytelling, sophisticated typography, purposeful animation, custom graphics, meaningful interactions and reliable engineering.
+
+## The central design philosophy
+
+LocalBiz AI should communicate:
+
+- Business intelligence.
+- Clarity.
+- Precision.
+- Growth.
+- Trust.
+- Innovation.
+- Professionalism.
+- Actionable insight.
+
+The customer should feel that they are using a serious business intelligence platform, not a generic AI-generated website.
+
+---
+
+# PART 2 — EXISTING APPLICATION AUDIT: MANDATORY
+
+Before changing anything, inspect the complete existing application.
+
+DO NOT immediately start redesigning the homepage.
+
+First investigate:
+
+### Frontend
+- Existing framework and version.
+- Current component architecture.
+- Routing structure.
+- Styling system.
+- Typography.
+- Current colour tokens.
+- Existing animations.
+- Existing 3D or graphics libraries.
+- Responsive implementation.
+- Loading states.
+- Error states.
+- Navigation behaviour.
+
+### Backend
+- Existing backend framework.
+- Authentication.
+- Database schema.
+- API endpoints.
+- Business profile storage.
+- User data relationships.
+- AI integration.
+- Third-party integrations.
+- File storage.
+- Reports and exports.
+- Security policies.
+
+### Product functionality
+Inspect every existing module:
+
+- Overview.
+- Business Intelligence.
+- Local Market.
+- Customer Voice.
+- Recommendations.
+- Action Centre.
+- Growth Simulator.
+- AI Consultant.
+- Reports.
+- Settings.
+
+For each module, identify:
+
+1. What works.
+2. What partially works.
+3. What is only a visual mockup.
+4. What uses sample data.
+5. What uses actual stored data.
+6. What uses AI.
+7. What is currently broken.
+8. What needs improvement.
+
+Create an internal audit before implementation.
+
+Do not delete working functionality.
+
+Do not replace the existing backend with a new one simply because it is easier.
+
+Do not introduce an unnecessary framework migration.
+
+Preserve the existing working business logic and improve the architecture where required.
+
+---
+
+# PART 3 — THE NEW CREATIVE DIRECTION
+
+## Brand concept
+
+LOCALBIZ AI
+
+Tagline:
+
+"Understand Your Business. Discover Your Market. Grow Smarter."
+
+Creative direction:
+
+**Intelligent Business. Beautifully Designed.**
+
+Build a distinctive design language inspired by the best principles of:
+
+- Apple's visual hierarchy and interaction clarity.
+- Premium financial technology products' precision and confidence.
+- Award-winning editorial websites' typography and storytelling.
+- Modern creative websites' motion and immersive graphics.
+- Professional analytics products' data visualisation and usability.
+
+Do not reproduce another company's exact website, logo, layout, illustrations or brand identity.
+
+LocalBiz AI must develop its own recognisable identity.
+
+## Brand personality
+
+The interface should feel:
+
+- Confident, not aggressive.
+- Premium, not unnecessarily luxurious.
+- Intelligent, not overly technical.
+- Modern, not futuristic for the sake of it.
+- Expressive, not chaotic.
+- Professional, not boring.
+- Visually distinctive, not template-based.
+
+---
+
+# PART 4 — TYPOGRAPHY TRANSFORMATION
+
+THIS IS ONE OF THE HIGHEST-PRIORITY CHANGES.
+
+The existing typography feels generic because too many different types of content appear visually identical.
+
+Create a complete typographic hierarchy.
+
+Do not use the same font size, weight and styling for every heading and paragraph.
+
+## 4.1 Font system
+
+Use a carefully selected combination:
+
+Display:
+- Instrument Serif or DM Serif Display.
+
+Interface:
+- Inter or Manrope.
+
+Numerical data:
+- Inter with tabular numerals.
+
+Optional accent:
+- A restrained editorial display style for selected marketing statements.
+
+Do not introduce unnecessary fonts.
+
+Maximum recommended combination: two main type families plus optional numerical styling from the interface family.
+
+## 4.2 Typography hierarchy
+
+Create distinct styles for:
+
+1. Hero display headline.
+2. Editorial section headline.
+3. Page title.
+4. Page subtitle.
+5. Section heading.
+6. Card heading.
+7. Metric value.
+8. Metric label.
+9. Body text.
+10. Supporting text.
+11. Metadata.
+12. Navigation.
+13. Buttons.
+14. Form labels.
+15. Chart labels.
+16. AI-generated insight headings.
+17. Report headings.
+18. Small editorial labels.
+
+Suggested desktop scale:
+
+- Hero display: 68–88px.
+- Secondary hero text: 48–64px.
+- Page heading: 38–48px.
+- Section heading: 28–36px.
+- Card heading: 18–22px.
+- Metric display: 32–48px.
+- Body: 14–17px.
+- Supporting text: 12–14px.
+- Metadata: 11–12px.
+
+These are starting values, not rigid requirements.
+
+Use fluid typography with responsive scaling.
+
+## 4.3 Editorial typography
+
+Public website headlines should feel carefully art-directed.
+
+Use:
+- Intentional line breaks.
+- Different font weights.
+- Selective serif and sans-serif contrast.
+- Controlled letter spacing.
+- Large whitespace.
+- Highlighted keywords.
+- Strong headline-to-body contrast.
+
+Example:
+
+"Your business has data."
+
+"Now give it **direction.**"
+
+Make the second phrase visually distinctive through typography and composition.
+
+Do not apply gradients to every headline.
+
+Do not use oversized typography on dense dashboard screens.
+
+## 4.4 Workspace typography
+
+The authenticated workspace should prioritise information hierarchy.
+
+Examples:
+
+Revenue:
+₹2,40,000
+
+Label:
+Monthly Revenue
+
+Insight heading:
+Revenue Growth Has Slowed
+
+Explanation:
+Revenue increased at a slower rate compared with the previous selected period.
+
+Use strong numerical typography, clear labels and readable supporting information.
+
+Do not use decorative display fonts for financial records.
+
+---
+
+# PART 5 — COLOUR AND VISUAL MATERIAL SYSTEM
+
+Preserve the established LocalBiz AI palette as the starting point.
+
+Primary dark:
+#10131B
+
+Dark navy:
+#18243A
+
+Secondary dark:
+#242A35
+
+Light background:
+#F5F6F8
+
+White:
+#FFFFFF
+
+Primary text:
+#171B24
+
+Secondary text:
+#727987
+
+Border:
+#E7E9EE
+
+Primary teal:
+#13B8A6
+
+Secondary lavender:
+#B9A0F5
+
+Warm amber:
+#E7A85C
+
+Usage:
+
+- Navy communicates trust and authority.
+- Teal represents progress and primary actions.
+- Lavender represents selected AI-related experiences.
+- Amber highlights opportunities and attention.
+- Red is reserved for genuine warnings and errors.
+
+Do not change the entire colour palette without a clear design reason.
+
+Create consistent light and dark themes.
+
+## Surface system
+
+Use different surfaces for different purposes:
+
+- Solid surfaces for content.
+- Elevated surfaces for important panels.
+- Restrained translucent surfaces for floating navigation.
+- Dark editorial backgrounds for marketing storytelling.
+- Subtle gradients for selected visual compositions.
+
+Avoid excessive glassmorphism.
+
+Do not place important financial text on visually busy backgrounds.
+
+---
+
+# PART 6 — GRAPHIC DESIGN AND VISUAL STORYTELLING
+
+The current experience must stop looking like a collection of ordinary cards.
+
+Create a visual identity using custom graphics.
+
+## 6.1 Create original visual assets
+
+Design a reusable graphic system around:
+
+- Connected business data.
+- Growth trajectories.
+- Financial patterns.
+- Market opportunity fields.
+- Customer insight networks.
+- Business intelligence structures.
+- Analytical geometry.
+- Abstract representations of business decisions.
+
+These visuals should be created specifically for LocalBiz AI.
+
+Do not fill the website with unrelated stock illustrations.
+
+Do not use generic AI brain illustrations.
+
+Do not use random glowing circles as a substitute for design.
+
+## 6.2 Graphic styles
+
+Use a combination of:
+
+- Abstract geometric compositions.
+- Clean vector illustrations.
+- Subtle 3D objects.
+- Data-driven SVG graphics.
+- Editorial product screenshots.
+- Custom chart illustrations.
+- Layered interface demonstrations.
+
+Every visual must have a reason to exist.
+
+## 6.3 Create a visual asset library
+
+Create reusable assets for:
+
+- Homepage hero.
+- Financial analysis.
+- Competitor intelligence.
+- Customer feedback.
+- AI recommendations.
+- Growth simulator.
+- Reports.
+- Empty states.
+- Loading states.
+- Onboarding.
+
+Do not create a different unrelated illustration style for every module.
+
+---
+
+# PART 7 — MOTION DESIGN SYSTEM
+
+Motion must become a major part of the LocalBiz AI identity.
+
+However, motion must have purpose.
+
+Create one consistent motion language across the application, with different motion behaviours for different product modules.
+
+Do not use identical entrance animations on every page.
+
+## 7.1 Motion principles
+
+Motion should communicate:
+
+- Entry.
+- Hierarchy.
+- Relationships.
+- Progress.
+- Change.
+- Feedback.
+- Data transformation.
+- State transitions.
+
+Use smooth easing and natural timing.
+
+Suggested durations:
+
+- Micro interactions: 120–180ms.
+- Component transitions: 180–280ms.
+- Page transitions: 250–450ms.
+- Larger editorial sequences: 400–700ms.
+
+Avoid unnecessary delays.
+
+Users should not have to wait for decorative animation before accessing information.
+
+## 7.2 Homepage animation
+
+Create a distinctive hero sequence:
+
+1. Dark background appears.
+2. Editorial headline reveals with controlled line-by-line motion.
+3. Supporting copy fades in.
+4. Product visual enters with layered depth.
+5. Charts or data elements animate into position.
+6. CTA buttons become interactive.
+
+Use a subtle animated background pattern representing connected business intelligence.
+
+The animation should feel sophisticated, not like a gaming website.
+
+## 7.3 Page transitions
+
+Create consistent transitions between routes.
+
+Use:
+- Short opacity transitions.
+- Subtle vertical movement.
+- Shared-element transitions where appropriate.
+- Smooth navigation state changes.
+
+Do not animate entire dashboards excessively every time the user switches tabs.
+
+## 7.4 Micro-interactions
+
+Implement:
+
+- Button hover and pressed states.
+- Animated focus rings.
+- Input feedback.
+- Dropdown transitions.
+- Tooltip appearance.
+- Chart tooltips.
+- Sidebar expansion.
+- Tab indicators.
+- Modal transitions.
+- Toast notifications.
+- Progress indicators.
+- Skeleton loading.
+
+Every interactive control must behave correctly.
+
+---
+
+# PART 8 — UNIQUE MOTION AND DESIGN FOR EVERY MODULE
+
+Each major module must have its own visual identity while remaining part of the same LocalBiz AI design system.
+
+This is a major requirement.
+
+## 8.1 OVERVIEW — BUSINESS COMMAND CENTRE
+
+Visual personality:
+
+A premium business command centre.
+
+Design:
+- Strong greeting.
+- Business identity.
+- Business health summary.
+- Carefully arranged KPI panels.
+- Priority insight.
+- Active tasks.
+- Business performance trends.
+
+Motion:
+- KPI values reveal smoothly.
+- Charts draw in progressively.
+- Important insight panels enter with subtle staggered motion.
+- Progress indicators animate when data loads.
+
+Graphics:
+- Business performance trajectory.
+- Subtle data relationship visual.
+- Progress and priority indicators.
+
+The overview should answer:
+
+What is happening?
+What changed?
+What needs attention?
+What should I do next?
+
+Do not animate every card continuously.
+
+## 8.2 BUSINESS INTELLIGENCE — FINANCIAL PRECISION
+
+Visual personality:
+
+Professional financial analytics.
+
+Design:
+- Strong numerical typography.
+- Clean charts.
+- Revenue and expense comparisons.
+- Profit analysis.
+- Period filters.
+- Detailed financial records.
+
+Motion:
+- Line charts draw progressively.
+- Bars grow from their baseline.
+- Period changes animate smoothly.
+- Values update without visual jumps.
+
+Graphics:
+- Revenue trajectories.
+- Expense distribution.
+- Profit comparison.
+- Financial breakdown.
+
+Use a clean analytical appearance.
+
+Do not use 3D charts.
+
+## 8.3 LOCAL MARKET — COMPETITIVE INTELLIGENCE
+
+Visual personality:
+
+An advanced market research environment.
+
+Design:
+- Competitor discovery.
+- Competitor comparison.
+- Market categories.
+- Geographical distribution.
+- Local opportunity insights.
+- Business comparison panels.
+
+Motion:
+- Filters animate into their updated state.
+- Competitor comparison panels transition smoothly.
+- Map markers appear progressively when appropriate.
+- Market charts animate based on selected data.
+
+Graphics:
+- Market opportunity matrix.
+- Competitor positioning diagram.
+- Market comparison visual.
+- Geographic map where useful.
+
+Important:
+The purpose of this module is market intelligence, not map navigation.
+
+Never fabricate competitor data.
+
+## 8.4 CUSTOMER VOICE — CUSTOMER INTELLIGENCE
+
+Visual personality:
+
+A customer research and sentiment analysis studio.
+
+Design:
+- Feedback summaries.
+- Sentiment distribution.
+- Recurring themes.
+- Customer concerns.
+- Positive feedback.
+- Feedback records and evidence.
+
+Motion:
+- Sentiment chart transitions.
+- Feedback categories reveal progressively.
+- Theme filters update smoothly.
+- Important customer themes receive visual emphasis.
+
+Graphics:
+- Sentiment distribution.
+- Theme relationships.
+- Customer feedback patterns.
+- Issue frequency.
+
+Do not create fake customer reviews.
+
+## 8.5 RECOMMENDATIONS — BUSINESS CONSULTING EXPERIENCE
+
+Visual personality:
+
+A premium consulting report brought into an interactive application.
+
+Design every recommendation around:
+
+- Business problem.
+- Evidence.
+- Priority.
+- Expected impact.
+- Difficulty.
+- Cost estimate.
+- Timeline.
+- Execution steps.
+- Success metric.
+
+Motion:
+- Recommendations reveal in a controlled sequence.
+- Priority indicators animate subtly.
+- Expandable evidence sections transition smoothly.
+- Action buttons provide clear feedback.
+
+Graphics:
+- Impact-versus-effort matrix.
+- Opportunity ranking.
+- Action priority map.
+
+Avoid generic AI chat-style answer cards.
+
+## 8.6 ACTION CENTRE — EXECUTION WORKSPACE
+
+Visual personality:
+
+A premium productivity and operations tool.
+
+Design:
+- Task list.
+- Kanban view.
+- Priority.
+- Due dates.
+- Progress.
+- Linked recommendations.
+- Completion history.
+
+Motion:
+- Drag-and-drop movement where supported.
+- Smooth task transitions.
+- Animated progress changes.
+- Clear completion feedback.
+
+Graphics:
+- Project timeline.
+- Progress indicators.
+- Workload summaries.
+
+Make task management fast and practical.
+
+## 8.7 GROWTH SIMULATOR — SCENARIO LAB
+
+Visual personality:
+
+An interactive business planning environment.
+
+Design:
+- Scenario controls.
+- Adjustable assumptions.
+- Revenue and expense projections.
+- Comparison of scenarios.
+- Forecast explanations.
+
+Motion:
+- Charts respond to input changes.
+- Scenario transitions animate smoothly.
+- Before-and-after comparisons are clearly visible.
+
+Graphics:
+- Scenario comparison.
+- Projected growth trajectories.
+- Financial sensitivity visualisations.
+
+Every output must be clearly labelled as a hypothetical projection.
+
+Never display projections as guaranteed business outcomes.
+
+## 8.8 AI CONSULTANT — INTELLIGENT ADVISORY EXPERIENCE
+
+Visual personality:
+
+A sophisticated business advisory workspace.
+
+Design:
+- Clean conversation.
+- Business context.
+- Evidence-based responses.
+- Suggested questions.
+- Actionable outputs.
+- Saved insights.
+
+Motion:
+- Message appearance.
+- Subtle typing indicator.
+- Expandable reasoning or evidence panels.
+- Smooth suggested-question interactions.
+
+Graphics:
+- Restrained AI identity.
+- Context relationship visual.
+- Insight references.
+
+Do not use an oversized animated AI orb.
+
+Do not invent AI capabilities.
+
+## 8.9 REPORTS — EDITORIAL BUSINESS INTELLIGENCE
+
+Visual personality:
+
+A professional business research publication.
+
+Design:
+- Strong report title.
+- Executive summary.
+- Financial charts.
+- Business findings.
+- Market analysis.
+- Recommendations.
+- Source notes.
+- Page numbers.
+
+Motion:
+- Preview transitions.
+- Page navigation.
+- Chart entrance animations.
+
+Graphics:
+- Editorial data charts.
+- Financial tables.
+- Opportunity diagrams.
+
+Exported reports should look professional when downloaded or printed.
+
+## 8.10 SETTINGS — FUNCTIONAL SIMPLICITY
+
+Visual personality:
+
+Clean and understated.
+
+Design:
+- Account.
+- Business profile.
+- Preferences.
+- Notifications.
+- Security.
+- Integrations.
+
+Motion:
+- Small feedback transitions only.
+
+Do not add unnecessary decorative graphics to settings.
+
+---
+
+# PART 9 — 3D AND WEBGL DESIGN
+
+Use 3D where it creates genuine value.
+
+Do not force 3D into every section.
+
+## Appropriate applications
+
+### Homepage
+Create one custom 3D data sculpture representing interconnected business intelligence.
+
+Possible visual direction:
+- Connected geometric structures.
+- Layered data planes.
+- Controlled depth.
+- Subtle teal illumination.
+- Responsive pointer movement.
+
+### Business Intelligence
+Use dimensional depth only for selected data storytelling elements.
+
+### Growth Simulator
+Use a layered visual representation of changing business scenarios.
+
+### Local Market
+Use spatial relationships where they improve understanding.
+
+## Technical implementation
+
+Evaluate the existing stack before selecting a 3D solution.
+
+Possible technologies:
+- Three.js.
+- React Three Fiber if the application uses React.
+- CSS 3D transforms.
+- SVG.
+- Canvas.
+
+Use the simplest technology that achieves the desired result.
+
+Requirements:
+
+- Lazy-load heavy 3D components.
+- Use compressed assets.
+- Avoid unnecessary high-polygon models.
+- Avoid excessive post-processing.
+- Limit continuously running animations.
+- Pause off-screen scenes.
+- Handle WebGL failure gracefully.
+- Dispose unused textures, materials and geometries.
+- Respect reduced-motion settings.
+- Provide static alternatives for unsupported devices.
+
+Do not make the entire product dependent on WebGL.
+
+The interface must remain usable when 3D is disabled.
+
+---
+
+# PART 10 — PUBLIC WEBSITE TRANSFORMATION
+
+Redesign the public website as a premium product marketing experience.
+
+## Homepage structure
+
+### Section 1 — Hero
+
+Headline:
+
+"Your business has data."
+
+Second line:
+
+"Now give it direction."
+
+Supporting text:
+
+"Understand your finances, discover local competitors and turn business insights into practical growth strategies."
+
+Primary CTA:
+Start Analysing Your Business.
+
+Secondary CTA:
+Explore the Platform.
+
+Use a custom 3D or data-driven hero graphic.
+
+### Section 2 — Business challenge
+
+Explain the problems local business owners face.
+
+Use editorial typography and custom graphics.
+
+### Section 3 — Product introduction
+
+Present LocalBiz AI as one connected business intelligence platform.
+
+Show the real product interface.
+
+### Section 4 — Three core capabilities
+
+1. Understand your business.
+2. Understand your market.
+3. Know what to do next.
+
+Use different layouts and visuals for each capability.
+
+### Section 5 — Product walkthrough
+
+Show how the product works through a clear sequence.
+
+### Section 6 — Industry use cases
+
+Retail.
+Restaurants.
+Clothing stores.
+Salons.
+Local services.
+
+### Section 7 — Competitive differentiation
+
+Explain the value of connecting financial, market and customer insights.
+
+### Section 8 — Business model or pricing
+
+Show only genuine pricing information or clearly labelled planned packages.
+
+### Section 9 — FAQ
+
+Use an elegant accordion.
+
+### Section 10 — Final CTA
+
+Headline:
+
+"Make your next business decision a smarter one."
+
+Create a confident closing visual.
+
+---
+
+# PART 11 — BACKEND AND SYSTEM ARCHITECTURE
+
+A premium website must also be technically reliable.
+
+Do not sacrifice backend quality for frontend visuals.
+
+## 11.1 Architecture audit
+
+Inspect the existing architecture and document:
+
+- Frontend.
+- Backend.
+- Database.
+- Authentication.
+- API layer.
+- AI services.
+- External integrations.
+- File storage.
+- Hosting.
+- Error handling.
+
+Keep the existing stack where it is working well.
+
+Do not rewrite everything without evidence that it is necessary.
+
+## 11.2 Shared business data model
+
+Ensure that the platform uses a consistent business context.
+
+Core entities may include:
+
+- Users.
+- Businesses.
+- Business profiles.
+- Financial records.
+- Competitors.
+- Customer feedback.
+- Business insights.
+- Recommendations.
+- Tasks.
+- KPI records.
+- Growth scenarios.
+- Reports.
+
+Define proper relationships.
+
+Avoid duplicating business information across unrelated modules.
+
+## 11.3 Data integrity
+
+Financial calculations must be deterministic.
+
+Examples:
+- Revenue.
+- Expenses.
+- Gross profit.
+- Net profit.
+- Profit margin.
+- Growth percentage.
+- Average transaction value.
+
+Handle:
+- Missing values.
+- Invalid values.
+- Currency.
+- Date ranges.
+- Division by zero.
+- Rounding.
+- Data validation.
+
+AI should interpret the results, not replace reliable calculations.
+
+## 11.4 AI architecture
+
+Create a clear distinction between:
+
+1. Deterministic calculations.
+2. Rule-based diagnostics.
+3. AI-generated interpretations.
+4. External data retrieval.
+
+Use structured inputs and outputs.
+
+Validate AI responses before displaying them.
+
+Provide meaningful error handling.
+
+Do not invent data to fill gaps.
+
+Show when an insight is based on incomplete information.
+
+Do not expose API keys in client-side code.
+
+## 11.5 Security
+
+Implement where supported by the existing stack:
+
+- Secure authentication.
+- Authorisation.
+- User-specific access controls.
+- Database row-level security where appropriate.
+- Input validation.
+- Server-side secret management.
+- Rate limiting.
+- Safe file uploads.
+- Error logging.
+- Secure session handling.
+
+Users must not be able to access another business's private records.
+
+## 11.6 Backend reliability
+
+Ensure:
+
+- Forms save correctly.
+- Business profiles persist.
+- Calculations remain consistent.
+- Reports use the correct records.
+- Recommendations connect to the correct business.
+- Tasks persist.
+- Dashboard data refreshes correctly.
+- Errors produce understandable feedback.
+
+Do not use fake loading states that imply an operation succeeded when it failed.
+
+---
+
+# PART 12 — PERFORMANCE AND RESPONSIVE ENGINEERING
+
+The website must look premium without becoming slow.
+
+This is especially important for users accessing it on ordinary laptops and mobile devices.
+
+## Performance objectives
+
+Use Google's Core Web Vitals as measurable targets:
+
+- LCP: 2.5 seconds or less.
+- INP: 200 milliseconds or less.
+- CLS: 0.1 or less.
+
+Measure actual results instead of claiming success without testing.
+
+## Engineering requirements
+
+- Lazy-load non-critical images.
+- Split large bundles.
+- Load 3D assets only when required.
+- Optimise fonts.
+- Avoid unnecessary JavaScript.
+- Avoid excessive component re-rendering.
+- Use appropriate caching.
+- Optimise image formats.
+- Prevent layout shifts.
+- Avoid unnecessary background animation.
+
+## Responsive behaviour
+
+Test:
+
+- Large desktop.
+- Standard laptop.
+- Tablet.
+- Mobile.
+
+Do not merely shrink the desktop layout.
+
+Adapt navigation, typography, charts, tables and interactions appropriately.
+
+---
+
+# PART 13 — ACCESSIBILITY AND USABILITY
+
+Implement:
+
+- Keyboard navigation.
+- Visible focus states.
+- Readable text.
+- Accessible contrast.
+- Semantic HTML.
+- Appropriate labels.
+- Reduced-motion support.
+- Accessible chart descriptions.
+- Mobile touch targets.
+
+The website should remain usable without decorative animation.
+
+Do not use motion to communicate information that is unavailable in text.
+
+---
+
+# PART 14 — IMPLEMENTATION STRATEGY
+
+Do not attempt a superficial redesign of all pages in one uncontrolled pass.
+
+Work in structured phases.
+
+## PHASE 1 — AUDIT
+
+- Inspect the entire application.
+- Document the existing stack.
+- Identify broken functionality.
+- Review every page.
+- Review backend and database.
+- Create an implementation plan.
+
+Deliverable:
+An audit and prioritised transformation plan.
+
+## PHASE 2 — BRAND AND DESIGN SYSTEM
+
+Build:
+
+- Typography system.
+- Colour tokens.
+- Spacing system.
+- Surface system.
+- Icon system.
+- Motion tokens.
+- Responsive rules.
+- Reusable components.
+
+Deliverable:
+A coherent LocalBiz AI design system.
+
+## PHASE 3 — PUBLIC WEBSITE
+
+Transform:
+
+- Navigation.
+- Hero.
+- Product storytelling.
+- Feature sections.
+- Industry sections.
+- Pricing.
+- FAQ.
+- Footer.
+
+Deliverable:
+A premium public-facing website.
+
+## PHASE 4 — WORKSPACE TRANSFORMATION
+
+Redesign each module separately.
+
+Implement the module-specific layouts, graphics and animations described above.
+
+Deliverable:
+A coherent, visually differentiated business intelligence workspace.
+
+## PHASE 5 — MOTION AND 3D
+
+Implement:
+
+- Page transitions.
+- Micro-interactions.
+- Data animations.
+- Custom graphics.
+- Selective 3D.
+- Responsive motion.
+
+Deliverable:
+A refined motion system and custom visual experience.
+
+## PHASE 6 — BACKEND AND INTEGRATION
+
+Audit and improve:
+
+- Data relationships.
+- API handling.
+- Authentication.
+- Business calculations.
+- AI integration.
+- Persistence.
+- Security.
+
+Deliverable:
+A working product with reliable data flows.
+
+## PHASE 7 — QUALITY ASSURANCE
+
+Test:
+
+- Every route.
+- Every navigation item.
+- Every button.
+- Every form.
+- Every chart.
+- Every data filter.
+- Every module.
+- Every responsive breakpoint.
+- Every loading state.
+- Every error state.
+- Every backend operation.
+
+Deliverable:
+A verified, tested application.
+
+---
+
+# PART 15 — FINAL QUALITY GATE
+
+Do not declare the project complete merely because the homepage looks attractive.
+
+Score the finished implementation against the following internal quality rubric.
+
+| Category | Weight |
+|---|---:|
+| Visual identity and originality | 10 |
+| Typography and hierarchy | 10 |
+| UI/UX and usability | 15 |
+| Graphics and visual storytelling | 10 |
+| Motion and interaction quality | 10 |
+| 3D implementation | 5 |
+| Frontend architecture | 10 |
+| Backend and data reliability | 15 |
+| Performance and responsiveness | 10 |
+| Accessibility and QA | 5 |
+| Total | 100 |
+
+For every category, provide evidence for the score.
+
+A visual improvement cannot compensate for broken backend functionality.
+
+A technically correct product cannot compensate for poor usability.
+
+The target is a balanced, premium product.
+
+## Final acceptance criteria
+
+The transformation is complete only when:
+
+1. Typography has a clear and attractive hierarchy.
+2. Public pages have distinctive visual storytelling.
+3. Every major module has a recognisable visual personality.
+4. Motion feels intentional and consistent.
+5. 3D is used selectively and performs well.
+6. Graphics are relevant to LocalBiz AI.
+7. Navigation remains easy to understand.
+8. Existing working functionality is preserved.
+9. Backend operations are tested.
+10. Business data is accurate and consistent.
+11. The product works across screen sizes.
+12. Accessibility is considered.
+13. Performance has been measured.
+14. No important button or control is decorative only.
+15. No fabricated data or false integration claims exist.
+
+---
+
+# FINAL INSTRUCTION
+
+Do not return only a design proposal, screenshots or a list of suggestions.
+
+Implement the transformation directly in the existing application.
+
+Work with the existing codebase and preserve working functionality.
+
+If a requirement cannot be implemented because an API, backend service, key, permission or technical capability is missing, explain the limitation and implement a clearly labelled fallback where appropriate.
+
+Do not silently substitute a fake implementation.
+
+At the end, provide:
+
+1. Summary of the audit.
+2. Summary of completed design changes.
+3. Summary of implemented animations and graphics.
+4. Summary of 3D components.
+5. Backend changes.
+6. Security improvements.
+7. Performance measurements.
+8. Features that are fully functional.
+9. Features that remain incomplete.
+10. Known limitations.
+11. Final quality score with evidence.
+12. Recommended next development priorities.
+
+**The ultimate goal: LocalBiz AI should feel like a distinctive, professionally engineered SaaS company built around business intelligence — not a generic AI-generated website with decorative animations.**

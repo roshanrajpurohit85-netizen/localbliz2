@@ -1,0 +1,677 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'roshanrajpurohit85@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isBusinessOwner(businessId) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/businesses/$(businessId)) &&
+        get(/databases/$(database)/documents/businesses/$(businessId)).data.ownerId == request.auth.uid;
+    }
+
+    function isValidUserAccount(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'planId', 'onboardingCompleted', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'planId', 'onboardingCompleted',
+          'aiChatsToday', 'lastUsageDate', 'researchRunsThisMonth', 'usageMonthKey',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 180 &&
+        data.displayName is string && data.displayName.size() <= 120 &&
+        data.planId in ['free', 'growth', 'professional'] &&
+        data.onboardingCompleted is bool &&
+        (!('aiChatsToday' in data) || (data.aiChatsToday is int && data.aiChatsToday >= 0 && data.aiChatsToday <= 10000)) &&
+        (!('lastUsageDate' in data) || (data.lastUsageDate is string && data.lastUsageDate.size() <= 20)) &&
+        (!('researchRunsThisMonth' in data) || (data.researchRunsThisMonth is int && data.researchRunsThisMonth >= 0 && data.researchRunsThisMonth <= 10000)) &&
+        (!('usageMonthKey' in data) || (data.usageMonthKey is string && data.usageMonthKey.size() <= 16)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminMarker(data) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 180 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidBusinessWorkspace(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'businessName', 'category', 'location', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'updatedAt', 'createdAt', 'isDemo', 'isQuickStart',
+          'businessName', 'category', 'industry', 'location', 'country', 'currencyCode',
+          'phone', 'website', 'openingHours', 'businessDescription', 'servicesOffered',
+          'brandTone', 'presenceLastVerifiedAt', 'searchKeywords',
+          'searchRadiusMeters', 'locationCoords', 'ownerPermittedFeedback',
+          'yearsInOperation', 'employees', 'businessType', 'monthlyRevenue',
+          'monthlyOperatingExpenses', 'monthlyMarketingBudget', 'monthlyRent',
+          'employeeExpenses', 'otherOperatingCosts', 'marketingChannels',
+          'socialMediaPresence', 'advertisingExpenditure', 'customerAcquisitionMethods',
+          'marketingChallenges', 'targetAgeGroup', 'targetCustomerCategory',
+          'averageTransactionValue', 'estimatedMonthlyCustomers',
+          'customerRetentionChallenges', 'challenges', 'customChallenge', 'objectives',
+          'targetGrowthPercentage', 'competitors', 'discoveredResearch',
+          'visibilityGridHistory', 'completedTaskIds', 'kpiHistory',
+          'recommendationDecisions', 'skippedSections'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        data.businessName is string && data.businessName.size() >= 1 && data.businessName.size() <= 140 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 80 &&
+        data.location is string && data.location.size() <= 200 &&
+        (!('country' in data) || (data.country is string && data.country.size() <= 80)) &&
+        (!('currencyCode' in data) || data.currencyCode in ['INR', 'USD', 'GBP', 'EUR', 'AED']) &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 40)) &&
+        (!('website' in data) || (data.website is string && data.website.size() <= 240)) &&
+        (!('openingHours' in data) || (data.openingHours is string && data.openingHours.size() <= 200)) &&
+        (!('businessDescription' in data) || (data.businessDescription is string && data.businessDescription.size() <= 1500)) &&
+        (!('servicesOffered' in data) || (data.servicesOffered is list && data.servicesOffered.size() <= 30)) &&
+        (!('brandTone' in data) || data.brandTone in ['Professional', 'Warm & Local', 'Bold Retail', 'Concise']) &&
+        (!('presenceLastVerifiedAt' in data) || (data.presenceLastVerifiedAt is string && data.presenceLastVerifiedAt.size() <= 40)) &&
+        (!('searchKeywords' in data) || (data.searchKeywords is string && data.searchKeywords.size() <= 160)) &&
+        (!('industry' in data) || (data.industry is string && data.industry.size() <= 240)) &&
+        (!('businessType' in data) || (data.businessType is string && data.businessType.size() <= 80)) &&
+        (!('marketingChallenges' in data) || (data.marketingChallenges is string && data.marketingChallenges.size() <= 1000)) &&
+        (!('customerRetentionChallenges' in data) || (data.customerRetentionChallenges is string && data.customerRetentionChallenges.size() <= 1000)) &&
+        (!('customChallenge' in data) || (data.customChallenge is string && data.customChallenge.size() <= 600)) &&
+        (!('ownerPermittedFeedback' in data) || (data.ownerPermittedFeedback is string && data.ownerPermittedFeedback.size() <= 6000)) &&
+        (!('marketingChannels' in data) || (data.marketingChannels is list && data.marketingChannels.size() <= 12)) &&
+        (!('challenges' in data) || (data.challenges is list && data.challenges.size() <= 20)) &&
+        (!('objectives' in data) || (data.objectives is list && data.objectives.size() <= 20)) &&
+        (!('competitors' in data) || (data.competitors is list && data.competitors.size() <= 30)) &&
+        (!('visibilityGridHistory' in data) || (data.visibilityGridHistory is list && data.visibilityGridHistory.size() <= 12)) &&
+        (!('completedTaskIds' in data) || (data.completedTaskIds is list && data.completedTaskIds.size() <= 200)) &&
+        (!('kpiHistory' in data) || (data.kpiHistory is list && data.kpiHistory.size() <= 120)) &&
+        (!('recommendationDecisions' in data) || data.recommendationDecisions is map) &&
+        (!('skippedSections' in data) || (data.skippedSections is list && data.skippedSections.size() <= 20)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidExecutionTask(data) {
+      return data.keys().hasAll(['id', 'businessId', 'ownerId', 'title', 'horizon', 'priority', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'businessId', 'ownerId', 'title', 'objective', 'description',
+          'horizon', 'priority', 'status', 'deadline', 'estimatedCost',
+          'estimatedEffort', 'kpi', 'notes', 'steps', 'outcomeNotes', 'outcomeResult',
+          'sourceModule', 'sourceRecommendationId', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.businessId) &&
+        isValidId(data.ownerId) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 180 &&
+        (!('objective' in data) || (data.objective is string && data.objective.size() <= 360)) &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 1200)) &&
+        data.horizon in ['short', 'medium', 'sixty', 'long'] &&
+        data.priority in ['High', 'Medium', 'Standard'] &&
+        data.status in ['Not Started', 'In Progress', 'Completed', 'Delayed', 'Needs Review', 'Archived'] &&
+        (!('deadline' in data) || (data.deadline is string && data.deadline.size() <= 40)) &&
+        (!('estimatedCost' in data) || (data.estimatedCost is string && data.estimatedCost.size() <= 120)) &&
+        (!('estimatedEffort' in data) || (data.estimatedEffort is string && data.estimatedEffort.size() <= 120)) &&
+        (!('kpi' in data) || (data.kpi is string && data.kpi.size() <= 240)) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 1500)) &&
+        (!('steps' in data) || (data.steps is list && data.steps.size() <= 20)) &&
+        (!('outcomeNotes' in data) || (data.outcomeNotes is string && data.outcomeNotes.size() <= 1000)) &&
+        (!('outcomeResult' in data) || data.outcomeResult in ['Improved', 'Neutral', 'Did Not Work', 'Pending Measurement']) &&
+        (!('sourceModule' in data) || (data.sourceModule is string && data.sourceModule.size() <= 100)) &&
+        (!('sourceRecommendationId' in data) || (data.sourceRecommendationId is string && data.sourceRecommendationId.size() <= 128)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMonthlyKpiLog(data) {
+      return data.keys().hasAll(['id', 'businessId', 'ownerId', 'monthLabel', 'revenue', 'expenses', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'businessId', 'ownerId', 'monthLabel', 'revenue', 'expenses',
+          'customers', 'marketingSpend', 'retentionRatePct', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.businessId) &&
+        isValidId(data.ownerId) &&
+        data.monthLabel is string && data.monthLabel.size() >= 1 && data.monthLabel.size() <= 40 &&
+        data.revenue is number && data.revenue >= 0 &&
+        data.expenses is number && data.expenses >= 0 &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 800)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLedgerEntry(data) {
+      return data.keys().hasAll(['id', 'businessId', 'ownerId', 'date', 'monthLabel', 'entryType', 'category', 'amount', 'source', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'businessId', 'ownerId', 'date', 'monthLabel', 'entryType',
+          'category', 'costBehavior', 'amount', 'notes', 'source', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.businessId) &&
+        isValidId(data.ownerId) &&
+        data.date is string && data.date.size() >= 1 && data.date.size() <= 30 &&
+        data.monthLabel is string && data.monthLabel.size() >= 1 && data.monthLabel.size() <= 40 &&
+        data.entryType in ['revenue', 'expense'] &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+        data.amount is number && data.amount >= 0 &&
+        data.source in ['manual', 'csv'] &&
+        (!('costBehavior' in data) || data.costBehavior in ['Fixed', 'Variable']) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidFeedbackRecord(data) {
+      return data.keys().hasAll(['id', 'businessId', 'ownerId', 'sourceType', 'sourceLabel', 'feedbackDate', 'customerText', 'sentiment', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'businessId', 'ownerId', 'sourceType', 'sourceLabel', 'feedbackDate',
+          'rating', 'customerText', 'sentiment', 'themeTag', 'replied', 'replyDraft',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.businessId) &&
+        isValidId(data.ownerId) &&
+        data.sourceType in ['manual', 'survey', 'csv', 'notes'] &&
+        data.sourceLabel is string && data.sourceLabel.size() >= 1 && data.sourceLabel.size() <= 100 &&
+        data.feedbackDate is string && data.feedbackDate.size() >= 1 && data.feedbackDate.size() <= 30 &&
+        data.customerText is string && data.customerText.size() >= 1 && data.customerText.size() <= 1500 &&
+        data.sentiment in ['Positive', 'Neutral', 'Negative'] &&
+        (!('rating' in data) || data.rating == null || (data.rating is number && data.rating >= 1 && data.rating <= 5)) &&
+        (!('themeTag' in data) || (data.themeTag is string && data.themeTag.size() <= 80)) &&
+        (!('replied' in data) || data.replied is bool) &&
+        (!('replyDraft' in data) || (data.replyDraft is string && data.replyDraft.size() <= 2000)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidContentDraft(data) {
+      return data.keys().hasAll(['id', 'businessId', 'ownerId', 'draftType', 'tone', 'title', 'content', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'businessId', 'ownerId', 'draftType', 'tone', 'title', 'content', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.businessId) &&
+        isValidId(data.ownerId) &&
+        data.draftType is string && data.draftType.size() >= 1 && data.draftType.size() <= 60 &&
+        data.tone in ['Professional', 'Warm & Local', 'Bold Retail', 'Concise'] &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 180 &&
+        data.content is string && data.content.size() >= 1 && data.content.size() <= 4000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidBusinessReview(data) {
+      return data.keys().hasAll(['id', 'businessId', 'ownerId', 'periodType', 'periodLabel', 'hasSufficientData', 'summaryNarrative', 'createdAt']) &&
+        data.keys().hasOnly([
+          'id', 'businessId', 'ownerId', 'periodType', 'periodLabel', 'generatedAt',
+          'hasSufficientData', 'insufficientDataReasons', 'summaryNarrative',
+          'keyWins', 'ongoingBottlenecks', 'metricsSnapshot', 'nextPeriodFocus', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.businessId) &&
+        isValidId(data.ownerId) &&
+        data.periodType in ['weekly', 'monthly'] &&
+        data.periodLabel is string && data.periodLabel.size() >= 1 && data.periodLabel.size() <= 120 &&
+        data.hasSufficientData is bool &&
+        data.summaryNarrative is string && data.summaryNarrative.size() >= 1 && data.summaryNarrative.size() <= 2000 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidConsultantChatEntry(data) {
+      return data.keys().hasAll(['id', 'businessId', 'ownerId', 'role', 'content', 'createdAt']) &&
+        data.keys().hasOnly([
+          'id', 'businessId', 'ownerId', 'role', 'content',
+          'matchedTopic', 'referencedMetrics', 'followUpSuggestions', 'sourceMode', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.businessId) &&
+        isValidId(data.ownerId) &&
+        data.role in ['user', 'assistant'] &&
+        data.content is string && data.content.size() >= 1 && data.content.size() <= 6000 &&
+        (!('matchedTopic' in data) || (data.matchedTopic is string && data.matchedTopic.size() <= 80)) &&
+        (!('referencedMetrics' in data) || (data.referencedMetrics is list && data.referencedMetrics.size() <= 10)) &&
+        (!('followUpSuggestions' in data) || (data.followUpSuggestions is list && data.followUpSuggestions.size() <= 6)) &&
+        (!('sourceMode' in data) || data.sourceMode in ['ai-consultant', 'rule-engine']) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidReportSnapshot(data) {
+      return data.keys().hasAll(['id', 'businessId', 'ownerId', 'businessName', 'healthScore', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'businessId', 'ownerId', 'businessName', 'healthScore', 'operatingMarginPct', 'generatedAtLabel', 'createdAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.businessId) &&
+        isValidId(data.ownerId) &&
+        data.businessName is string && data.businessName.size() >= 1 && data.businessName.size() <= 140 &&
+        data.healthScore is number && data.healthScore >= 0 && data.healthScore <= 100 &&
+        (!('generatedAtLabel' in data) || (data.generatedAtLabel is string && data.generatedAtLabel.size() <= 80)) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidFieldSurvey(data) {
+      return data.keys().hasAll([
+          'id', 'businessId', 'ownerId', 'streetOrSegmentName', 'surveyDate',
+          'observedOperatingStorefronts', 'confirmedOnlineListedCount', 'unlistedStorefrontsCount', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'businessId', 'ownerId', 'streetOrSegmentName', 'cellId', 'surveyDate',
+          'observedOperatingStorefronts', 'confirmedOnlineListedCount', 'unlistedStorefrontsCount',
+          'dominantCategoryObserved', 'notes', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.businessId) &&
+        isValidId(data.ownerId) &&
+        data.streetOrSegmentName is string && data.streetOrSegmentName.size() >= 2 && data.streetOrSegmentName.size() <= 160 &&
+        (!('cellId' in data) || (data.cellId is string && data.cellId.size() <= 40)) &&
+        data.surveyDate is string && data.surveyDate.size() >= 8 && data.surveyDate.size() <= 30 &&
+        data.observedOperatingStorefronts is int && data.observedOperatingStorefronts >= 1 && data.observedOperatingStorefronts <= 5000 &&
+        data.confirmedOnlineListedCount is int && data.confirmedOnlineListedCount >= 0 && data.confirmedOnlineListedCount <= data.observedOperatingStorefronts &&
+        data.unlistedStorefrontsCount is int && data.unlistedStorefrontsCount >= 0 && data.unlistedStorefrontsCount <= data.observedOperatingStorefronts &&
+        (!('dominantCategoryObserved' in data) || (data.dominantCategoryObserved is string && data.dominantCategoryObserved.size() <= 100)) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 600)) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidCommercialLead(data) {
+      return data.keys().hasAll(['id', 'type', 'name', 'email', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'type', 'name', 'email', 'businessName', 'city',
+          'category', 'requestedPlan', 'message', 'userId', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.type in ['contact', 'demo', 'waitlist', 'plan_upgrade'] &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 180 &&
+        (!('businessName' in data) || (data.businessName is string && data.businessName.size() <= 140)) &&
+        (!('city' in data) || (data.city is string && data.city.size() <= 100)) &&
+        (!('category' in data) || (data.category is string && data.category.size() <= 80)) &&
+        (!('requestedPlan' in data) || (data.requestedPlan is string && data.requestedPlan.size() <= 40)) &&
+        (!('message' in data) || (data.message is string && data.message.size() <= 2000)) &&
+        (!('userId' in data) || (data.userId is string && data.userId.size() <= 128)) &&
+        data.status in ['new', 'reviewed', 'contacted', 'closed'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAnalyticsEvent(data) {
+      return data.keys().hasAll(['id', 'eventName', 'page', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'eventName', 'page', 'planId', 'userId', 'category', 'createdAt']) &&
+        isValidId(data.id) &&
+        data.eventName is string && data.eventName.size() >= 1 && data.eventName.size() <= 80 &&
+        data.page is string && data.page.size() >= 1 && data.page.size() <= 80 &&
+        (!('planId' in data) || (data.planId is string && data.planId.size() <= 40)) &&
+        (!('userId' in data) || (data.userId is string && data.userId.size() <= 128)) &&
+        (!('category' in data) || (data.category is string && data.category.size() <= 80)) &&
+        data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserAccount(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().planId == 'free' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidUserAccount(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isOwner(userId) &&
+            incoming().planId == existing().planId &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'onboardingCompleted', 'aiChatsToday',
+              'lastUsageDate', 'researchRunsThisMonth', 'usageMonthKey', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() &&
+        isValidId(uid) &&
+        isValidAdminMarker(incoming()) &&
+        incoming().uid == uid;
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    match /businesses/{businessId} {
+      allow get: if isValidId(businessId) && isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() &&
+        isValidId(businessId) &&
+        isValidBusinessWorkspace(incoming()) &&
+        incoming().id == businessId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(businessId) &&
+        isValidBusinessWorkspace(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            existing().ownerId == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'updatedAt', 'isDemo', 'isQuickStart', 'businessName', 'category', 'industry',
+              'location', 'country', 'currencyCode', 'phone', 'website', 'openingHours',
+              'businessDescription', 'servicesOffered', 'brandTone', 'presenceLastVerifiedAt',
+              'searchKeywords', 'searchRadiusMeters', 'locationCoords', 'ownerPermittedFeedback',
+              'yearsInOperation', 'employees', 'businessType', 'monthlyRevenue',
+              'monthlyOperatingExpenses', 'monthlyMarketingBudget', 'monthlyRent',
+              'employeeExpenses', 'otherOperatingCosts', 'marketingChannels',
+              'socialMediaPresence', 'advertisingExpenditure', 'customerAcquisitionMethods',
+              'marketingChallenges', 'targetAgeGroup', 'targetCustomerCategory',
+              'averageTransactionValue', 'estimatedMonthlyCustomers',
+              'customerRetentionChallenges', 'challenges', 'customChallenge', 'objectives',
+              'targetGrowthPercentage', 'competitors', 'discoveredResearch',
+              'visibilityGridHistory', 'completedTaskIds', 'kpiHistory',
+              'recommendationDecisions', 'skippedSections'
+            ])
+          )
+        );
+      allow delete: if isValidId(businessId) && isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+
+      match /tasks/{taskId} {
+        allow get: if isValidId(businessId) && isValidId(taskId) && (isBusinessOwner(businessId) || isAdmin());
+        allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+        allow create: if isVerifiedUser() &&
+          isValidId(businessId) &&
+          isValidId(taskId) &&
+          isValidExecutionTask(incoming()) &&
+          incoming().id == taskId &&
+          incoming().businessId == businessId &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isBusinessOwner(businessId);
+        allow update: if isVerifiedUser() &&
+          isValidId(businessId) &&
+          isValidId(taskId) &&
+          isValidExecutionTask(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().businessId == existing().businessId &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (existing().status != 'Archived' || isAdmin()) && (
+            isAdmin() ||
+            (
+              isBusinessOwner(businessId) &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'title', 'objective', 'description', 'horizon', 'priority', 'status',
+                'deadline', 'estimatedCost', 'estimatedEffort', 'kpi', 'notes',
+                'steps', 'outcomeNotes', 'outcomeResult', 'updatedAt'
+              ])
+            )
+          );
+        allow delete: if isValidId(businessId) && isValidId(taskId) && isVerifiedUser() && (isBusinessOwner(businessId) || isAdmin());
+      }
+
+      match /kpis/{kpiId} {
+        allow get: if isValidId(businessId) && isValidId(kpiId) && (isBusinessOwner(businessId) || isAdmin());
+        allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+        allow create: if isVerifiedUser() &&
+          isValidId(businessId) &&
+          isValidId(kpiId) &&
+          isValidMonthlyKpiLog(incoming()) &&
+          incoming().id == kpiId &&
+          incoming().businessId == businessId &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isBusinessOwner(businessId);
+        allow update: if isVerifiedUser() &&
+          isValidId(businessId) &&
+          isValidId(kpiId) &&
+          isValidMonthlyKpiLog(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().businessId == existing().businessId &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time && (
+            isAdmin() ||
+            (
+              isBusinessOwner(businessId) &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'monthLabel', 'revenue', 'expenses', 'customers', 'marketingSpend',
+                'retentionRatePct', 'notes', 'updatedAt'
+              ])
+            )
+          );
+        allow delete: if isValidId(businessId) && isValidId(kpiId) && isVerifiedUser() && (isBusinessOwner(businessId) || isAdmin());
+      }
+
+      match /ledger/{entryId} {
+        allow get: if isValidId(businessId) && isValidId(entryId) && (isBusinessOwner(businessId) || isAdmin());
+        allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+        allow create: if isVerifiedUser() &&
+          isValidId(businessId) &&
+          isValidId(entryId) &&
+          isValidLedgerEntry(incoming()) &&
+          incoming().id == entryId &&
+          incoming().businessId == businessId &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isBusinessOwner(businessId);
+        allow update: if isVerifiedUser() &&
+          isValidId(businessId) &&
+          isValidId(entryId) &&
+          isValidLedgerEntry(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().businessId == existing().businessId &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time && (
+            isAdmin() ||
+            (
+              isBusinessOwner(businessId) &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'date', 'monthLabel', 'entryType', 'category', 'costBehavior', 'amount', 'notes', 'updatedAt'
+              ])
+            )
+          );
+        allow delete: if isValidId(businessId) && isValidId(entryId) && isVerifiedUser() && (isBusinessOwner(businessId) || isAdmin());
+      }
+
+      match /feedback/{feedbackId} {
+        allow get: if isValidId(businessId) && isValidId(feedbackId) && (isBusinessOwner(businessId) || isAdmin());
+        allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+        allow create: if isVerifiedUser() &&
+          isValidId(businessId) &&
+          isValidId(feedbackId) &&
+          isValidFeedbackRecord(incoming()) &&
+          incoming().id == feedbackId &&
+          incoming().businessId == businessId &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isBusinessOwner(businessId);
+        allow update: if isVerifiedUser() &&
+          isValidId(businessId) &&
+          isValidId(feedbackId) &&
+          isValidFeedbackRecord(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().businessId == existing().businessId &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time && (
+            isAdmin() ||
+            (
+              isBusinessOwner(businessId) &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'sentiment', 'themeTag', 'replied', 'replyDraft', 'updatedAt'
+              ])
+            )
+          );
+        allow delete: if isValidId(businessId) && isValidId(feedbackId) && isVerifiedUser() && (isBusinessOwner(businessId) || isAdmin());
+      }
+
+      match /drafts/{draftId} {
+        allow get: if isValidId(businessId) && isValidId(draftId) && (isBusinessOwner(businessId) || isAdmin());
+        allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+        allow create: if isVerifiedUser() &&
+          isValidId(businessId) &&
+          isValidId(draftId) &&
+          isValidContentDraft(incoming()) &&
+          incoming().id == draftId &&
+          incoming().businessId == businessId &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isBusinessOwner(businessId);
+        allow update: if isVerifiedUser() &&
+          isValidId(businessId) &&
+          isValidId(draftId) &&
+          isValidContentDraft(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().businessId == existing().businessId &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time && (
+            isAdmin() ||
+            (
+              isBusinessOwner(businessId) &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'tone', 'title', 'content', 'updatedAt'
+              ])
+            )
+          );
+        allow delete: if isValidId(businessId) && isValidId(draftId) && isVerifiedUser() && (isBusinessOwner(businessId) || isAdmin());
+      }
+
+      match /reviews/{reviewId} {
+        allow get: if isValidId(businessId) && isValidId(reviewId) && (isBusinessOwner(businessId) || isAdmin());
+        allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+        allow create: if isVerifiedUser() &&
+          isValidId(businessId) &&
+          isValidId(reviewId) &&
+          isValidBusinessReview(incoming()) &&
+          incoming().id == reviewId &&
+          incoming().businessId == businessId &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          isBusinessOwner(businessId);
+        allow delete: if isValidId(businessId) && isValidId(reviewId) && isVerifiedUser() && (isBusinessOwner(businessId) || isAdmin());
+      }
+
+      match /chats/{msgId} {
+        allow get: if isValidId(businessId) && isValidId(msgId) && (isBusinessOwner(businessId) || isAdmin());
+        allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+        allow create: if isVerifiedUser() &&
+          isValidId(businessId) &&
+          isValidId(msgId) &&
+          isValidConsultantChatEntry(incoming()) &&
+          incoming().id == msgId &&
+          incoming().businessId == businessId &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          isBusinessOwner(businessId);
+        allow delete: if isValidId(businessId) && isValidId(msgId) && isVerifiedUser() && (isBusinessOwner(businessId) || isAdmin());
+      }
+
+      match /reports/{reportId} {
+        allow get: if isValidId(businessId) && isValidId(reportId) && (isBusinessOwner(businessId) || isAdmin());
+        allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+        allow create: if isVerifiedUser() &&
+          isValidId(businessId) &&
+          isValidId(reportId) &&
+          isValidReportSnapshot(incoming()) &&
+          incoming().id == reportId &&
+          incoming().businessId == businessId &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          isBusinessOwner(businessId);
+        allow delete: if isValidId(businessId) && isValidId(reportId) && isVerifiedUser() && (isBusinessOwner(businessId) || isAdmin());
+      }
+
+      match /surveys/{surveyId} {
+        allow get: if isValidId(businessId) && isValidId(surveyId) && (isBusinessOwner(businessId) || isAdmin());
+        allow list: if isSignedIn() && (resource.data.ownerId == request.auth.uid || isAdmin());
+        allow create: if isVerifiedUser() &&
+          isValidId(businessId) &&
+          isValidId(surveyId) &&
+          isValidFieldSurvey(incoming()) &&
+          incoming().id == surveyId &&
+          incoming().businessId == businessId &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          isBusinessOwner(businessId);
+        allow delete: if isValidId(businessId) && isValidId(surveyId) && isVerifiedUser() && (isBusinessOwner(businessId) || isAdmin());
+      }
+    }
+
+    match /leads/{leadId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(leadId) &&
+        isValidCommercialLead(incoming()) &&
+        incoming().id == leadId &&
+        incoming().status == 'new' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (!('userId' in incoming()) || (isSignedIn() && incoming().userId == request.auth.uid));
+      allow update: if isAdmin() &&
+        isValidId(leadId) &&
+        isValidCommercialLead(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(leadId);
+    }
+
+    match /analyticsEvents/{eventId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(eventId) &&
+        isValidAnalyticsEvent(incoming()) &&
+        incoming().id == eventId &&
+        incoming().createdAt == request.time &&
+        (!('userId' in incoming()) || (isSignedIn() && incoming().userId == request.auth.uid));
+      allow delete: if isAdmin() && isValidId(eventId);
+    }
+  }
+}

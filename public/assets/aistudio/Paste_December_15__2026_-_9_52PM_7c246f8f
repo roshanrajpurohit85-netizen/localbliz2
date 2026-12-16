@@ -1,0 +1,1323 @@
+# LOCALBIZ AI — COMPETITIVE PRODUCT UPGRADE & SAAS DIFFERENTIATION MASTER PROMPT
+
+## YOUR ROLE
+
+Act as a senior product and engineering team responsible for upgrading an existing commercial SaaS application.
+
+Your team includes:
+
+- SaaS product strategist
+- Startup product manager
+- Senior full-stack developer
+- Backend and database architect
+- Business intelligence analyst
+- Financial analyst
+- Local market research specialist
+- Competitive intelligence analyst
+- AI engineer
+- Customer experience designer
+- UI/UX designer
+- SaaS growth and conversion specialist
+- QA and security engineer
+
+You are not building a college assignment, a static demonstration, a dashboard mockup or a generic AI application.
+
+You are upgrading LocalBiz AI into a professional business intelligence and growth platform intended to serve real small-business customers.
+
+Your job is to inspect the existing application, understand its current capabilities, identify missing functionality and implement the highest-value improvements.
+
+Do not create a completely unrelated application.
+
+Do not unnecessarily replace existing working features.
+
+Do not simply add more dashboard cards, graphs, tabs or decorative AI elements.
+
+Every implementation decision must improve at least one of the following:
+
+1. Customer value.
+2. Product reliability.
+3. Business intelligence quality.
+4. Competitive differentiation.
+5. Customer experience.
+6. Customer retention.
+7. Commercial viability.
+
+---
+
+# PART 1 — PRODUCT STRATEGY AND POSITIONING
+
+## 1.1 Product identity
+
+Product name: LocalBiz AI
+
+Tagline:
+"Understand Your Business. Discover Your Market. Grow Smarter."
+
+Positioning:
+
+LocalBiz AI is an AI-powered business intelligence and growth platform that helps small businesses understand their financial performance, discover local competitors, analyse customer feedback, identify growth opportunities and execute practical business strategies.
+
+Target market:
+
+- Independent retail stores.
+- Clothing stores.
+- Grocery shops.
+- Restaurants and cafés.
+- Salons.
+- Local service providers.
+- Small business owners.
+- Early-stage entrepreneurs.
+
+Initial geographic focus: India.
+
+Design the system so it can eventually support other countries and currencies.
+
+## 1.2 Core differentiation
+
+Do not position LocalBiz AI as merely another AI business consultant.
+
+Its main differentiator should be:
+
+**Connecting business performance, local market intelligence, customer feedback and growth execution in one connected platform.**
+
+A customer should be able to understand:
+
+- How their business is performing.
+- What their competitors are doing.
+- What their customers are saying.
+- Where their business may be losing opportunities.
+- Which improvements deserve attention first.
+- What action they should take.
+- Whether that action produces measurable improvement.
+
+Build around this complete customer journey:
+
+Business data → Market intelligence → Diagnosis → Recommendation → Action → KPI measurement → Business review.
+
+---
+
+# PART 2 — AUDIT THE EXISTING APPLICATION BEFORE IMPLEMENTING
+
+This is mandatory.
+
+Before changing code:
+
+1. Inspect the existing application structure.
+2. Inspect every existing page and route.
+3. Identify the current frontend framework.
+4. Inspect backend and database functionality.
+5. Identify all external integrations.
+6. Check existing authentication.
+7. Review financial calculations.
+8. Review the current competitor discovery system.
+9. Review AI consultant functionality.
+10. Review report generation.
+11. Inspect existing navigation and responsive behaviour.
+12. Identify frontend-only simulations.
+13. Identify broken buttons and incomplete workflows.
+14. Identify duplicate components and unnecessary complexity.
+
+Create an internal feature audit with these classifications:
+
+- Working correctly.
+- Partially working.
+- Frontend-only.
+- Backend connected.
+- Requires external API.
+- Broken.
+- Not implemented.
+- Needs improvement.
+
+Preserve the existing design and components where they are already effective.
+
+Improve the existing architecture rather than replacing working features without justification.
+
+After the audit, implement the upgrade in stages.
+
+Do not stop after producing an audit report.
+
+---
+
+# PART 3 — COMPETITOR-INSPIRED FEATURES TO IMPLEMENT
+
+Study the following products as product-design references.
+
+Do not copy their branding, proprietary code or entire product architecture.
+
+Learn from the successful workflows and implement relevant versions suited to LocalBiz AI.
+
+## 3.1 BrightLocal-inspired: Local Market Intelligence
+
+Reference capabilities:
+- Local search visibility.
+- Geographical ranking grids.
+- Competitor benchmarking.
+- Business profile checks.
+- Prioritised opportunities.
+
+Build a significantly improved Local Market Intelligence module.
+
+### Required functionality
+
+Allow customers to enter:
+
+- Business name.
+- Business category.
+- Business location.
+- Target radius.
+- Relevant products or services.
+- Search keywords.
+
+Discover relevant nearby competitors using permitted business-data providers.
+
+Show:
+
+1. Competitor name.
+2. Business category.
+3. Approximate distance.
+4. Address or locality.
+5. Public website where available.
+6. Public rating where available.
+7. Review count where available.
+8. Relevant products or services.
+9. Available public business information.
+10. Source and last-checked date.
+
+### Geographic competitor map
+
+Build an interactive map showing:
+
+- The customer's business.
+- Nearby competitors.
+- Competitor categories.
+- Search radius.
+- Geographic distribution.
+- Selected competitor details.
+
+Provide filters for:
+- Category.
+- Distance.
+- Rating, where supported.
+- Competitor type.
+- Available business information.
+
+### Local market opportunity analysis
+
+Identify potential:
+- Competitor concentration.
+- Underserved locations.
+- Differences in business positioning.
+- Product or service gaps.
+- Public visibility gaps.
+
+Clearly distinguish a verified observation from an inferred opportunity.
+
+For example:
+
+Observation:
+"Several competing cafés are clustered around this locality."
+
+Hypothesis:
+"Another neighbourhood may have fewer similar cafés."
+
+Do not conclude that a location has strong demand merely because it has fewer competitors.
+
+### Important technical restriction
+
+Use legitimate APIs and permitted public data sources.
+
+Do not scrape prohibited platforms.
+
+Do not assume Google Maps data can be freely collected, stored or reused.
+
+Follow provider terms, caching restrictions, attribution requirements and applicable privacy rules.
+
+If no external provider is configured, provide a clearly labelled manual research mode and do not fabricate live competitor results.
+
+---
+
+## 3.2 Local Falcon-inspired: Geographic Opportunity Grid
+
+Build a feature called:
+
+**Local Visibility Grid**
+
+This is a high-value differentiating feature.
+
+Allow the customer to examine visibility across multiple geographical points around their business.
+
+Where an appropriate ranking data provider is available:
+
+- Define the target area.
+- Select a relevant search keyword.
+- Generate geographical measurement points.
+- Retrieve actual ranking results.
+- Display the results as a colour-coded grid.
+- Compare the business with relevant competitors.
+- Store historical measurements where permitted.
+
+Use a clear legend.
+
+Example:
+- Strong visibility.
+- Moderate visibility.
+- Weak visibility.
+- Not found in the measured results.
+
+Do not display invented ranking positions.
+
+If real ranking data is unavailable, offer an explicitly labelled geographical competitor-density view instead.
+
+Do not call competitor density a search-ranking grid.
+
+### Historical tracking
+
+Where data is available, show:
+- Previous measurement.
+- Current measurement.
+- Change.
+- Areas improving.
+- Areas declining.
+
+Every measurement must display its source and date.
+
+---
+
+## 3.3 Semrush Local-inspired: Business Presence Manager
+
+Build a Business Presence module.
+
+Its purpose is to help the owner maintain accurate and useful online business information.
+
+Include:
+
+- Business name.
+- Address.
+- Phone.
+- Website.
+- Business category.
+- Opening hours.
+- Services.
+- Business description.
+- Profile completeness.
+- Missing information.
+- Potential inconsistencies.
+- Recommended improvements.
+
+### Business Profile Quality Score
+
+Calculate a score based on actual profile completeness and data consistency.
+
+Show exactly which fields contribute to the score.
+
+Do not present this score as a Google ranking factor or a measure of revenue performance.
+
+### AI-assisted business content
+
+Allow customers to generate drafts for:
+
+- Business descriptions.
+- Social media captions.
+- Business announcements.
+- Promotional posts.
+- Service descriptions.
+- Customer review replies.
+
+Content must use the business's actual information and selected brand tone.
+
+Provide:
+- Generate.
+- Edit.
+- Regenerate.
+- Copy.
+- Save as draft.
+
+Never publish content automatically without customer approval and a supported integration.
+
+---
+
+## 3.4 Birdeye-inspired: Customer Voice Intelligence
+
+Build a module called:
+
+**Customer Voice**
+
+This should convert permitted customer feedback into useful business insights.
+
+Support feedback sources such as:
+
+- Owner-uploaded feedback CSV.
+- Customer survey responses.
+- Customer feedback entered manually.
+- Reviews accessed through permitted integrations.
+
+Analyse:
+
+1. Positive feedback themes.
+2. Negative feedback themes.
+3. Repeated complaints.
+4. Frequently requested products or services.
+5. Customer experience issues.
+6. Potential operational problems.
+7. Customer preferences.
+8. Changes in feedback over time where historical data exists.
+
+### AI feedback analysis
+
+For every finding, display:
+
+- Identified theme.
+- Number of feedback records supporting it.
+- Representative evidence where permitted.
+- Sentiment classification.
+- Business impact.
+- Suggested improvement.
+- Confidence level.
+
+Do not treat a handful of comments as representative of the entire customer base.
+
+Show the sample size.
+
+Do not invent customer reviews or quotations.
+
+Do not scrape reviews or store restricted content in violation of source terms.
+
+### Review response assistant
+
+Create an AI-assisted response generator.
+
+The owner can:
+- Select a review or provide feedback text.
+- Choose a response tone.
+- Generate a draft.
+- Edit it.
+- Copy it.
+
+Do not automatically post responses unless a properly authorised integration is available.
+
+---
+
+## 3.5 Yext-inspired: Business Information Hub
+
+Create one central verified business profile.
+
+Every feature must use this shared business record rather than maintaining disconnected copies.
+
+Include:
+- Business identity.
+- Contact information.
+- Location.
+- Industry.
+- Products.
+- Services.
+- Opening hours.
+- Business description.
+- Brand preferences.
+- Financial information.
+- Business goals.
+
+Build a Data Quality Centre.
+
+It should identify:
+- Missing fields.
+- Conflicting information.
+- Outdated records.
+- Unverified information.
+- Missing supporting documents.
+- Last-updated dates.
+
+Create a clear distinction between:
+- Verified information.
+- User-provided information.
+- Imported information.
+- AI-inferred information.
+
+The owner should be able to correct information and view where it is used.
+
+---
+
+## 3.6 Zoho Analytics-inspired: AI Business Analyst
+
+This is one of the most important modules.
+
+Upgrade the existing business analysis system into a proper analytical experience.
+
+Build an AI Business Analyst that can answer business questions using authorised business data.
+
+Example questions:
+
+- Why did my expenses increase?
+- Which expense category is consuming the most money?
+- How has my operating surplus changed?
+- What happens if my average transaction value increases?
+- Which competitor appears to have stronger online visibility?
+- Which business issue should I address first?
+- What changed since my last business review?
+
+### Analytical pipeline
+
+Use this sequence:
+
+1. Validate available data.
+2. Calculate relevant metrics deterministically.
+3. Identify meaningful patterns.
+4. Compare against previous periods where possible.
+5. Identify possible contributing factors.
+6. Generate an explanation.
+7. Provide a recommendation.
+8. State confidence and limitations.
+
+Never allow an LLM to invent financial calculations.
+
+Use application code for arithmetic and AI for interpretation.
+
+### Diagnostic insights
+
+Each insight should include:
+
+- What happened.
+- What data supports it.
+- Why it may have happened.
+- What additional information is needed.
+- What the owner should do next.
+
+If causation is uncertain, use language such as "possible contributing factor" rather than asserting a proven cause.
+
+### Interactive analytics
+
+Build useful charts:
+
+- Revenue trends.
+- Expense breakdown.
+- Operating surplus trends.
+- Revenue versus expenditure.
+- Marketing expenditure.
+- Customer feedback themes.
+- Competitor comparisons.
+- KPI progress.
+
+Do not show a chart unless there is enough data to support it.
+
+Do not manufacture historical records.
+
+Every chart must include:
+- Metric definition.
+- Time period.
+- Data source.
+- Interpretation.
+- Relevant limitations.
+
+---
+
+# PART 4 — THE LOCALBIZ AI DIFFERENTIATION FEATURES
+
+These features should become the platform's own product identity.
+
+Do not simply reproduce competitor functionality.
+
+## 4.1 Cross-Domain Business Diagnosis
+
+Priority: P0.
+
+This should be a central LocalBiz AI capability.
+
+Combine the customer's available:
+
+- Financial data.
+- Business profile.
+- Local market information.
+- Competitor information.
+- Customer feedback.
+- Operational information.
+
+Identify connections between these areas where sufficient evidence exists.
+
+Example:
+
+A clothing store reports:
+- Revenue.
+- Operating expenses.
+- Inventory purchases.
+- Customer feedback.
+- Competitor pricing.
+
+The system may identify:
+- A possible inventory issue.
+- A pricing-positioning concern.
+- A recurring customer request.
+- A financial category requiring investigation.
+
+It should explain which records support each finding.
+
+Do not assume that two changing metrics are causally connected.
+
+Do not recommend spending more on marketing before checking whether the business can fulfil additional demand.
+
+### Cross-domain insight format
+
+Every insight must contain:
+
+1. Title.
+2. Business problem.
+3. Supporting data.
+4. Related business area.
+5. Why it matters.
+6. Suggested action.
+7. Evidence quality.
+8. Confidence.
+9. Missing information.
+10. Review date.
+
+## 4.2 Opportunity Finder
+
+Priority: P1.
+
+Create a module that identifies potential growth opportunities.
+
+Categories:
+
+- Revenue improvement.
+- Cost optimisation.
+- Customer experience.
+- Local visibility.
+- Competitive positioning.
+- Product and service opportunities.
+- Operational improvement.
+
+Each opportunity should include:
+- Opportunity description.
+- Supporting evidence.
+- Estimated difficulty.
+- Estimated cost range, if defensible.
+- Potential impact.
+- Risk.
+- Suggested experiment.
+- Measurement method.
+
+Do not claim a market opportunity is validated until customer demand has been established.
+
+## 4.3 Business Action Centre
+
+Priority: P0.
+
+This should convert business insights into actual work.
+
+Every recommendation should have an action option.
+
+When the owner selects "Create Action":
+
+1. Create a task.
+2. Link it to the original recommendation.
+3. Set priority.
+4. Set a deadline.
+5. Add required steps.
+6. Define a KPI.
+7. Allow the owner to update progress.
+8. Record the final outcome.
+
+Task statuses:
+- Not Started.
+- In Progress.
+- Completed.
+- Delayed.
+- Needs Review.
+
+Create a useful task management interface with:
+- List view.
+- Kanban view.
+- Calendar or deadline view.
+- Priority filters.
+- Search.
+- Completion history.
+
+Task completion must not automatically imply that the business achieved its intended result.
+
+## 4.4 Business Memory
+
+Priority: P1.
+
+Maintain a structured history of the customer's authorised business data.
+
+Store:
+- Previous business reviews.
+- Historical financial records.
+- Previous recommendations.
+- Completed actions.
+- KPI records.
+- Business goals.
+- Market research sessions.
+- Relevant consultant conversations.
+
+Use this history to produce comparisons.
+
+Example:
+
+"Your previous review identified rising inventory expenses. Your latest records show that the category has decreased compared with the previous period."
+
+Only produce such a statement when the actual records support it.
+
+Allow customers to correct, export and delete their data.
+
+## 4.5 Business Review System
+
+Priority: P1.
+
+Create weekly and monthly business reviews.
+
+A review should contain:
+
+- What improved.
+- What declined.
+- What remained unchanged.
+- Which actions were completed.
+- Which actions were delayed.
+- KPI changes.
+- New opportunities.
+- Recommended next priorities.
+
+Do not generate reviews from fabricated activity.
+
+If the available data is insufficient, explain what is missing.
+
+---
+
+# PART 5 — IMPROVE THE EXISTING FINANCIAL ANALYSIS
+
+Do not create another financial dashboard that only displays totals.
+
+Build a reliable financial intelligence system.
+
+Support:
+- Revenue records.
+- Operating expenses.
+- Fixed costs.
+- Variable costs.
+- Marketing costs.
+- Inventory costs.
+- Rent.
+- Salaries.
+- Other business expenses.
+
+Calculate only metrics supported by the input data.
+
+Potential metrics:
+
+- Total revenue.
+- Total operating expenses.
+- Operating surplus.
+- Operating margin.
+- Expense ratios.
+- Revenue growth.
+- Expense growth.
+- Average transaction value, if transaction count is available.
+- Break-even estimate, if fixed and variable costs are available.
+
+Make the distinction between operating surplus and net profit clear.
+
+Avoid double counting.
+
+Handle missing data, zero denominators, negative values and incomplete records safely.
+
+### Financial data entry
+
+Provide:
+- Manual entry.
+- CSV import.
+- Spreadsheet import where supported.
+- Expense categories.
+- Validation messages.
+- Date selection.
+- Edit and delete controls.
+
+Build an import preview before saving records.
+
+Allow customers to correct category assignments.
+
+Do not require customers to connect their bank account or payment application just to use the basic financial analysis.
+
+---
+
+# PART 6 — GROWTH SIMULATOR
+
+Priority: P1.
+
+Create a genuinely useful what-if analysis tool.
+
+Allow customers to modify:
+
+- Average transaction value.
+- Monthly transaction volume.
+- Customer retention assumptions.
+- Marketing expenditure.
+- Operating expenses.
+- Customer acquisition assumptions.
+
+Compare:
+- Current baseline.
+- Conservative scenario.
+- Moderate scenario.
+- Ambitious scenario.
+
+Allow the owner to adjust assumptions.
+
+Show:
+- Resulting revenue.
+- Resulting expenses.
+- Resulting operating surplus where calculable.
+- Change from baseline.
+- Assumptions.
+- Limitations.
+
+Use deterministic formulas.
+
+Clearly label simulations as hypothetical.
+
+Never present them as guaranteed outcomes or validated financial forecasts.
+
+---
+
+# PART 7 — RECOMMENDATION ENGINE
+
+This is the core product experience.
+
+Do not allow the AI to generate generic suggestions.
+
+Every recommendation must be based on actual available business context.
+
+### Required recommendation structure
+
+1. Recommendation title.
+2. Business issue.
+3. Supporting evidence.
+4. Root-cause assessment.
+5. Why it matters.
+6. Priority.
+7. Estimated cost and assumptions.
+8. Expected outcome.
+9. Step-by-step execution.
+10. Required resources.
+11. KPI.
+12. Timeline.
+13. Risks.
+14. Confidence.
+15. Data limitations.
+
+Rank recommendations using:
+
+- Potential business impact.
+- Urgency.
+- Cost.
+- Implementation difficulty.
+- Evidence quality.
+- Fit with business goals.
+
+Do not generate 20 recommendations at once.
+
+Prioritise the three to five most valuable actions.
+
+Explain why each action is more important than lower-priority alternatives.
+
+Allow the owner to:
+- Accept.
+- Reject.
+- Save for later.
+- Edit.
+- Convert to task.
+- Request clarification.
+
+Learn from owner feedback without silently changing factual records.
+
+---
+
+# PART 8 — PROFESSIONAL AI CONSULTANT
+
+Upgrade the current consultant.
+
+It must have access only to the authorised business context of the logged-in customer.
+
+Include:
+- Business profile.
+- Financial records.
+- Competitor research.
+- Customer feedback.
+- Business insights.
+- Recommendations.
+- Action tasks.
+- KPI history.
+
+It must be capable of:
+- Explaining financial metrics.
+- Answering business questions.
+- Explaining competitor findings.
+- Identifying weak assumptions.
+- Challenging unrealistic plans.
+- Suggesting practical experiments.
+- Creating action tasks with permission.
+- Reviewing progress.
+
+Every response should distinguish facts, estimates and hypotheses.
+
+Do not create a fake chatbot with hardcoded answers.
+
+Do not claim an LLM integration exists unless it is operational.
+
+If AI access is unavailable, provide transparent fallback functionality.
+
+---
+
+# PART 9 — CUSTOMER ACQUISITION AND COMMERCIAL EXPERIENCE
+
+The product must have a professional public website and a separate authenticated workspace.
+
+### Public pages
+
+- Home.
+- Product.
+- Solutions.
+- Industries.
+- How It Works.
+- Pricing.
+- About.
+- Contact.
+- Sign In.
+- Get Started.
+
+The homepage must clearly communicate customer value.
+
+Use genuine product screenshots or working previews.
+
+Do not create fabricated:
+- Customer testimonials.
+- Customer counts.
+- Revenue improvements.
+- Case studies.
+- Business partnerships.
+- Ratings.
+
+### Pricing architecture
+
+Create configurable plans:
+
+Free / Explore:
+- Limited business profile.
+- Basic business insights.
+- Limited analysis usage.
+
+Growth:
+- More comprehensive analysis.
+- Recommendations.
+- Action tracking.
+- Additional reports.
+
+Professional:
+- Expanded market intelligence.
+- More competitor analysis.
+- Advanced reporting.
+- Higher usage limits.
+
+Do not invent final commercial prices.
+
+Keep plan entitlements configurable.
+
+Enforce access and usage limits on the backend.
+
+Do not display fake payment success.
+
+If payment integration is unavailable, use an honest enquiry or waitlist workflow.
+
+### Onboarding
+
+Keep onboarding progressive.
+
+The customer should:
+1. Register.
+2. Enter essential business information.
+3. Access the workspace.
+4. Receive an initial useful insight where sufficient information exists.
+5. Complete additional information when a feature needs it.
+
+Do not force a lengthy questionnaire before providing any value.
+
+---
+
+# PART 10 — DATA ARCHITECTURE AND BACKEND
+
+Audit the current stack before choosing technologies.
+
+Retain an existing suitable backend.
+
+If a backend is missing, use a maintainable architecture such as:
+
+- React and TypeScript.
+- Secure server-side APIs or serverless functions.
+- Supabase or an equivalent managed database.
+- Relational database.
+- Authentication.
+- Role-based and business-level access control.
+- Secure AI integrations.
+- External provider integrations.
+
+### Required data entities
+
+- Users.
+- Businesses.
+- Business memberships.
+- Business profiles.
+- Financial records.
+- Expense categories.
+- Market research sessions.
+- Competitors.
+- Research sources.
+- Customer feedback records.
+- Business insights.
+- Recommendations.
+- Action tasks.
+- KPI definitions.
+- KPI records.
+- Business reviews.
+- Reports.
+- Consultant conversations.
+- Subscription plans.
+- Subscriptions.
+- Usage records.
+- Leads and enquiries.
+
+Use appropriate relational links and validation.
+
+Implement business-level access control so one customer cannot access another customer's private information.
+
+Use server-side secrets.
+
+Never expose privileged API keys in frontend code.
+
+Implement appropriate deletion, export and privacy controls.
+
+---
+
+# PART 11 — INTEGRATION STRATEGY AND COST CONTROL
+
+Do not make every feature depend on a paid API.
+
+Design the product in layers.
+
+### Layer 1 — Core functionality without paid external data
+
+Must work without paid third-party APIs:
+
+- Business profile.
+- Manual financial entry.
+- CSV imports.
+- Financial calculations.
+- Business diagnosis using supplied records.
+- Recommendation generation using available AI or a transparent fallback.
+- Task management.
+- KPI tracking.
+- Business reports.
+- Growth simulator.
+- Customer feedback uploads.
+
+### Layer 2 — Optional external integrations
+
+Where supported and affordable:
+
+- Local business discovery.
+- Maps.
+- Local search visibility.
+- Business profile data.
+- Review integrations.
+- AI model providers.
+
+Before integrating an API:
+1. Verify that it supports the required operation.
+2. Check current pricing and quotas.
+3. Check regional coverage.
+4. Check terms of use.
+5. Check data retention restrictions.
+6. Check whether the feature can work without it.
+
+Do not claim unlimited free access.
+
+Provide clear unavailable or disconnected states.
+
+---
+
+# PART 12 — UI/UX AND DESIGN SYSTEM
+
+Make the product feel like a premium, professionally developed SaaS application.
+
+### Visual direction
+
+- Deep navy: #101B33.
+- Teal: #14B8A6.
+- White: #FFFFFF.
+- Light grey: #F4F6FA.
+- Charcoal: #202938.
+
+Use:
+- Consistent typography.
+- Professional spacing.
+- Clear navigation.
+- Strong visual hierarchy.
+- Well-designed tables.
+- Interactive maps.
+- Useful charts.
+- Consistent buttons.
+- Accessible forms.
+- Responsive components.
+
+Avoid:
+- Excessive gradients.
+- Random animations.
+- Generic AI illustrations.
+- Unnecessary glowing elements.
+- Too many cards.
+- Unrelated dashboard widgets.
+- Fake charts.
+- Overly complicated navigation.
+
+### Navigation structure
+
+Use persistent workspace navigation:
+
+1. Overview.
+2. Business Intelligence.
+3. Local Market.
+4. Customer Voice.
+5. Recommendations.
+6. Action Centre.
+7. Growth Simulator.
+8. AI Consultant.
+9. Reports.
+10. Settings.
+
+Group related sections where needed.
+
+Use contextual navigation inside modules.
+
+Preserve state when switching sections.
+
+Make search, filtering and navigation predictable.
+
+### Dashboard design
+
+The overview should answer:
+
+- What is happening in my business?
+- What needs my attention?
+- What changed?
+- What should I do next?
+
+Prioritise:
+1. Important business findings.
+2. Highest-priority recommendations.
+3. Financial performance.
+4. Market intelligence.
+5. Active actions.
+6. KPI progress.
+
+Do not place every available metric on the first screen.
+
+---
+
+# PART 13 — DATA VISUALISATION STANDARD
+
+Use charts to answer business questions.
+
+Examples:
+
+- Is revenue improving?
+- Which expenses are increasing?
+- Which category contributes most to costs?
+- Where are competitors concentrated?
+- Which customer complaints appear most frequently?
+- Which business KPIs have improved?
+
+Use:
+- Line charts for historical trends.
+- Bar charts for comparisons.
+- Stacked bars for category breakdowns.
+- Geographic maps for location intelligence.
+- Tables for detailed records.
+- Progress indicators for task and KPI tracking.
+
+Each chart must include:
+- Title.
+- Metric.
+- Period.
+- Source.
+- Interpretation.
+- Limitations where relevant.
+
+Do not invent time-series data to make empty charts look complete.
+
+Use clear empty states that explain what information is needed.
+
+---
+
+# PART 14 — SECURITY, PRIVACY AND RELIABILITY
+
+Implement:
+
+- Secure authentication.
+- Business-level access control.
+- Input validation.
+- Server-side API calls.
+- Secret management.
+- Error handling.
+- Rate limiting where appropriate.
+- Secure file upload handling.
+- Appropriate data retention.
+- Data export and deletion.
+- Audit logging for important actions.
+
+Do not expose one customer's records to another.
+
+Do not send sensitive business data to third-party AI providers without appropriate safeguards and clear disclosure.
+
+Respect data-provider terms and applicable privacy requirements.
+
+---
+
+# PART 15 — TESTING AND QUALITY ASSURANCE
+
+Test actual workflows, not just page appearance.
+
+Test with labelled sample businesses such as:
+
+1. Clothing store.
+2. Restaurant.
+3. Grocery shop.
+4. Salon.
+5. Local service business.
+
+### Required test scenarios
+
+- New user registration.
+- Business creation.
+- Editing business profile.
+- Manual financial entry.
+- CSV upload.
+- Financial calculation.
+- Missing data handling.
+- Competitor discovery.
+- Competitor comparison.
+- Customer feedback analysis.
+- Recommendation creation.
+- Task creation.
+- Task completion.
+- KPI update.
+- Growth simulation.
+- AI consultant interaction.
+- Report generation.
+- Mobile navigation.
+- Access control.
+- Data deletion.
+
+Verify that data persists correctly.
+
+Verify that buttons perform the actions they advertise.
+
+Verify that no test data is presented as a real customer's data.
+
+Do not declare an integration complete until it has been tested with its actual provider.
+
+---
+
+# PART 16 — IMPLEMENTATION ORDER
+
+Do not implement every feature simultaneously.
+
+Follow this priority:
+
+## P0 — Essential foundation
+
+1. Audit existing architecture.
+2. Fix existing broken functionality.
+3. Central business profile and shared data.
+4. Reliable financial calculations.
+5. Cross-domain business diagnosis.
+6. Evidence-backed recommendation engine.
+7. Action Centre.
+8. KPI tracking.
+
+## P1 — Differentiation
+
+1. Local Market Intelligence.
+2. Competitor discovery.
+3. Geographic opportunity map.
+4. Customer Voice.
+5. Business Information Hub.
+6. Business Memory.
+7. Business Review System.
+8. Growth Simulator.
+
+## P2 — Advanced functionality
+
+1. Local Visibility Grid using a permitted provider.
+2. AI-assisted business profile management.
+3. Review response integrations.
+4. Advanced analytics.
+5. Automated reports.
+6. Advanced AI consultant capabilities.
+7. Subscription and payment integrations.
+
+Prioritise reliable P0 functionality over incomplete P2 features.
+
+---
+
+# PART 17 — FINAL ACCEPTANCE CRITERIA
+
+The upgraded application should satisfy these conditions:
+
+- Existing working functionality is preserved.
+- Public website and authenticated workspace are clearly separated.
+- Business information is shared across all modules.
+- Financial calculations are correct and explainable.
+- Recommendations use actual available evidence.
+- Competitor discovery is real when an integration is connected.
+- Manual fallback functionality is honest and usable.
+- Customer feedback is analysed with appropriate evidence limitations.
+- Insights can be converted into tasks.
+- KPIs can be updated and compared.
+- Business reviews use real historical records.
+- Growth simulations clearly label assumptions.
+- Reports contain meaningful business interpretations.
+- Navigation is consistent.
+- The application is responsive.
+- Customer data is protected.
+- Integrations are not falsely represented as operational.
+- All important workflows have been tested.
+
+## FINAL IMPLEMENTATION REPORT
+
+When implementation is complete, provide:
+
+1. Existing features that were preserved.
+2. Existing features that were improved.
+3. Newly implemented features.
+4. Backend functionality that genuinely works.
+5. External integrations that are operational.
+6. Features requiring API keys.
+7. Features requiring paid services.
+8. Features still using mock or sample data.
+9. Known limitations.
+10. Testing completed.
+11. Remaining work before real customer launch.
+
+Do not claim full commercial readiness without testing.
+
+# THE FINAL PRODUCT STANDARD
+
+LocalBiz AI must not become another dashboard that gives small business owners a collection of numbers and generic AI recommendations.
+
+It should become a connected business intelligence and execution platform.
+
+Its defining workflow must be:
+
+UNDERSTAND → ANALYSE → DISCOVER → DECIDE → EXECUTE → MEASURE → IMPROVE.
+
+Build fewer features if necessary, but make the important ones genuinely work.
+
+Every feature must make the product more valuable to a real business owner.
+
+Think like a company building a product customers will trust, return to and eventually pay for.

@@ -1,0 +1,288 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private SaaS user profile, onboarding state, plan tier, and usage counters.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 180 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "planId": { "type": "string", "enum": ["free", "growth", "professional"] },
+        "onboardingCompleted": { "type": "boolean" },
+        "aiChatsToday": { "type": "integer" },
+        "lastUsageDate": { "type": "string", "maxLength": 20 },
+        "researchRunsThisMonth": { "type": "integer" },
+        "usageMonthKey": { "type": "string", "maxLength": 16 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "planId", "onboardingCompleted", "createdAt", "updatedAt"]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Explicit Firestore admin authorization record.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 180 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "BusinessWorkspace": {
+      "title": "BusinessWorkspace",
+      "description": "Multi-tenant business diagnostic profile, financials, marketing channels, and sanitized research state.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "businessName": { "type": "string", "maxLength": 140 },
+        "category": { "type": "string", "maxLength": 80 },
+        "industry": { "type": "string", "maxLength": 200 },
+        "location": { "type": "string", "maxLength": 200 },
+        "businessType": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "businessName", "category", "location", "createdAt", "updatedAt"]
+    },
+    "ExecutionTask": {
+      "title": "ExecutionTask",
+      "description": "Growth Execution Centre task item linked to a business workspace.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "businessId": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 180 },
+        "objective": { "type": "string", "maxLength": 360 },
+        "description": { "type": "string", "maxLength": 1200 },
+        "horizon": { "type": "string", "enum": ["short", "medium", "sixty", "long"] },
+        "priority": { "type": "string", "enum": ["High", "Medium", "Standard"] },
+        "status": {
+          "type": "string",
+          "enum": ["Not Started", "In Progress", "Completed", "Delayed", "Needs Review", "Archived"]
+        },
+        "deadline": { "type": "string", "maxLength": 40 },
+        "estimatedCost": { "type": "string", "maxLength": 120 },
+        "estimatedEffort": { "type": "string", "maxLength": 120 },
+        "kpi": { "type": "string", "maxLength": 240 },
+        "notes": { "type": "string", "maxLength": 1500 },
+        "sourceModule": { "type": "string", "maxLength": 100 },
+        "sourceRecommendationId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "businessId", "ownerId", "title", "horizon", "priority", "status", "createdAt", "updatedAt"]
+    },
+    "MonthlyKpiLog": {
+      "title": "MonthlyKpiLog",
+      "description": "Monthly actual KPI record belonging to a business workspace.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "businessId": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "monthLabel": { "type": "string", "maxLength": 40 },
+        "revenue": { "type": "number" },
+        "expenses": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 800 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "businessId", "ownerId", "monthLabel", "revenue", "expenses", "createdAt", "updatedAt"]
+    },
+    "ConsultantChatEntry": {
+      "title": "ConsultantChatEntry",
+      "description": "Persisted AI Business Consultant conversation message.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "businessId": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "content": { "type": "string", "maxLength": 6000 },
+        "matchedTopic": { "type": "string", "maxLength": 80 },
+        "sourceMode": { "type": "string", "enum": ["ai-consultant", "rule-engine"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "businessId", "ownerId", "role", "content", "createdAt"]
+    },
+    "ReportSnapshot": {
+      "title": "ReportSnapshot",
+      "description": "Metadata record of an exported consulting report snapshot.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "businessId": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "businessName": { "type": "string", "maxLength": 140 },
+        "healthScore": { "type": "number" },
+        "generatedAtLabel": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "businessId", "ownerId", "businessName", "healthScore", "createdAt"]
+    },
+    "CommercialLead": {
+      "title": "CommercialLead",
+      "description": "Public contact, demo request, waitlist, or plan upgrade enquiry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "type": { "type": "string", "enum": ["contact", "demo", "waitlist", "plan_upgrade"] },
+        "name": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 180 },
+        "businessName": { "type": "string", "maxLength": 140 },
+        "city": { "type": "string", "maxLength": 100 },
+        "category": { "type": "string", "maxLength": 80 },
+        "requestedPlan": { "type": "string", "maxLength": 40 },
+        "message": { "type": "string", "maxLength": 2000 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["new", "reviewed", "contacted", "closed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "type", "name", "email", "status", "createdAt", "updatedAt"]
+    },
+    "AnalyticsEvent": {
+      "title": "AnalyticsEvent",
+      "description": "Privacy-safe SaaS product usage and CTA conversion event.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "eventName": { "type": "string", "maxLength": 80 },
+        "page": { "type": "string", "maxLength": 80 },
+        "planId": { "type": "string", "maxLength": 40 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "category": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "eventName", "page", "createdAt"]
+    }
+    "FinancialLedgerEntry": {
+      "title": "FinancialLedgerEntry",
+      "description": "Itemized revenue or expense ledger record belonging to a business workspace.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "businessId": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "date": { "type": "string", "maxLength": 30 },
+        "monthLabel": { "type": "string", "maxLength": 40 },
+        "entryType": { "type": "string", "enum": ["revenue", "expense"] },
+        "category": { "type": "string", "maxLength": 60 },
+        "amount": { "type": "number" },
+        "source": { "type": "string", "enum": ["manual", "csv"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "businessId", "ownerId", "date", "monthLabel", "entryType", "category", "amount", "source", "createdAt", "updatedAt"]
+    },
+    "CustomerFeedbackRecord": {
+      "title": "CustomerFeedbackRecord",
+      "description": "Owner-supplied survey, CSV, or manual customer voice entry (never Google Maps API review text).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "businessId": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "sourceType": { "type": "string", "enum": ["manual", "survey", "csv", "notes"] },
+        "sourceLabel": { "type": "string", "maxLength": 100 },
+        "feedbackDate": { "type": "string", "maxLength": 30 },
+        "customerText": { "type": "string", "maxLength": 1500 },
+        "sentiment": { "type": "string", "enum": ["Positive", "Neutral", "Negative"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "businessId", "ownerId", "sourceType", "sourceLabel", "feedbackDate", "customerText", "sentiment", "createdAt", "updatedAt"]
+    },
+    "ContentDraftRecord": {
+      "title": "ContentDraftRecord",
+      "description": "Saved business presence copy draft generated or edited inside Presence Hub.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "businessId": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "draftType": { "type": "string", "maxLength": 60 },
+        "tone": { "type": "string", "enum": ["Professional", "Warm & Local", "Bold Retail", "Concise"] },
+        "title": { "type": "string", "maxLength": 180 },
+        "content": { "type": "string", "maxLength": 4000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "businessId", "ownerId", "draftType", "tone", "title", "content", "createdAt", "updatedAt"]
+    },
+    "BusinessReviewRecord": {
+      "title": "BusinessReviewRecord",
+      "description": "Weekly or monthly longitudinal business review snapshot.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "businessId": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "periodType": { "type": "string", "enum": ["weekly", "monthly"] },
+        "periodLabel": { "type": "string", "maxLength": 120 },
+        "hasSufficientData": { "type": "boolean" },
+        "summaryNarrative": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "businessId", "ownerId", "periodType", "periodLabel", "hasSufficientData", "summaryNarrative", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Owner-private SaaS account profile, plan tier, and usage limits."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Explicit verified admin markers."
+    },
+    "/businesses/{businessId}": {
+      "schema": { "$ref": "#/entities/BusinessWorkspace" },
+      "description": "Tenant-isolated business diagnostic workspaces."
+    },
+    "/businesses/{businessId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/ExecutionTask" },
+      "description": "Growth Execution Centre tasks under a business workspace."
+    },
+    "/businesses/{businessId}/kpis/{kpiId}": {
+      "schema": { "$ref": "#/entities/MonthlyKpiLog" },
+      "description": "Monthly KPI history records under a business workspace."
+    },
+    "/businesses/{businessId}/ledger/{entryId}": {
+      "schema": { "$ref": "#/entities/FinancialLedgerEntry" },
+      "description": "Itemized financial ledger records under a business workspace."
+    },
+    "/businesses/{businessId}/feedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/CustomerFeedbackRecord" },
+      "description": "Owner-uploaded or entered customer feedback records."
+    },
+    "/businesses/{businessId}/drafts/{draftId}": {
+      "schema": { "$ref": "#/entities/ContentDraftRecord" },
+      "description": "Saved business presence content drafts."
+    },
+    "/businesses/{businessId}/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/BusinessReviewRecord" },
+      "description": "Saved weekly and monthly business review records."
+    },
+    "/businesses/{businessId}/chats/{msgId}": {
+      "schema": { "$ref": "#/entities/ConsultantChatEntry" },
+      "description": "Persisted AI Business Consultant messages under a business workspace."
+    },
+    "/businesses/{businessId}/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ReportSnapshot" },
+      "description": "Exported consulting report snapshots metadata."
+    },
+    "/leads/{leadId}": {
+      "schema": { "$ref": "#/entities/CommercialLead" },
+      "description": "Commercial enquiries, demo requests, waitlist, and plan upgrade requests."
+    },
+    "/analyticsEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/AnalyticsEvent" },
+      "description": "Privacy-conscious product usage and conversion events."
+    }
+  }
+}
