@@ -90,7 +90,7 @@ export function computeStatisticalListingGap(params: {
       limitationsNote:
         sampleSegmentCount === 0
           ? 'No physical street survey has been logged yet. Online directory results alone cannot measure how many physical businesses remain unlisted.'
-          : `Currently logged ${sampleSegmentCount} segment(s) with ${totalObservedStorefronts} observed storefront(s). Add ${Math.max(0, 2 - sampleSegmentCount)} more street segment(s) and reach at least 5 observed storefronts to unlock a statistically bounded range.`,
+          : `Currently logged ${sampleSegmentCount} segment(s) with ${totalObservedStorefronts} observed storefront(s). Add ${Math.max(0, 2 - sampleSegmentCount)} more street segment(s) and reach at least 5 observed storefronts to calculate a statistically bounded range.`,
     };
   }
 

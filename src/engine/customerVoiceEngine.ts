@@ -1,4 +1,4 @@
-import {
+import type {
   BusinessCategory,
   CustomerFeedbackRecord,
   CustomerVoiceAnalysis,
@@ -6,7 +6,7 @@ import {
   CustomerVoiceTheme,
   CustomerVoiceTopicBreakdown,
   CustomerVoiceTopicKey,
-} from '../types/business';
+} from '../types/business.ts';
 
 interface TopicRule {
   topic: CustomerVoiceTopicKey;
@@ -299,7 +299,7 @@ export function analyzeCustomerVoice(
 
   const summary =
     unique.length === 0
-      ? 'Add customer notes, survey responses, or CSV feedback to unlock topic sentiment and worsening-issue detection.'
+      ? 'Add customer notes, survey responses, or CSV feedback to see topic sentiment and worsening-issue detection.'
       : `Analyzed ${unique.length} unique feedback entries for ${businessName} (${positiveCount} positive, ${neutralCount} neutral, ${negativeCount} negative).${topPriorityTopic ? ` Highest-priority friction: ${topPriorityTopic.topic}.` : ''}`;
 
   return {

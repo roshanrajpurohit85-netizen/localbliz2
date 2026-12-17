@@ -1,6 +1,6 @@
 {
   "name": "LocalBiz AI",
-  "description": "Commercial SaaS business intelligence, local market research, financial analysis, and execution tracking platform for small businesses.",
+  "description": "LocalBiz AI shows Indian business owners why profit changed, what customers say, and next steps.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

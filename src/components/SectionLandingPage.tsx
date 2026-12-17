@@ -417,17 +417,17 @@ export const SectionLandingPage: React.FC<SectionLandingPageProps> = ({
                 <HypothesisEvidenceDiagram
                   hypothesesCount={intelligenceV2?.hypotheses.length ?? 0}
                   contradictionCount={intelligenceV2?.conflictingInputs.length ?? 0}
-                  confidenceLabel={analysis.executive.confidenceLevel}
+                  confidenceLabel={analysis.healthScore.confidenceLevel}
                 />
                 <ActionTimelineGraphic
                   done={
                     topStrategicRecommendations.filter(
-                      (r) => profile.decisionHistory?.[r.id]?.status === 'completed'
+                      (r) => profile.recommendationDecisions?.[r.id]?.reason === 'worked'
                     ).length
                   }
                   inProgress={
                     topStrategicRecommendations.filter(
-                      (r) => profile.decisionHistory?.[r.id]?.status === 'accepted'
+                      (r) => profile.recommendationDecisions?.[r.id]?.status === 'accepted'
                     ).length
                   }
                   delayed={0}

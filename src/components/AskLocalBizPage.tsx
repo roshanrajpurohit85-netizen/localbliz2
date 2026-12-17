@@ -1,591 +1,523 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Bookmark,
-  Check,
-  CheckCircle2,
   ChevronDown,
   ChevronUp,
-  Copy,
-  Info,
-  Loader2,
-  PlusSquare,
-  RotateCcw,
+  History,
+  Plus,
   Send,
-  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import {
+  askLocalBizConsultantStream,
   SUGGESTED_QUESTIONS,
-  askLocalBizConsultant,
 } from '../engine/askLocalBizEngine';
-import {
-  appendConsultantChatMessage,
-  clearConsultantChatHistory,
-  loadConsultantChatHistory,
-} from '../services/firestoreSaasService';
-import {
+import type {
   AnalysisResult,
   BusinessProfile,
   ChatMessage,
+  CustomerFeedbackRecord,
   ExecutionTask,
 } from '../types/business';
+import { formatCurrency, formatShortDate } from '../utils/formatters';
+import {
+  Badge,
+  Button,
+  Card,
+  Drawer,
+  Input,
+  Modal,
+  SectionHeader,
+} from './ds';
 import { ConsultantContextEmblem } from './graphics/LocalBizVisuals';
 
 interface AskLocalBizPageProps {
   profile: BusinessProfile;
   analysis: AnalysisResult;
   executionTasks: ExecutionTask[];
+  feedbackRecords?: CustomerFeedbackRecord[];
   onConvertAdviceToTask: (adviceContent: string, matchedTopic?: string) => void;
+  onClearBusinessMemory: () => void;
   initialPrefillPrompt?: string | null;
   onClearPrefill?: () => void;
+  onNavigatePath?: (path: string) => void;
 }
 
 export const AskLocalBizPage: React.FC<AskLocalBizPageProps> = ({
   profile,
   analysis,
   executionTasks,
+  feedbackRecords = [],
   onConvertAdviceToTask,
+  onClearBusinessMemory,
   initialPrefillPrompt,
   onClearPrefill,
+  onNavigatePath,
 }) => {
-  const { user, plan, account, recordAiChatUsage } = useAuth();
-  const discoveredCount = profile.discoveredResearch?.connected
-    ? profile.discoveredResearch.competitors.length
-    : 0;
-
-  const createInitialMessages = (): ChatMessage[] => [
-    {
-      id: 'welcome-msg',
-      role: 'assistant',
-      content: `Hello! I am your LocalBiz AI Business Consultant for ${profile.businessName} (${profile.category} in ${profile.location || 'your area'}).\n\nI have reviewed your Health Score (${analysis.healthScore.overallScore}/100), your financial structure${
-        analysis.financials.hasCoreFinancials
-          ? ` (${analysis.financials.operatingMarginPct?.toFixed(1)}% est. operating margin)`
-          : ' (awaiting expense inputs)'
-      }, ${profile.kpiHistory.length} KPI record(s), ${executionTasks.length} execution task(s), and ${
-        discoveredCount > 0
-          ? `${discoveredCount} verified local competitors.`
-          : 'your positioning notes.'
-      } Ask me anything—including pushback on marketing spend, pricing pressure, or what to prioritize next.`,
-      timestamp: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
-      followUpSuggestions: SUGGESTED_QUESTIONS.slice(0, 4),
-      sourceMode: 'rule-engine',
-    },
-  ];
-
-  interface SavedInsightItem {
-    id: string;
-    content: string;
-    topic?: string;
-    savedAt: string;
-  }
-
-  const insightsStorageKey = `localbiz_saved_insights_${profile.id}`;
-  const [messages, setMessages] = useState<ChatMessage[]>(createInitialMessages);
+  const { user } = useAuth();
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
-  const [isThinking, setIsThinking] = useState(false);
-  const [quotaNotice, setQuotaNotice] = useState<string | null>(null);
-  const [convertedMsgIds, setConvertedMsgIds] = useState<string[]>([]);
-  const [copiedMsgId, setCopiedMsgId] = useState<string | null>(null);
-  const [showContextDrawer, setShowContextDrawer] = useState(false);
-  const [savedInsights, setSavedInsights] = useState<SavedInsightItem[]>(() => {
+  const [sending, setSending] = useState(false);
+  const [sourcesOpen, setSourcesOpen] = useState(false);
+  const [memoryOpen, setMemoryOpen] = useState(false);
+  const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
+  const endRef = useRef<HTMLDivElement | null>(null);
+
+  const memoryKey = `localbiz_memory_notes_${profile.id}`;
+  const [memoryNotes, setMemoryNotes] = useState<string[]>(() => {
     try {
-      const raw = localStorage.getItem(insightsStorageKey);
-      return raw ? (JSON.parse(raw) as SavedInsightItem[]) : [];
+      const raw = localStorage.getItem(memoryKey);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
     } catch {
       return [];
     }
   });
-  const endRef = useRef<HTMLDivElement | null>(null);
+  const [newNote, setNewNote] = useState('');
 
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(insightsStorageKey);
-      setSavedInsights(raw ? (JSON.parse(raw) as SavedInsightItem[]) : []);
+      const raw = localStorage.getItem(memoryKey);
+      const parsed = raw ? JSON.parse(raw) : [];
+      setMemoryNotes(Array.isArray(parsed) ? parsed : []);
     } catch {
-      setSavedInsights([]);
+      setMemoryNotes([]);
     }
-  }, [insightsStorageKey]);
-
-  const toggleSaveInsight = (msg: ChatMessage) => {
-    setSavedInsights((prev) => {
-      const exists = prev.some((item) => item.id === msg.id);
-      const next = exists
-        ? prev.filter((item) => item.id !== msg.id)
-        : [
-            {
-              id: msg.id,
-              content: msg.content,
-              topic: msg.matchedTopic,
-              savedAt: new Date().toLocaleDateString(),
-            },
-            ...prev,
-          ].slice(0, 12);
-      try {
-        localStorage.setItem(insightsStorageKey, JSON.stringify(next));
-      } catch {
-        // Ignore storage quota errors
-      }
-      return next;
-    });
-  };
+  }, [memoryKey]);
 
   useEffect(() => {
-    let active = true;
-    const loadSaved = async () => {
-      if (user && !profile.isDemo) {
-        const saved = await loadConsultantChatHistory(user.uid, profile.id);
-        if (active && saved.length > 0) {
-          setMessages([...createInitialMessages(), ...saved]);
-          return;
-        }
-      }
-      if (active) setMessages(createInitialMessages());
-    };
-    void loadSaved();
-    return () => {
-      active = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profile.id, user?.uid]);
-
-  useEffect(() => {
-    if (initialPrefillPrompt && initialPrefillPrompt.trim()) {
+    if (initialPrefillPrompt) {
       setInput(initialPrefillPrompt);
       onClearPrefill?.();
     }
   }, [initialPrefillPrompt, onClearPrefill]);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, isThinking]);
+    endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [messages, sending]);
+
+  const currency = profile.currencyCode || 'INR';
+  const kpis = profile.kpiHistory || [];
+  const discovered = profile.discoveredResearch?.competitors || [];
+  const scanDate = profile.discoveredResearch?.researchedAt
+    ? formatShortDate(profile.discoveredResearch.researchedAt)
+    : null;
+
+  const retrievedSources = useMemo(() => {
+    const list: string[] = [];
+    if (analysis.financials.monthlyRevenue !== null || analysis.financials.monthlyOperatingExpenses !== null) {
+      list.push(
+        `Monthly baseline: ${formatCurrency(analysis.financials.monthlyRevenue, currency)} sales, ${formatCurrency(analysis.financials.monthlyOperatingExpenses, currency)} expenses`
+      );
+    }
+    list.push(`KPI history: ${kpis.length} logged month(s)`);
+    list.push(
+      discovered.length > 0
+        ? `Competitors: ${discovered.length} public listing(s)${scanDate ? ` (${scanDate})` : ''}`
+        : 'Competitors: none fetched yet'
+    );
+    list.push(`Customer remarks: ${feedbackRecords.length} owner-entered note(s)`);
+    list.push(`Tasks: ${executionTasks.length} tracked`);
+    return list;
+  }, [analysis.financials, currency, kpis.length, discovered.length, scanDate, feedbackRecords.length, executionTasks.length]);
+
+  // Dynamically generate suggested questions from current findings
+  const suggestedQuestions = useMemo(() => {
+    const out: string[] = [];
+    const v2 = analysis.intelligenceV2;
+    if (v2?.relationships?.[0]) {
+      out.push(`Explain "${v2.relationships[0].patternTitle}" and what to check first.`);
+    }
+    if (v2?.hypotheses?.[0]) {
+      out.push(`How do I test whether "${v2.hypotheses[0].issueTitle}" is the real cause?`);
+    }
+    if (v2?.conflictingInputs?.[0]) {
+      out.push(`Help me resolve the discrepancy: ${v2.conflictingInputs[0].title}.`);
+    }
+    const negCount = feedbackRecords.filter((f) => f.sentiment === 'Negative').length;
+    if (negCount > 0) {
+      out.push(`Which customer complaint should I fix first this week?`);
+    }
+    for (const q of SUGGESTED_QUESTIONS) {
+      if (out.length >= 4) break;
+      if (!out.includes(q)) out.push(q);
+    }
+    return out.slice(0, 4);
+  }, [analysis.intelligenceV2, feedbackRecords]);
+
+  const rejectedDecisions = useMemo(() => {
+    const entries = Object.entries(profile.recommendationDecisions || {});
+    return entries.filter(([, d]) => d.status === 'rejected' || d.reason === 'did_not_work');
+  }, [profile.recommendationDecisions]);
+
+  const completedWithOutcome = useMemo(
+    () => executionTasks.filter((t) => t.status === 'Completed' || t.outcomeResult),
+    [executionTasks]
+  );
 
   const sendQuestion = async (questionText: string) => {
-    const trimmed = questionText.trim();
-    if (!trimmed || isThinking) return;
-    setQuotaNotice(null);
+    const q = questionText.trim();
+    if (!q || sending) return;
 
-    if (user) {
-      const usage = await recordAiChatUsage();
-      if (!usage.allowed) {
-        setQuotaNotice(
-          `Daily ${plan.name} plan limit (${plan.entitlements.dailyConsultantMessages} consultant prompts/day) reached. Deterministic answers still work, or upgrade your plan in Account Settings.`
-        );
-      }
-    }
-
-    const now = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
     const userMsg: ChatMessage = {
-      id: `u-${Date.now()}`,
+      id: `msg-u-${Date.now()}`,
       role: 'user',
-      content: trimmed,
-      timestamp: now,
+      content: q,
+      timestamp: new Date().toISOString(),
+    };
+    const replyId = `msg-a-${Date.now() + 1}`;
+    const placeholder: ChatMessage = {
+      id: replyId,
+      role: 'assistant',
+      content: '',
+      timestamp: new Date().toISOString(),
+      sourceMode: user ? 'ai-consultant' : 'rule-engine',
     };
 
     const nextHistory = [...messages, userMsg];
-    setMessages(nextHistory);
+    setMessages([...nextHistory, placeholder]);
     setInput('');
-    setIsThinking(true);
+    setSending(true);
 
-    if (user && !profile.isDemo) {
-      void appendConsultantChatMessage(user.uid, profile.id, userMsg);
-    }
+    try {
+      const finalReply = await askLocalBizConsultantStream(
+        q,
+        profile,
+        analysis,
+        nextHistory,
+        executionTasks,
+        (partial) => {
+          setMessages((prev) =>
+            prev.map((m) => (m.id === replyId ? { ...m, content: partial } : m))
+          );
+        }
+      );
 
-    const reply = await askLocalBizConsultant(
-      trimmed,
-      profile,
-      analysis,
-      nextHistory,
-      executionTasks
-    );
-    const replyTime = new Date().toLocaleTimeString('en-IN', {
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-
-    const assistantMsg: ChatMessage = {
-      id: `a-${Date.now() + 1}`,
-      role: 'assistant',
-      timestamp: replyTime,
-      ...reply,
-    };
-
-    setMessages((prev) => [...prev, assistantMsg]);
-    setIsThinking(false);
-
-    if (user && !profile.isDemo) {
-      void appendConsultantChatMessage(user.uid, profile.id, assistantMsg);
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === replyId
+            ? {
+                ...m,
+                content: finalReply.content,
+                matchedTopic: finalReply.matchedTopic,
+                referencedMetrics: finalReply.referencedMetrics,
+                followUpSuggestions: finalReply.followUpSuggestions,
+                sourceMode: finalReply.sourceMode,
+              }
+            : m
+        )
+      );
+    } finally {
+      setSending(false);
     }
   };
 
-  const handleResetSession = async () => {
-    if (user && !profile.isDemo) {
-      await clearConsultantChatHistory(user.uid, profile.id);
-    }
-    setMessages(createInitialMessages());
-  };
-
-  const handleCopy = (msgId: string, content: string) => {
-    void navigator.clipboard.writeText(content);
-    setCopiedMsgId(msgId);
-    setTimeout(() => setCopiedMsgId(null), 1800);
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleAddMemoryNote = (e: React.FormEvent) => {
     e.preventDefault();
-    void sendQuestion(input);
+    if (!newNote.trim()) return;
+    const next = [newNote.trim(), ...memoryNotes].slice(0, 20);
+    setMemoryNotes(next);
+    try {
+      localStorage.setItem(memoryKey, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+    setNewNote('');
   };
 
-  const usedToday = account?.aiChatsToday ?? 0;
-  const dailyLimit = plan.entitlements.dailyConsultantMessages;
-  const isFreshSession = messages.length <= 1;
+  const handleConfirmClearMemory = () => {
+    setMemoryNotes([]);
+    try {
+      localStorage.removeItem(memoryKey);
+    } catch {
+      // ignore
+    }
+    onClearBusinessMemory();
+    setClearConfirmOpen(false);
+    setMemoryOpen(false);
+  };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      {/* Left Studio Rail */}
-      <aside className="lg:col-span-4 bg-white border border-[#E7E9EE] rounded-[16px] p-5 space-y-5 elevation-1">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#6D28D9]">
-            <Sparkles className="w-3.5 h-3.5 text-[#8B5CF6]" />
-            <span>AI Business Assistant</span>
-          </div>
-          <h2 className="mt-1.5 font-display font-bold text-lg text-[#10131B] tracking-tight">
-            Ask Plain-English Questions
-          </h2>
-          <p className="mt-1 text-xs text-[#727987] leading-relaxed">
-            Answers use {profile.businessName}&apos;s saved numbers, {profile.kpiHistory.length}{' '}
-            monthly update(s), {executionTasks.length} action task(s), and nearby competitor data.
-          </p>
+    <div className="space-y-6 ds-enter">
+      <SectionHeader
+        eyebrow="AI Assistant"
+        title="AI Assistant"
+        description="Ask anything about your business."
+        whyItMatters="Every answer lists the owner records it checked and excludes bulk Google Maps review text."
+        action={
+          <Button variant="secondary" onClick={() => setMemoryOpen(true)}>
+            <History className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+            <span>
+              Business memory ({rejectedDecisions.length + completedWithOutcome.length + memoryNotes.length})
+            </span>
+          </Button>
+        }
+      />
+
+      {/* Explicit notice when avoiding rejected/failed actions */}
+      {rejectedDecisions.length > 0 && (
+        <div className="rounded-[12px] border border-[#D8C9FA] bg-[#F3EFFE] px-4 py-3 text-[14px] text-[#5B3FA8] text-left">
+          Avoiding {rejectedDecisions.length} previously rejected or unsuccessful recommendation(s).
+          Inspect or clear this anytime in Business memory.
         </div>
+      )}
 
-        <div className="p-3.5 rounded-[12px] bg-[#F5F6F8] border border-[#E7E9EE] text-xs space-y-1.5">
-          <div className="flex items-center justify-between font-semibold text-[#10131B]">
-            <span>{user ? `${plan.name} Plan Usage` : 'Local Demo Session'}</span>
-            {user && (
-              <span className="font-mono-num text-[#0F766E]">
-                {usedToday}/{dailyLimit} today
-              </span>
-            )}
-          </div>
-          <p className="text-[11px] text-[#727987] leading-relaxed">
-            {user
-              ? 'Live Gemini AI answers active and saved automatically to your account.'
-              : 'Sign in with Google to save your question history and unlock live AI answers.'}
-          </p>
-        </div>
-
-        <div>
-          <div className="text-xs font-semibold text-[#10131B] mb-2.5">
-            Common Questions Owners Ask
-          </div>
-          <div className="space-y-2">
-            {SUGGESTED_QUESTIONS.map((q) => (
-              <button
-                key={q}
-                type="button"
-                disabled={isThinking}
-                onClick={() => void sendQuestion(q)}
-                className="w-full text-left px-3 py-2.5 text-xs font-medium text-[#171B24] bg-[#F5F6F8] hover:bg-[#B9A0F5]/14 border border-[#E7E9EE] hover:border-[#B9A0F5] rounded-[10px] transition-all cursor-pointer disabled:opacity-60"
-              >
-                {q}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {savedInsights.length > 0 && (
-          <div className="pt-2 border-t border-[#E7E9EE] space-y-2">
-            <div className="flex items-center justify-between text-xs font-semibold text-[#10131B]">
-              <span className="inline-flex items-center gap-1.5">
-                <Bookmark className="w-3.5 h-3.5 text-[#0F766E]" />
-                <span>Saved Insights ({savedInsights.length})</span>
-              </span>
-            </div>
-            <div className="space-y-1.5 max-h-40 overflow-y-auto">
-              {savedInsights.map((item) => (
-                <div
-                  key={item.id}
-                  className="p-2.5 rounded-[10px] bg-[#F5F6F8] border border-[#E7E9EE] text-[11px] space-y-1"
-                >
-                  <p className="text-[#171B24] line-clamp-2 leading-snug">{item.content}</p>
-                  <div className="flex items-center justify-between text-[10px] text-[#727987]">
-                    <span>{item.savedAt}</span>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleCopy(item.id, item.content)}
-                        className="hover:text-[#10131B] cursor-pointer"
-                      >
-                        {copiedMsgId === item.id ? 'Copied' : 'Copy'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setSavedInsights((prev) => {
-                            const next = prev.filter((s) => s.id !== item.id);
-                            try {
-                              localStorage.setItem(insightsStorageKey, JSON.stringify(next));
-                            } catch {
-                              // Ignore storage quota errors
-                            }
-                            return next;
-                          })
-                        }
-                        className="hover:text-red-700 cursor-pointer"
-                        aria-label="Remove saved insight"
-                      >
-                        <Trash2 className="w-3 h-3" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
+      {/* Collapsible retrieved sources */}
+      <Card padding="sm" className="space-y-2">
         <button
           type="button"
-          disabled={isThinking}
-          onClick={() => void handleResetSession()}
-          className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#727987] hover:text-[#10131B] hover:bg-[#F5F6F8] border border-[#E7E9EE] rounded-[10px] transition-colors cursor-pointer"
+          onClick={() => setSourcesOpen((o) => !o)}
+          aria-expanded={sourcesOpen}
+          className="w-full flex items-center justify-between gap-2 text-left cursor-pointer px-1 py-0.5"
         >
-          <RotateCcw className="w-3.5 h-3.5" />
-          <span>New Advisory Session</span>
-        </button>
-      </aside>
-
-      {/* Main Studio Conversation Canvas (Reference 3 Ethereal Glow) */}
-      <section className="lg:col-span-8 bg-white border border-[#E7E9EE] rounded-[16px] flex flex-col h-[670px] overflow-hidden elevation-1">
-        {/* Top Context Strip + Grounding Drawer Toggle */}
-        <div className="px-5 py-3.5 border-b border-[#E7E9EE] bg-white space-y-3">
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <div className="font-display font-semibold text-sm text-[#10131B] truncate">
-                Advisory Session · {profile.businessName}
-              </div>
-              <div className="text-xs text-[#727987] truncate">
-                {profile.category} · {profile.location || 'Location unspecified'} ·{' '}
-                {discoveredCount > 0 ? `${discoveredCount} verified peers` : 'Local profile'}
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowContextDrawer((v) => !v)}
-              aria-expanded={showContextDrawer}
-              className="shrink-0 inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#6D28D9] bg-[#B9A0F5]/15 hover:bg-[#B9A0F5]/25 px-2.5 py-1.5 rounded-[8px] cursor-pointer transition-colors"
-            >
-              <Info className="w-3 h-3" />
-              <span>Grounding Data</span>
-              {showContextDrawer ? (
-                <ChevronUp className="w-3 h-3" />
-              ) : (
-                <ChevronDown className="w-3 h-3" />
-              )}
-            </button>
-          </div>
-
-          {showContextDrawer && (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-[#E7E9EE] text-[11px]">
-              <div className="p-2 rounded-[8px] bg-[#F5F6F8] border border-[#E7E9EE]">
-                <div className="text-[#727987]">Health Score</div>
-                <div className="font-mono-num font-bold text-[#10131B]">
-                  {analysis.healthScore.overallScore}/100
-                </div>
-              </div>
-              <div className="p-2 rounded-[8px] bg-[#F5F6F8] border border-[#E7E9EE]">
-                <div className="text-[#727987]">Est. Operating Margin</div>
-                <div className="font-mono-num font-bold text-[#0F766E]">
-                  {analysis.financials.operatingMarginPct !== null
-                    ? `${analysis.financials.operatingMarginPct.toFixed(1)}%`
-                    : 'Pending inputs'}
-                </div>
-              </div>
-              <div className="p-2 rounded-[8px] bg-[#F5F6F8] border border-[#E7E9EE]">
-                <div className="text-[#727987]">Verified Area Peers</div>
-                <div className="font-mono-num font-bold text-[#10131B]">{discoveredCount}</div>
-              </div>
-              <div className="p-2 rounded-[8px] bg-[#F5F6F8] border border-[#E7E9EE]">
-                <div className="text-[#727987]">KPIs &amp; Tasks</div>
-                <div className="font-mono-num font-bold text-[#10131B]">
-                  {profile.kpiHistory.length} mo · {executionTasks.length} tasks
-                </div>
-              </div>
-            </div>
+          <span className="text-[14px] font-medium text-[#10131B]">
+            Owner data checked before answering ({retrievedSources.length} sources)
+          </span>
+          {sourcesOpen ? (
+            <ChevronUp className="w-4 h-4 text-[#575E6B]" strokeWidth={1.75} />
+          ) : (
+            <ChevronDown className="w-4 h-4 text-[#575E6B]" strokeWidth={1.75} />
           )}
-        </div>
-
-        {quotaNotice && (
-          <div className="px-5 py-2.5 bg-[#E7A85C]/15 border-b border-[#E7A85C]/40 text-xs text-[#78350F]">
-            {quotaNotice}
+        </button>
+        {sourcesOpen && (
+          <div className="pt-2 border-t border-[#E7E9EE] flex flex-wrap gap-2">
+            {retrievedSources.map((src) => (
+              <Badge key={src} variant="source">
+                {src}
+              </Badge>
+            ))}
+            <Badge variant="neutral">Google Maps review text excluded</Badge>
           </div>
         )}
+      </Card>
 
-        {/* Ambient Ethereal Studio Backdrop */}
-        <div
-          className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5 relative"
-          style={{
-            background:
-              'radial-gradient(circle at 20% 18%, rgba(185, 160, 245, 0.13), transparent 52%), radial-gradient(circle at 82% 84%, rgba(231, 168, 92, 0.10), transparent 50%), #FBFBFC',
-          }}
-        >
-          {isFreshSession && (
-            <div className="pt-2 pb-4 text-center max-w-md mx-auto space-y-3">
-              <ConsultantContextEmblem className="w-11 h-11 mx-auto" />
-              <h3 className="font-editorial text-2xl text-[#10131B] leading-snug">
-                What business decision would you like clarity on?
-              </h3>
-            </div>
+      {/* Sign-in hint for live AI when browsing as guest */}
+      {!user && (
+        <Card tone="subtle" padding="sm" className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[14px] text-[#575E6B]">
+            Guest mode uses our built-in rule advisor. Sign in to enable live AI explanations.
+          </span>
+          {onNavigatePath && (
+            <Button variant="secondary" size="sm" onClick={() => onNavigatePath('/signin')}>
+              Sign in
+            </Button>
           )}
+        </Card>
+      )}
 
-          {messages.map((msg) => {
-            const isUser = msg.role === 'user';
-            const converted = convertedMsgIds.includes(msg.id);
-            const copied = copiedMsgId === msg.id;
-
-            return (
-              <div
-                key={msg.id}
-                className={`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}
-              >
-                <div
-                  className={`max-w-[90%] rounded-[14px] px-4 py-3.5 text-sm leading-relaxed whitespace-pre-line ${
-                    isUser
-                      ? 'bg-[#10131B] text-white elevation-1'
-                      : 'bg-white border border-[#B9A0F5]/40 text-[#171B24] elevation-1'
-                  }`}
-                >
-                  {msg.content}
-
-                  {!isUser && msg.referencedMetrics && msg.referencedMetrics.length > 0 && (
-                    <div className="mt-3 pt-2.5 border-t border-[#E7E9EE] text-[11px] text-[#727987] font-mono-num">
-                      Context: {msg.referencedMetrics.join(' · ')}
-                    </div>
-                  )}
+      {/* Chat thread */}
+      <Card padding="md" className="space-y-5 min-h-[340px] flex flex-col justify-between">
+        <div className="space-y-4">
+          {messages.length === 0 ? (
+            <div className="space-y-5 py-4">
+              <div className="flex items-start gap-3.5">
+                <ConsultantContextEmblem className="w-10 h-10 shrink-0 mt-0.5" />
+                <div className="space-y-0.5">
+                  <h2 className="type-card text-[#10131B]">Ready with your latest numbers</h2>
+                  <p className="type-supporting text-[#575E6B]">
+                    Pick a question based on your records, or type your own below.
+                  </p>
                 </div>
-
-                <div className="mt-1.5 flex flex-wrap items-center gap-3 px-1">
-                  <span className="text-[11px] text-[#727987] font-mono-num">
-                    {isUser
-                      ? 'You'
-                      : msg.sourceMode === 'ai-consultant'
-                        ? 'Live AI Consultant'
-                        : 'Deterministic Engine'}{' '}
-                    · {msg.timestamp}
-                  </span>
-
-                  {!isUser && (
-                    <button
-                      type="button"
-                      onClick={() => handleCopy(msg.id, msg.content)}
-                      className="inline-flex items-center gap-1 text-[11px] font-medium text-[#727987] hover:text-[#10131B] cursor-pointer"
-                    >
-                      {copied ? (
-                        <>
-                          <Check className="w-3 h-3 text-[#0F766E]" />
-                          <span className="text-[#0F766E]">Copied</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3 h-3" />
-                          <span>Copy</span>
-                        </>
-                      )}
-                    </button>
-                  )}
-
-                  {!isUser && msg.id !== 'welcome-msg' && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => toggleSaveInsight(msg)}
-                        className={`inline-flex items-center gap-1 text-[11px] font-medium cursor-pointer ${
-                          savedInsights.some((s) => s.id === msg.id)
-                            ? 'text-[#0F766E]'
-                            : 'text-[#727987] hover:text-[#10131B]'
-                        }`}
-                      >
-                        <Bookmark className="w-3 h-3" />
-                        <span>
-                          {savedInsights.some((s) => s.id === msg.id) ? 'Saved' : 'Save Insight'}
-                        </span>
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={converted}
-                        onClick={() => {
-                          onConvertAdviceToTask(msg.content, msg.matchedTopic);
-                          setConvertedMsgIds((prev) => [...prev, msg.id]);
-                        }}
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0F766E] hover:text-[#10131B] cursor-pointer disabled:text-[#0F766E]"
-                      >
-                        {converted ? (
-                          <>
-                            <CheckCircle2 className="w-3 h-3" />
-                            <span>Added to Execution Centre</span>
-                          </>
-                        ) : (
-                          <>
-                            <PlusSquare className="w-3 h-3" />
-                            <span>Convert Advice to Task</span>
-                          </>
-                        )}
-                      </button>
-                    </>
-                  )}
-                </div>
-
-                {!isUser && msg.followUpSuggestions && msg.followUpSuggestions.length > 0 && (
-                  <div className="mt-2.5 flex flex-wrap gap-2">
-                    {msg.followUpSuggestions.map((sug) => (
-                      <button
-                        key={sug}
-                        type="button"
-                        disabled={isThinking}
-                        onClick={() => void sendQuestion(sug)}
-                        className="px-3 py-1.5 text-xs font-medium text-[#171B24] bg-white border border-[#E7E9EE] hover:border-[#B9A0F5] hover:bg-[#B9A0F5]/10 rounded-[8px] transition-colors cursor-pointer"
-                      >
-                        {sug}
-                      </button>
-                    ))}
-                  </div>
-                )}
               </div>
-            );
-          })}
-
-          {isThinking && (
-            <div className="flex items-center gap-2.5 text-xs text-[#727987] bg-white border border-[#B9A0F5]/40 rounded-[12px] px-4 py-3 w-fit elevation-1">
-              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#6D28D9]" />
-              <span>Evaluating your numbers, KPIs, and competitor landscape...</span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {suggestedQuestions.map((q) => (
+                  <button
+                    key={q}
+                    type="button"
+                    onClick={() => void sendQuestion(q)}
+                    className="p-3.5 rounded-[10px] border border-[#E7E9EE] bg-[#F9FAFB] hover:bg-[#F0F2F5] hover:border-[#CBD1DC] text-left text-[14px] leading-[1.45] text-[#171B24] transition-colors cursor-pointer"
+                  >
+                    {q}
+                  </button>
+                ))}
+              </div>
             </div>
+          ) : (
+            messages.map((msg) => {
+              const isUser = msg.role === 'user';
+              return (
+                <div
+                  key={msg.id}
+                  className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}
+                >
+                  <div
+                    className={`max-w-[min(88%,68ch)] rounded-[12px] px-4 py-3 text-left space-y-2 ${
+                      isUser
+                        ? 'bg-[#10131B] text-white'
+                        : 'bg-[#F9FAFB] border border-[#E7E9EE] text-[#171B24]'
+                    }`}
+                  >
+                    {!isUser && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        {msg.sourceMode === 'ai-consultant' ? (
+                          <Badge variant="ai">AI explanation</Badge>
+                        ) : (
+                          <Badge variant="calculated">Rule-based summary</Badge>
+                        )}
+                        {profile.isDemo && <Badge variant="sample" />}
+                      </div>
+                    )}
+                    <div className="text-[14.5px] whitespace-pre-wrap leading-[1.6]">
+                      {msg.content || (sending ? 'Thinking...' : '')}
+                    </div>
+                    {!isUser && msg.content && !sending && (
+                      <div className="pt-2 border-t border-[#E7E9EE] flex flex-wrap items-center justify-between gap-2">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => onConvertAdviceToTask(msg.content, msg.matchedTopic)}
+                        >
+                          <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                          <span>Create a task</span>
+                        </Button>
+                        {msg.referencedMetrics && msg.referencedMetrics.length > 0 && (
+                          <span className="text-[12px] text-[#575E6B]">
+                            Checked: {msg.referencedMetrics.slice(0, 2).join(', ')}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })
           )}
-
           <div ref={endRef} />
         </div>
 
-        {/* Floating Composer Dock */}
-        <form onSubmit={handleSubmit} className="p-4 border-t border-[#E7E9EE] bg-white">
-          <div className="flex items-center gap-2.5 rounded-[14px] border border-[#E7E9EE] bg-white px-3 py-2 focus-within:border-[#10131B] focus-within:ring-2 focus-within:ring-[#B9A0F5]/25 elevation-1 transition-all">
-            <input
-              type="text"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask about margins, marketing spend, nearby competitors, or your 30-day plan..."
-              className="flex-1 bg-transparent px-1.5 py-1.5 text-sm text-[#171B24] placeholder:text-[#727987] focus:outline-none"
-            />
-            <button
-              type="submit"
-              disabled={!input.trim() || isThinking}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#10131B] hover:bg-[#18243A] disabled:opacity-45 rounded-[10px] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <span>Ask</span>
-              <Send className="w-3.5 h-3.5" />
-            </button>
-          </div>
+        {/* Input bar — ONE primary Teal Send button */}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void sendQuestion(input);
+          }}
+          className="pt-4 border-t border-[#E7E9EE] flex items-center gap-2"
+        >
+          <Input
+            wrapperClassName="flex-1"
+            aria-label="Ask a question about your business"
+            placeholder="Ask e.g. Why did my profit drop when sales went up?"
+            value={input}
+            disabled={sending}
+            onChange={(e) => setInput(e.target.value)}
+          />
+          <Button type="submit" variant="primary" loading={sending} disabled={!input.trim()}>
+            {!sending && <Send className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />}
+            <span>Ask</span>
+          </Button>
         </form>
-      </section>
+      </Card>
+
+      {/* Business Memory Drawer */}
+      <Drawer
+        open={memoryOpen}
+        onClose={() => setMemoryOpen(false)}
+        title="Business memory"
+        description="Past decisions, outcomes, and notes so the assistant does not repeat ideas that failed."
+        footer={
+          <Button
+            variant="destructive"
+            size="sm"
+            onClick={() => setClearConfirmOpen(true)}
+            disabled={
+              rejectedDecisions.length === 0 &&
+              completedWithOutcome.length === 0 &&
+              memoryNotes.length === 0
+            }
+          >
+            <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+            <span>Clear business memory</span>
+          </Button>
+        }
+      >
+        <div className="space-y-6">
+          <section className="space-y-2">
+            <h3 className="text-[14px] font-semibold text-[#10131B]">
+              Rejected or unsuccessful recommendations ({rejectedDecisions.length})
+            </h3>
+            {rejectedDecisions.length === 0 ? (
+              <p className="text-[14px] text-[#575E6B]">None recorded yet.</p>
+            ) : (
+              <ul className="space-y-2">
+                {rejectedDecisions.map(([recId, dec]) => (
+                  <li key={recId} className="p-3 rounded-[8px] border border-[#E7E9EE] bg-[#F9FAFB] text-[14px]">
+                    <div className="font-medium text-[#10131B]">{recId}</div>
+                    <div className="text-[12px] text-[#575E6B]">
+                      Reason: {(dec.reason || dec.status).replace(/_/g, ' ')} ·{' '}
+                      {formatShortDate(dec.updatedAt)}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section className="space-y-2 pt-4 border-t border-[#E7E9EE]">
+            <h3 className="text-[14px] font-semibold text-[#10131B]">
+              Task outcomes ({completedWithOutcome.length})
+            </h3>
+            {completedWithOutcome.length === 0 ? (
+              <p className="text-[14px] text-[#575E6B]">No completed task outcomes yet.</p>
+            ) : (
+              <ul className="space-y-2">
+                {completedWithOutcome.map((t) => (
+                  <li key={t.id} className="p-3 rounded-[8px] border border-[#E7E9EE] text-[14px]">
+                    <div className="font-medium text-[#10131B]">{t.title}</div>
+                    <div className="text-[12px] text-[#575E6B]">
+                      Outcome: {t.outcomeResult || t.status}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section className="space-y-3 pt-4 border-t border-[#E7E9EE]">
+            <h3 className="text-[14px] font-semibold text-[#10131B]">Personal notes (this browser)</h3>
+            <form onSubmit={handleAddMemoryNote} className="flex items-center gap-2">
+              <Input
+                wrapperClassName="flex-1"
+                placeholder="e.g. Tried flyers in Oct, no lift"
+                value={newNote}
+                onChange={(e) => setNewNote(e.target.value)}
+              />
+              <Button type="submit" variant="secondary" size="sm">
+                Save
+              </Button>
+            </form>
+            {memoryNotes.length > 0 && (
+              <ul className="space-y-1.5 text-[14px] text-[#171B24]">
+                {memoryNotes.map((note, idx) => (
+                  <li key={idx} className="p-2.5 rounded-[8px] bg-[#F9FAFB] border border-[#E7E9EE]">
+                    {note}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+      </Drawer>
+
+      <Modal
+        open={clearConfirmOpen}
+        onClose={() => setClearConfirmOpen(false)}
+        title="Clear business memory?"
+        description="This removes saved recommendation rejection decisions and browser notes. Your financial numbers and tasks are kept."
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setClearConfirmOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={handleConfirmClearMemory}>
+              Clear memory
+            </Button>
+          </>
+        }
+      >
+        <p className="text-[14px] text-[#575E6B]">
+          After clearing, previously rejected suggestions may appear again until you dismiss them.
+        </p>
+      </Modal>
     </div>
   );
 };

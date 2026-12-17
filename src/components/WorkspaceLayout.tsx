@@ -1,1191 +1,911 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
 import {
-  Activity,
-  Award,
-  BarChart3,
-  CalendarCheck,
+  AlertTriangle,
+  ArrowRight,
+  Bell,
+  Building2,
+  Check,
   CheckCircle2,
   CheckSquare,
   ChevronDown,
-  ChevronRight,
-  Clock,
-  Command,
   Compass,
-  CreditCard,
-  Edit3,
-  FileDown,
-  Globe,
   Home,
-  Layers,
-  LayoutDashboard,
-  LayoutGrid,
-  Loader2,
-  Menu,
-  MessageSquareQuote,
-  MessageSquareText,
+  LogIn,
+  LogOut,
+  MessageSquare,
   PanelLeftClose,
   PanelLeftOpen,
   Plug,
   Plus,
-  RotateCcw,
-  Scale,
   Search,
-  Settings,
   Shield,
-  Sliders,
-  Star,
   Store,
-  Trash2,
-  TrendingUp,
-  Users,
-  X,
+  User,
 } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useAuth } from '../contexts/AuthContext';
-import { AppPage, BusinessProfile } from '../types/business';
+import { AppLocale, DICTIONARIES } from '../i18n/strings';
+import {
+  ParsedRoute,
+  PrimarySection,
+  routeToPrimarySection,
+} from '../routing/routes';
+import type {
+  AnalysisResult,
+  BusinessProfile,
+  CustomerFeedbackRecord,
+  ExecutionTask,
+} from '../types/business';
 import { BrandLogo } from './BrandLogo';
+import { Modal, Toast } from './ds';
+import { MOTION_EASE } from './motion';
 
 interface WorkspaceLayoutProps {
-  activePage: AppPage;
-  activeProfile: BusinessProfile;
+  route: ParsedRoute;
+  activeProfile: BusinessProfile | null;
   savedProfiles: BusinessProfile[];
-  isResearching?: boolean;
-  toastMessage?: string | null;
-  onNavigate: (page: AppPage) => void;
+  analysis?: AnalysisResult | null;
+  executionTasks?: ExecutionTask[];
+  feedbackRecords?: CustomerFeedbackRecord[];
+  toastMessage: string | null;
+  onDismissToast?: () => void;
+  locale: AppLocale;
+  onToggleLocale: (next: AppLocale) => void;
+  onNavigatePath: (path: string) => void;
   onSelectProfile: (id: string) => void;
   onCreateNew: () => void;
-  onEditCurrent: () => void;
-  onDeleteProfile: (id: string) => void;
-  onResetAll: () => void;
   children: React.ReactNode;
 }
 
-interface SubToolDef {
-  page: AppPage;
-  label: string;
-  desc: string;
-  icon: React.ComponentType<{ className?: string }>;
-}
-
-interface PrimarySectionDef {
-  id: string;
-  hubPage: AppPage;
-  label: string;
-  helper: string;
-  icon: React.ComponentType<{ className?: string }>;
-  matchPages: AppPage[];
-  subTools: SubToolDef[];
-}
-
-const SECTIONS: PrimarySectionDef[] = [
-  {
-    id: 'home',
-    hubPage: 'dashboard',
-    label: 'Home',
-    helper: 'Health score, alerts & top action',
-    icon: LayoutDashboard,
-    matchPages: ['dashboard'],
-    subTools: [],
-  },
-  {
-    id: 'business',
-    hubPage: 'section-business',
-    label: 'My Business',
-    helper: 'Finances, KPIs, SWOT & check-ins',
-    icon: BarChart3,
-    matchPages: ['section-business', 'financials', 'kpis', 'swot', 'reviews', 'form'],
-    subTools: [
-      {
-        page: 'financials',
-        label: 'Finances & Ledger',
-        desc: 'Sales, expenses, break-even & CSV import',
-        icon: BarChart3,
-      },
-      {
-        page: 'kpis',
-        label: 'Compare Monthly Revenue',
-        desc: 'Monthly sales, costs & repeat buyer trends',
-        icon: Activity,
-      },
-      {
-        page: 'swot',
-        label: 'SWOT Matrix',
-        desc: 'Strengths, weaknesses & risk pairings',
-        icon: LayoutGrid,
-      },
-      {
-        page: 'reviews',
-        label: 'Weekly & Monthly Reviews',
-        desc: 'Structured progress check-ins',
-        icon: CalendarCheck,
-      },
-      {
-        page: 'form',
-        label: 'Business Setup & Profile',
-        desc: 'Edit revenue, overhead, location & budget',
-        icon: Store,
-      },
-    ],
-  },
-  {
-    id: 'market',
-    hubPage: 'section-market',
-    label: 'My Market',
-    helper: 'Nearby peers, map & visibility',
-    icon: Scale,
-    matchPages: ['section-market', 'competitors', 'opportunities', 'presence'],
-    subTools: [
-      {
-        page: 'competitors',
-        label: 'Nearby Competitors',
-        desc: 'Live directory lookup, map & density zones',
-        icon: Scale,
-      },
-      {
-        page: 'opportunities',
-        label: 'Growth Opportunities',
-        desc: 'Underserved neighborhood gaps',
-        icon: Compass,
-      },
-      {
-        page: 'presence',
-        label: 'Online Listing Check',
-        desc: 'Google listing audit & AI copy drafts',
-        icon: Globe,
-      },
-    ],
-  },
-  {
-    id: 'customers',
-    hubPage: 'section-customers',
-    label: 'My Customers',
-    helper: 'Feedback, segments & channels',
-    icon: MessageSquareQuote,
-    matchPages: ['section-customers', 'voice', 'customers', 'marketing'],
-    subTools: [
-      {
-        page: 'voice',
-        label: 'Customer Feedback Lab',
-        desc: '9-topic audit, worsening alerts & replies',
-        icon: MessageSquareQuote,
-      },
-      {
-        page: 'customers',
-        label: 'Customer Segments',
-        desc: 'Buyer groups, ticket size & repeat drivers',
-        icon: Users,
-      },
-      {
-        page: 'marketing',
-        label: 'Marketing Channels',
-        desc: 'Budget-fit acquisition & retention channels',
-        icon: TrendingUp,
-      },
-    ],
-  },
-  {
-    id: 'growth',
-    hubPage: 'section-growth',
-    label: 'Growth Centre',
-    helper: 'Priorities, tasks & what-if model',
-    icon: Award,
-    matchPages: ['section-growth', 'recommendations', 'roadmap', 'simulator', 'comparison'],
-    subTools: [
-      {
-        page: 'recommendations',
-        label: 'Practical Recommendations',
-        desc: 'Evidence-ranked actions & guardrails',
-        icon: Award,
-      },
-      {
-        page: 'roadmap',
-        label: 'Action Plan & Tasks',
-        desc: 'Weekly task checklist & completion status',
-        icon: CheckSquare,
-      },
-      {
-        page: 'simulator',
-        label: 'What-If Simulator',
-        desc: 'Model price, repeat & cost changes safely',
-        icon: Sliders,
-      },
-      {
-        page: 'comparison',
-        label: 'Before vs. After',
-        desc: 'Compare current baseline vs. target plan',
-        icon: Layers,
-      },
-    ],
-  },
-  {
-    id: 'reports',
-    hubPage: 'section-reports',
-    label: 'Reports',
-    helper: 'Executive brief & PDF export',
-    icon: FileDown,
-    matchPages: ['section-reports', 'report'],
-    subTools: [
-      {
-        page: 'report',
-        label: 'Executive Consulting Report',
-        desc: '17-section dossier, focused presets & PDF',
-        icon: FileDown,
-      },
-    ],
-  },
-  {
-    id: 'assistant',
-    hubPage: 'ask',
-    label: 'AI Business Assistant',
-    helper: 'Ask Intelligence Engine 2.0',
-    icon: MessageSquareText,
-    matchPages: ['ask'],
-    subTools: [],
-  },
-  {
-    id: 'settings',
-    hubPage: 'section-settings',
-    label: 'Settings',
-    helper: 'Account, plan & data connections',
-    icon: Settings,
-    matchPages: ['section-settings', 'connections', 'account', 'pricing', 'admin'],
-    subTools: [
-      {
-        page: 'connections',
-        label: 'Data Connections & Health',
-        desc: 'Live API status, latency & recovery checks',
-        icon: Plug,
-      },
-      {
-        page: 'account',
-        label: 'Account & JSON Export',
-        desc: 'Workspace profile, billing & portability',
-        icon: Settings,
-      },
-      {
-        page: 'pricing',
-        label: 'Plans & Billing',
-        desc: 'Compare Starter, Growth & Pro tiers',
-        icon: CreditCard,
-      },
-    ],
-  },
-];
-
-const PAGE_META: Record<AppPage, { sectionLabel: string; sectionPage: AppPage; title: string; subtitle: string }> = {
-  landing: { sectionLabel: 'Public', sectionPage: 'landing', title: 'Home', subtitle: 'Public overview' },
-  product: { sectionLabel: 'Public', sectionPage: 'landing', title: 'What You Get', subtitle: 'Platform capabilities' },
-  solutions: { sectionLabel: 'Public', sectionPage: 'landing', title: 'Industries', subtitle: 'How different shops use LocalBiz AI' },
-  industries: { sectionLabel: 'Public', sectionPage: 'landing', title: 'Industries', subtitle: 'Examples by business type' },
-  'how-it-works': { sectionLabel: 'Public', sectionPage: 'landing', title: 'How It Works', subtitle: '3-step walkthrough' },
-  pricing: { sectionLabel: 'Settings', sectionPage: 'section-settings', title: 'Plans & Billing', subtitle: 'Plans and usage limits' },
-  about: { sectionLabel: 'Public', sectionPage: 'landing', title: 'About', subtitle: 'About LocalBiz AI' },
-  contact: { sectionLabel: 'Public', sectionPage: 'landing', title: 'Contact', subtitle: 'Questions and support' },
-  signin: { sectionLabel: 'Public', sectionPage: 'landing', title: 'Sign In', subtitle: 'Open your saved workspace' },
-  'get-started': { sectionLabel: 'Public', sectionPage: 'landing', title: 'Analyse My Business', subtitle: 'Create your workspace' },
-  onboarding: { sectionLabel: 'Setup', sectionPage: 'dashboard', title: 'Quick Business Setup', subtitle: '30-second initial setup' },
-  form: { sectionLabel: 'My Business', sectionPage: 'section-business', title: 'Business Profile', subtitle: 'Edit sales, costs, and shop details' },
-  dashboard: { sectionLabel: 'Home', sectionPage: 'dashboard', title: 'Executive Overview', subtitle: 'Health score, cross-metric signals, and top action' },
-  'section-business': { sectionLabel: 'My Business', sectionPage: 'section-business', title: 'My Business Hub', subtitle: 'Finances, ledger, KPIs, and diagnostics' },
-  'section-market': { sectionLabel: 'My Market', sectionPage: 'section-market', title: 'My Market Hub', subtitle: 'Competitors, density map, and local gaps' },
-  'section-customers': { sectionLabel: 'My Customers', sectionPage: 'section-customers', title: 'My Customers Hub', subtitle: 'Feedback intelligence, segments, and channels' },
-  'section-growth': { sectionLabel: 'Growth Centre', sectionPage: 'section-growth', title: 'Growth Centre Hub', subtitle: 'Priorities, execution tasks, and simulations' },
-  'section-reports': { sectionLabel: 'Reports', sectionPage: 'section-reports', title: 'Reports Hub', subtitle: 'Consolidated consulting briefs and verification' },
-  'section-settings': { sectionLabel: 'Settings', sectionPage: 'section-settings', title: 'Settings Hub', subtitle: 'Account, data connections, and billing' },
-  swot: { sectionLabel: 'My Business', sectionPage: 'section-business', title: 'SWOT Matrix', subtitle: 'Strengths, weaknesses, and operational pairings' },
-  marketing: { sectionLabel: 'My Customers', sectionPage: 'section-customers', title: 'Marketing Channels', subtitle: 'Practical channels aligned to your monthly budget' },
-  financials: { sectionLabel: 'My Business', sectionPage: 'section-business', title: 'Finances & Ledger', subtitle: 'Sales, expenses, break-even target, and CSV import' },
-  simulator: { sectionLabel: 'Growth Centre', sectionPage: 'section-growth', title: 'What-If Simulator', subtitle: 'Test revenue, repeat, and cost levers safely' },
-  comparison: { sectionLabel: 'Growth Centre', sectionPage: 'section-growth', title: 'Before vs. After', subtitle: 'Compare baseline performance with target plan' },
-  customers: { sectionLabel: 'My Customers', sectionPage: 'section-customers', title: 'Customer Segments', subtitle: 'Buyer groups, bill value, and repeat-visit drivers' },
-  opportunities: { sectionLabel: 'My Market', sectionPage: 'section-market', title: 'Local Opportunities', subtitle: 'Clear ways to stand out from nearby stores' },
-  competitors: { sectionLabel: 'My Market', sectionPage: 'section-market', title: 'Nearby Competitors', subtitle: 'Live directory lookup, map, and commercial density' },
-  presence: { sectionLabel: 'My Market', sectionPage: 'section-market', title: 'Online Listing Check', subtitle: 'Audit public visibility and draft local copy' },
-  voice: { sectionLabel: 'My Customers', sectionPage: 'section-customers', title: 'Customer Feedback Lab', subtitle: '9-topic clustering, worsening trends, and reply drafts' },
-  reviews: { sectionLabel: 'My Business', sectionPage: 'section-business', title: 'Weekly & Monthly Reviews', subtitle: 'Structured check-ins to track steady progress' },
-  recommendations: { sectionLabel: 'Growth Centre', sectionPage: 'section-growth', title: 'Practical Recommendations', subtitle: 'Evidence-ranked actions, feedback adaptation, and guardrails' },
-  roadmap: { sectionLabel: 'Growth Centre', sectionPage: 'section-growth', title: 'Action Plan & Tasks', subtitle: 'Turn recommendations into tracked weekly execution' },
-  kpis: { sectionLabel: 'My Business', sectionPage: 'section-business', title: 'Compare Monthly Revenue', subtitle: 'Log monthly sales, costs, and repeat buyers over time' },
-  ask: { sectionLabel: 'AI Business Assistant', sectionPage: 'ask', title: 'AI Business Assistant', subtitle: 'Ask Intelligence Engine 2.0 grounded in your dossier' },
-  report: { sectionLabel: 'Reports', sectionPage: 'section-reports', title: 'Executive Consulting Report', subtitle: 'View, print, or download your verified business report' },
-  account: { sectionLabel: 'Settings', sectionPage: 'section-settings', title: 'Account & JSON Export', subtitle: 'Account details, current tier, and data portability' },
-  connections: { sectionLabel: 'Settings', sectionPage: 'section-settings', title: 'Data Connections & Freshness', subtitle: 'Live telemetry across Maps, OSM, Gemini, and Firebase' },
-  admin: { sectionLabel: 'Settings', sectionPage: 'section-settings', title: 'Admin Console', subtitle: 'Lead queue, plans, and activity logs' },
+const ROUTE_TITLES: Record<ParsedRoute['kind'], string> = {
+  landing: 'LocalBiz AI',
+  pricing: 'Pricing',
+  contact: 'Contact',
+  privacy: 'Privacy',
+  terms: 'Terms',
+  'data-sources': 'Data sources',
+  signin: 'Sign in',
+  design: 'Design system',
+  onboarding: 'Setup',
+  home: 'Business Overview',
+  'my-business': 'My Business',
+  'my-market': 'My Market',
+  assistant: 'AI Assistant',
+  actions: 'Growth & Actions',
+  settings: 'Settings',
+  admin: 'Admin console',
 };
 
-const RECENT_TOOLS_KEY = 'localbiz_recent_pages_v1';
-const FAV_TOOLS_KEY = 'localbiz_fav_pages_v1';
+interface SearchResultItem {
+  id: string;
+  group: 'Pages' | 'Competitors' | 'Recommendations' | 'Tasks' | 'Feedback';
+  title: string;
+  subtitle?: string;
+  path: string;
+}
+
+interface LiveNotification {
+  id: string;
+  tone: 'warning' | 'info' | 'danger';
+  title: string;
+  detail: string;
+  path: string;
+}
+
+const STATIC_PAGES: SearchResultItem[] = [
+  { id: 'pg-home', group: 'Pages', title: 'Business Overview', subtitle: 'Home dashboard & KPIs', path: '/home' },
+  { id: 'pg-biz-ov', group: 'Pages', title: 'My Business — Overview', subtitle: 'Monthly KPI log & CSV import', path: '/my-business/overview' },
+  { id: 'pg-biz-rev', group: 'Pages', title: 'My Business — Revenue', subtitle: 'Sales breakdown & ledger', path: '/my-business/revenue' },
+  { id: 'pg-biz-exp', group: 'Pages', title: 'My Business — Expenses', subtitle: 'Rent, staff, and cost mix', path: '/my-business/expenses' },
+  { id: 'pg-biz-prof', group: 'Pages', title: 'My Business — Profitability', subtitle: 'Margins & growth simulator', path: '/my-business/profitability' },
+  { id: 'pg-biz-health', group: 'Pages', title: 'My Business — Health & SWOT', subtitle: 'Score breakdown & SWOT matrix', path: '/my-business/health-swot' },
+  { id: 'pg-biz-rep', group: 'Pages', title: 'My Business — Reports', subtitle: 'Executive PDF report export', path: '/my-business/reports' },
+  { id: 'pg-mkt-comp', group: 'Pages', title: 'My Market — Competitors', subtitle: 'Nearby peers & local map', path: '/my-market/competitors' },
+  { id: 'pg-mkt-cust', group: 'Pages', title: 'My Market — Customers', subtitle: 'Logged feedback & themes', path: '/my-market/customers' },
+  { id: 'pg-mkt-rep', group: 'Pages', title: 'My Market — Market Analysis', subtitle: '11-section local market report', path: '/my-market/market-analysis' },
+  { id: 'pg-actions', group: 'Pages', title: 'Growth & Actions', subtitle: 'Priority steps & task tracker', path: '/actions' },
+  { id: 'pg-ai', group: 'Pages', title: 'AI Assistant', subtitle: 'Ask questions about your shop', path: '/assistant' },
+  { id: 'pg-set-prof', group: 'Pages', title: 'Settings — Business profile', subtitle: 'Edit shop details & category', path: '/settings/profile' },
+  { id: 'pg-set-conn', group: 'Pages', title: 'Settings — Data connections', subtitle: 'API status & freshness', path: '/settings/connections' },
+  { id: 'pg-set-acct', group: 'Pages', title: 'Settings — Account & data', subtitle: 'Export or delete workspace data', path: '/settings/account' },
+];
 
 export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
-  activePage,
+  route,
   activeProfile,
   savedProfiles,
-  isResearching = false,
+  analysis,
+  executionTasks = [],
+  feedbackRecords,
   toastMessage,
-  onNavigate,
+  onDismissToast,
+  locale,
+  onToggleLocale,
+  onNavigatePath,
   onSelectProfile,
   onCreateNew,
-  onEditCurrent,
-  onDeleteProfile,
-  onResetAll,
   children,
 }) => {
-  const { user, plan, isAdmin } = useAuth();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [desktopCollapsed, setDesktopCollapsed] = useState(false);
-  const [confirmReset, setConfirmReset] = useState(false);
-  const [commandOpen, setCommandOpen] = useState(false);
-  const [commandQuery, setCommandQuery] = useState('');
-  const [activeCommandIdx, setActiveCommandIdx] = useState(0);
-  const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({});
-  const [recentPages, setRecentPages] = useState<AppPage[]>(() => {
-    try {
-      const raw = localStorage.getItem(RECENT_TOOLS_KEY);
-      return raw ? (JSON.parse(raw) as AppPage[]) : [];
-    } catch {
-      return [];
-    }
-  });
-  const [favPages, setFavPages] = useState<AppPage[]>(() => {
-    try {
-      const raw = localStorage.getItem(FAV_TOOLS_KEY);
-      return raw ? (JSON.parse(raw) as AppPage[]) : ['financials', 'competitors', 'recommendations'];
-    } catch {
-      return ['financials', 'competitors', 'recommendations'];
-    }
-  });
-  const commandInputRef = useRef<HTMLInputElement | null>(null);
+  const { user, signOut, isAdmin } = useAuth();
+  const [collapsed, setCollapsed] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [bizMenuOpen, setBizMenuOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [dismissedNotifs, setDismissedNotifs] = useState<string[]>([]);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
 
-  const meta = PAGE_META[activePage] || {
-    sectionLabel: 'Workspace',
-    sectionPage: 'dashboard' as AppPage,
-    title: 'Workspace',
-    subtitle: '',
-  };
+  const profileMenuRef = useRef<HTMLDivElement | null>(null);
+  const bizMenuRef = useRef<HTMLDivElement | null>(null);
+  const notifRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Auto-expand active section & record recent tool visits
-  useEffect(() => {
-    const activeSec = SECTIONS.find((s) => s.matchPages.includes(activePage));
-    if (activeSec && activeSec.subTools.length > 0) {
-      setExpandedSections((prev) => ({ ...prev, [activeSec.id]: true }));
-    }
-
-    const isSubTool = SECTIONS.some((s) => s.subTools.some((t) => t.page === activePage));
-    if (isSubTool) {
-      setRecentPages((prev) => {
-        const next = [activePage, ...prev.filter((p) => p !== activePage)].slice(0, 4);
-        try {
-          localStorage.setItem(RECENT_TOOLS_KEY, JSON.stringify(next));
-        } catch {
-          // ignore storage quota errors
-        }
-        return next;
-      });
-    }
-  }, [activePage]);
-
-  const toggleFavourite = (page: AppPage, e: React.MouseEvent) => {
-    e.stopPropagation();
-    setFavPages((prev) => {
-      const next = prev.includes(page)
-        ? prev.filter((p) => p !== page)
-        : [page, ...prev].slice(0, 5);
-      try {
-        localStorage.setItem(FAV_TOOLS_KEY, JSON.stringify(next));
-      } catch {
-        // ignore storage quota errors
-      }
-      return next;
-    });
-  };
-
-  const toggleSectionExpand = (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    setExpandedSections((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
-
-  const allSubToolsMap = useMemo(() => {
-    const map = new Map<AppPage, SubToolDef & { sectionLabel: string }>();
-    for (const s of SECTIONS) {
-      for (const t of s.subTools) {
-        map.set(t.page, { ...t, sectionLabel: s.label });
-      }
-    }
-    return map;
-  }, []);
-
-  const commandItems = useMemo(() => {
-    const hubs = SECTIONS.map((s) => ({
-      id: `hub-${s.id}`,
-      group: 'Sections',
-      label: s.label,
-      desc: s.helper,
-      icon: s.icon,
-      run: () => onNavigate(s.hubPage),
-    }));
-    const tools = SECTIONS.flatMap((s) =>
-      s.subTools.map((tool) => ({
-        id: `tool-${tool.page}`,
-        group: s.label,
-        label: tool.label,
-        desc: tool.desc,
-        icon: tool.icon,
-        run: () => onNavigate(tool.page),
-      }))
-    );
-    const actions = [
-      {
-        id: 'act-edit',
-        group: 'Quick Actions',
-        label: 'Update Business Info',
-        desc: 'Edit monthly sales, rent, payroll, or shop details',
-        icon: Edit3,
-        run: () => onEditCurrent(),
-      },
-      {
-        id: 'act-new',
-        group: 'Quick Actions',
-        label: 'Add Another Business',
-        desc: 'Create a separate saved workspace for another shop',
-        icon: Plus,
-        run: () => onCreateNew(),
-      },
-    ];
-    return [...hubs, ...tools, ...actions];
-  }, [onNavigate, onEditCurrent, onCreateNew]);
-
-  const filteredCommands = useMemo(() => {
-    const q = commandQuery.trim().toLowerCase();
-    if (!q) return commandItems;
-    return commandItems.filter(
-      (item) =>
-        item.label.toLowerCase().includes(q) ||
-        item.desc.toLowerCase().includes(q) ||
-        item.group.toLowerCase().includes(q)
-    );
-  }, [commandItems, commandQuery]);
+  const t = DICTIONARIES[locale];
+  const activeSection: PrimarySection = routeToPrimarySection(route);
 
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setCommandOpen((open) => !open);
-        setCommandQuery('');
-        setActiveCommandIdx(0);
-        return;
+    const onDocClick = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (profileMenuRef.current && !profileMenuRef.current.contains(target)) {
+        setProfileMenuOpen(false);
       }
-      if (!commandOpen) return;
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        setCommandOpen(false);
-      } else if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        setActiveCommandIdx((idx) =>
-          filteredCommands.length === 0 ? 0 : (idx + 1) % filteredCommands.length
-        );
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        setActiveCommandIdx((idx) =>
-          filteredCommands.length === 0
-            ? 0
-            : (idx - 1 + filteredCommands.length) % filteredCommands.length
-        );
-      } else if (e.key === 'Enter' && filteredCommands[activeCommandIdx]) {
-        e.preventDefault();
-        filteredCommands[activeCommandIdx].run();
-        setCommandOpen(false);
+      if (bizMenuRef.current && !bizMenuRef.current.contains(target)) {
+        setBizMenuOpen(false);
+      }
+      if (notifRef.current && !notifRef.current.contains(target)) {
+        setNotifOpen(false);
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [commandOpen, filteredCommands, activeCommandIdx]);
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+        setProfileMenuOpen(false);
+        setNotifOpen(false);
+      } else if (e.key === 'Escape') {
+        setProfileMenuOpen(false);
+        setBizMenuOpen(false);
+        setNotifOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, []);
 
   useEffect(() => {
-    if (commandOpen) {
-      window.setTimeout(() => commandInputRef.current?.focus(), 30);
+    if (searchOpen) {
+      const timer = window.setTimeout(() => searchInputRef.current?.focus(), 40);
+      return () => window.clearTimeout(timer);
     }
-  }, [commandOpen]);
+    setSearchQuery('');
+  }, [searchOpen]);
 
-  const renderSidebar = (isCompact: boolean) => (
-    <div className="flex flex-col h-full bg-[#10131B] text-white border-r border-white/[0.08] select-none">
-      {/* Brand + Desktop Collapse Control */}
-      <div
-        className={`h-16 flex items-center border-b border-white/[0.08] shrink-0 ${
-          isCompact ? 'justify-center px-2' : 'justify-between px-4'
-        }`}
-      >
-        <button
-          type="button"
-          onClick={() => onNavigate('landing')}
-          className="cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#13B8A6] rounded-[8px]"
-          title="LocalBiz AI Home"
-        >
-          <BrandLogo variant="light" mode={isCompact ? 'compact' : 'full'} size="sm" />
-        </button>
+  // Real, live-computed notifications only (zero fake alerts)
+  const notifications = useMemo<LiveNotification[]>(() => {
+    const items: LiveNotification[] = [];
+    if (!activeProfile) return items;
 
-        {!isCompact && (
-          <button
-            type="button"
-            onClick={() => setDesktopCollapsed(true)}
-            className="hidden lg:inline-flex p-1.5 rounded-[8px] text-slate-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
-            title="Collapse sidebar"
-            aria-label="Collapse sidebar"
-          >
-            <PanelLeftClose className="w-4 h-4" />
-          </button>
-        )}
+    const hasNumbers =
+      activeProfile.monthlyRevenue !== null ||
+      activeProfile.monthlyOperatingExpenses !== null ||
+      (activeProfile.kpiHistory?.length ?? 0) > 0;
 
-        <button
-          type="button"
-          onClick={() => setSidebarOpen(false)}
-          className="lg:hidden p-1.5 rounded-[8px] text-slate-300 hover:bg-white/10"
-          aria-label="Close sidebar"
-        >
-          <X className="w-4 h-4" />
-        </button>
-      </div>
+    if (!activeProfile.isDemo && !hasNumbers) {
+      items.push({
+        id: `missing-numbers-${activeProfile.id}`,
+        tone: 'info',
+        title: 'Add your first month of numbers',
+        detail: 'Enter sales and expenses to compute margin and your health score.',
+        path: '/my-business/overview',
+      });
+    }
 
-      {isCompact && (
-        <div className="hidden lg:flex justify-center py-2.5 border-b border-white/[0.08]">
-          <button
-            type="button"
-            onClick={() => setDesktopCollapsed(false)}
-            className="p-2 rounded-[8px] text-slate-400 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer"
-            title="Expand sidebar"
-            aria-label="Expand sidebar"
-          >
-            <PanelLeftOpen className="w-4 h-4" />
-          </button>
-        </div>
-      )}
+    if (analysis?.financials.isDeficit) {
+      items.push({
+        id: `deficit-${activeProfile.id}`,
+        tone: 'danger',
+        title: 'Operating deficit detected',
+        detail: 'Expenses exceed sales in the current figures. Inspect cost breakdown.',
+        path: '/my-business/expenses',
+      });
+    }
 
-      {/* Active Business Switcher */}
-      {!isCompact ? (
-        <div className="px-4 py-3 border-b border-white/[0.08] space-y-2">
-          <label
-            htmlFor="profile-select"
-            className="block text-[11px] font-medium text-[#727987]"
-          >
-            Active Business
-          </label>
-          <select
-            id="profile-select"
-            value={activeProfile.id}
-            onChange={(e) => onSelectProfile(e.target.value)}
-            className="w-full rounded-[8px] bg-[#18243A] border border-white/10 px-2.5 py-1.5 text-xs font-medium text-white focus:outline-none focus:ring-2 focus:ring-[#13B8A6]"
-          >
-            {savedProfiles.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.businessName || 'Untitled Business'}
-              </option>
-            ))}
-          </select>
+    const alerts = analysis?.financialAlerts?.filter(
+      (a) => a.severity === 'critical' || a.severity === 'warning'
+    ) ?? [];
+    for (const a of alerts.slice(0, 2)) {
+      items.push({
+        id: `alert-${a.id}`,
+        tone: a.severity === 'critical' ? 'danger' : 'warning',
+        title: a.title,
+        detail: a.detail,
+        path: '/my-business/profitability',
+      });
+    }
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setSidebarOpen(false);
-                onCreateNew();
-              }}
-              className="flex-1 inline-flex items-center justify-center gap-1 h-7 px-2 rounded-[8px] bg-[#13B8A6] text-[#10131B] text-[11px] font-bold hover:bg-[#22d3be] transition-colors whitespace-nowrap cursor-pointer"
-            >
-              <Plus className="w-3 h-3" />
-              <span>Add Shop</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setSidebarOpen(false);
-                onEditCurrent();
-              }}
-              className="inline-flex items-center justify-center gap-1 h-7 px-2.5 rounded-[8px] bg-white/[0.08] text-white text-[11px] font-medium hover:bg-white/[0.14] transition-colors whitespace-nowrap cursor-pointer"
-              title="Update your business details"
-            >
-              <Edit3 className="w-3 h-3" />
-              <span>Edit</span>
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="py-3 px-2 border-b border-white/[0.08] flex flex-col items-center gap-2">
-          <button
-            type="button"
-            onClick={onCreateNew}
-            title="Add Business"
-            className="w-9 h-9 rounded-[8px] bg-[#13B8A6] text-[#10131B] flex items-center justify-center hover:bg-[#22d3be] transition-colors cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-          </button>
-        </div>
-      )}
+    const delayed = executionTasks.filter((task) => task.status === 'Delayed');
+    if (delayed.length > 0) {
+      items.push({
+        id: `delayed-tasks-${delayed.length}`,
+        tone: 'warning',
+        title: `${delayed.length} delayed ${delayed.length === 1 ? 'task' : 'tasks'}`,
+        detail: delayed[0].title,
+        path: '/actions',
+      });
+    }
 
-      {/* 8-Section Organized Navigation Tree (Zero Duplicates) */}
-      <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-1">
-        {SECTIONS.map((sec) => {
-          const Icon = sec.icon;
-          const active = sec.matchPages.includes(activePage);
-          const hasChildren = sec.subTools.length > 0;
-          const isExpanded = Boolean(expandedSections[sec.id]);
+    const conflicts = analysis?.intelligenceV2?.conflictingInputs ?? [];
+    if (conflicts.length > 0) {
+      items.push({
+        id: `conflict-${conflicts[0].id}`,
+        tone: 'warning',
+        title: conflicts[0].title,
+        detail: conflicts[0].whatToVerify,
+        path: '/my-business/profitability',
+      });
+    }
 
-          return (
-            <div key={sec.id} className="space-y-0.5">
-              <div
-                className={`w-full flex items-center ${
-                  isCompact ? 'justify-center px-2 py-2.5' : 'justify-between gap-2 px-2.5 py-2'
-                } rounded-[10px] transition-colors ${
-                  active
-                    ? 'bg-[#18243A] text-white border border-white/12'
-                    : 'text-slate-300 hover:bg-white/[0.05] hover:text-white border border-transparent'
-                }`}
-              >
-                <button
-                  type="button"
-                  title={isCompact ? `${sec.label} — ${sec.helper}` : undefined}
-                  onClick={() => {
-                    setSidebarOpen(false);
-                    if (hasChildren && !isCompact) {
-                      setExpandedSections((prev) => ({ ...prev, [sec.id]: true }));
-                    }
-                    onNavigate(sec.hubPage);
-                  }}
-                  className="flex-1 flex items-center gap-2.5 text-left min-w-0 cursor-pointer"
-                >
-                  <Icon
-                    className={`w-4 h-4 shrink-0 ${
-                      active ? 'text-[#13B8A6]' : 'text-slate-400'
-                    }`}
-                  />
-                  {!isCompact && (
-                    <div className="min-w-0">
-                      <div className={`text-[13px] truncate ${active ? 'font-semibold' : 'font-medium'}`}>
-                        {sec.label}
-                      </div>
-                    </div>
-                  )}
-                </button>
+    const allFeedback = feedbackRecords ?? activeProfile.customerFeedback ?? [];
+    const unrepliedNeg = allFeedback.filter((f) => f.sentiment === 'Negative' && !f.replied);
+    if (unrepliedNeg.length > 0) {
+      items.push({
+        id: `neg-fb-${unrepliedNeg.length}`,
+        tone: 'info',
+        title: `${unrepliedNeg.length} negative ${unrepliedNeg.length === 1 ? 'remark' : 'remarks'} logged`,
+        detail: 'Review customer friction themes and draft a response.',
+        path: '/my-market/customers',
+      });
+    }
 
-                {!isCompact && hasChildren && (
-                  <button
-                    type="button"
-                    onClick={(e) => toggleSectionExpand(sec.id, e)}
-                    className="p-1 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer"
-                    aria-label={`Toggle ${sec.label} tools`}
-                    aria-expanded={isExpanded}
-                  >
-                    {isExpanded ? (
-                      <ChevronDown className="w-3.5 h-3.5" />
-                    ) : (
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    )}
-                  </button>
-                )}
-              </div>
+    return items.filter((item) => !dismissedNotifs.includes(item.id));
+  }, [activeProfile, analysis, executionTasks, feedbackRecords, dismissedNotifs]);
 
-              {/* Nested Section Tools (only shown when section expanded & sidebar expanded) */}
-              {!isCompact && hasChildren && isExpanded && (
-                <div className="pl-5 pr-1 py-1 space-y-0.5 border-l border-white/10 ml-4">
-                  {sec.subTools.map((tool) => {
-                    const isToolActive = activePage === tool.page;
-                    const isFav = favPages.includes(tool.page);
-                    return (
-                      <div
-                        key={tool.page}
-                        className={`flex items-center justify-between gap-1 rounded-[8px] px-2.5 py-1.5 text-xs transition-colors ${
-                          isToolActive
-                            ? 'bg-white/10 text-[#5EEAD4] font-semibold'
-                            : 'text-slate-400 hover:text-white hover:bg-white/[0.04]'
-                        }`}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSidebarOpen(false);
-                            onNavigate(tool.page);
-                          }}
-                          className="flex-1 text-left truncate cursor-pointer"
-                        >
-                          {tool.label}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={(e) => toggleFavourite(tool.page, e)}
-                          className={`p-0.5 rounded cursor-pointer transition-opacity ${
-                            isFav
-                              ? 'text-[#E7A85C] opacity-100'
-                              : 'text-slate-500 opacity-40 hover:opacity-100'
-                          }`}
-                          title={isFav ? 'Remove from favourites' : 'Pin to favourites'}
-                          aria-label={isFav ? `Unpin ${tool.label}` : `Pin ${tool.label}`}
-                        >
-                          <Star className={`w-3 h-3 ${isFav ? 'fill-[#E7A85C]' : ''}`} />
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          );
-        })}
+  // Global search corpus built from live workspace records
+  const searchResults = useMemo<SearchResultItem[]>(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const corpus: SearchResultItem[] = [...STATIC_PAGES];
 
-        {/* Compact Pinned Favourites & Recent Quick Access (only when expanded) */}
-        {!isCompact && (favPages.length > 0 || recentPages.length > 0) && (
-          <div className="pt-3 mt-3 border-t border-white/[0.08] space-y-3 px-1">
-            {favPages.length > 0 && (
-              <div className="space-y-1">
-                <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500 px-1.5">
-                  <Star className="w-3 h-3 text-[#E7A85C]" />
-                  <span>Pinned Tools</span>
-                </div>
-                {favPages.slice(0, 3).map((pageId) => {
-                  const def = allSubToolsMap.get(pageId);
-                  if (!def) return null;
-                  return (
-                    <button
-                      key={`fav-${pageId}`}
-                      type="button"
-                      onClick={() => {
-                        setSidebarOpen(false);
-                        onNavigate(pageId);
-                      }}
-                      className={`w-full text-left px-2.5 py-1 rounded-[7px] text-[11px] truncate transition-colors cursor-pointer ${
-                        activePage === pageId
-                          ? 'text-[#5EEAD4] bg-white/10 font-semibold'
-                          : 'text-slate-400 hover:text-white hover:bg-white/[0.04]'
-                      }`}
-                    >
-                      {def.label}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+    if (activeProfile) {
+      for (const comp of activeProfile.discoveredResearch?.competitors ?? []) {
+        corpus.push({
+          id: `comp-d-${comp.id}`,
+          group: 'Competitors',
+          title: comp.name,
+          subtitle: `${comp.competitorType} · ${comp.location}`,
+          path: '/my-market/competitors',
+        });
+      }
+      for (const comp of activeProfile.competitors ?? []) {
+        corpus.push({
+          id: `comp-u-${comp.id}`,
+          group: 'Competitors',
+          title: comp.name,
+          subtitle: `${comp.priceRange} · ${comp.offerings}`,
+          path: '/my-market/competitors',
+        });
+      }
+    }
 
-            {recentPages.length > 0 && (
-              <div className="space-y-1">
-                <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500 px-1.5">
-                  <Clock className="w-3 h-3 text-[#13B8A6]" />
-                  <span>Recently Used</span>
-                </div>
-                {recentPages.slice(0, 3).map((pageId) => {
-                  const def = allSubToolsMap.get(pageId);
-                  if (!def) return null;
-                  return (
-                    <button
-                      key={`rec-${pageId}`}
-                      type="button"
-                      onClick={() => {
-                        setSidebarOpen(false);
-                        onNavigate(pageId);
-                      }}
-                      className={`w-full text-left px-2.5 py-1 rounded-[7px] text-[11px] truncate transition-colors cursor-pointer ${
-                        activePage === pageId
-                          ? 'text-[#5EEAD4] bg-white/10 font-semibold'
-                          : 'text-slate-400 hover:text-white hover:bg-white/[0.04]'
-                      }`}
-                    >
-                      {def.label}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
-      </nav>
+    for (const rec of analysis?.topStrategicRecommendations ?? []) {
+      corpus.push({
+        id: `rec-${rec.id}`,
+        group: 'Recommendations',
+        title: rec.title,
+        subtitle: `${rec.priority} priority · ${rec.difficulty} effort`,
+        path: '/actions',
+      });
+    }
 
-      {/* Bottom Workspace Footer Controls */}
-      <div className="px-2.5 py-3 border-t border-white/[0.08] space-y-1 text-xs">
-        {!isCompact && (
-          <div className="px-2.5 py-1.5 flex items-center justify-between text-[11px] text-slate-400">
-            <span>Workspace Plan</span>
-            <span className="font-mono-num text-[#13B8A6] font-semibold">
-              {user ? plan.name : 'Demo'}
-            </span>
-          </div>
-        )}
+    for (const task of executionTasks) {
+      corpus.push({
+        id: `task-${task.id}`,
+        group: 'Tasks',
+        title: task.title,
+        subtitle: task.status,
+        path: '/actions',
+      });
+    }
 
-        {isAdmin && (
-          <button
-            type="button"
-            title={isCompact ? 'Admin Console' : undefined}
-            onClick={() => {
-              setSidebarOpen(false);
-              onNavigate('admin');
-            }}
-            className={`w-full flex items-center ${
-              isCompact ? 'justify-center px-2' : 'gap-2 px-2.5'
-            } py-2 rounded-[8px] transition-colors cursor-pointer ${
-              activePage === 'admin'
-                ? 'bg-[#18243A] text-white font-semibold border border-white/10'
-                : 'text-slate-300 hover:bg-white/[0.06] hover:text-white border border-transparent'
-            }`}
-          >
-            <Shield className="w-4 h-4 text-[#13B8A6]" />
-            {!isCompact && <span>Admin</span>}
-          </button>
-        )}
+    const fb = feedbackRecords ?? activeProfile?.customerFeedback ?? [];
+    for (const item of fb.slice(0, 40)) {
+      corpus.push({
+        id: `fb-${item.id}`,
+        group: 'Feedback',
+        title: item.customerText.slice(0, 72) + (item.customerText.length > 72 ? '…' : ''),
+        subtitle: `${item.sentiment} · ${item.sourceLabel}`,
+        path: '/my-market/customers',
+      });
+    }
 
-        <button
-          type="button"
-          title={isCompact ? 'Back to Website' : undefined}
-          onClick={() => {
-            setSidebarOpen(false);
-            onNavigate('landing');
-          }}
-          className={`w-full flex items-center ${
-            isCompact ? 'justify-center px-2' : 'gap-2 px-2.5'
-          } py-2 rounded-[8px] text-slate-400 hover:bg-white/[0.06] hover:text-white transition-colors cursor-pointer`}
-        >
-          <Home className="w-4 h-4" />
-          {!isCompact && <span>Public Website</span>}
-        </button>
+    if (!q) return corpus.slice(0, 8);
+    return corpus
+      .filter(
+        (item) =>
+          item.title.toLowerCase().includes(q) ||
+          (item.subtitle && item.subtitle.toLowerCase().includes(q)) ||
+          item.group.toLowerCase().includes(q)
+      )
+      .slice(0, 14);
+  }, [searchQuery, activeProfile, analysis, executionTasks, feedbackRecords]);
 
-        {!isCompact && (
-          <div className="pt-1.5 border-t border-white/[0.08] flex items-center gap-2">
-            {savedProfiles.length > 0 && (
-              <button
-                type="button"
-                onClick={() => onDeleteProfile(activeProfile.id)}
-                className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-[6px] text-slate-400 hover:text-red-300 hover:bg-red-500/10 transition-colors cursor-pointer"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>Delete</span>
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => setConfirmReset((v) => !v)}
-              className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-[6px] text-slate-400 hover:text-amber-300 hover:bg-amber-500/10 transition-colors cursor-pointer"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset</span>
-            </button>
-          </div>
-        )}
+  const navItems: Array<{
+    id: Exclude<PrimarySection, 'other'>;
+    label: string;
+    mobileLabel: string;
+    path: string;
+    Icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+  }> = [
+    { id: 'home', label: t.nav.home, mobileLabel: t.nav.home, path: '/home', Icon: Home },
+    { id: 'my-business', label: t.nav.myBusiness, mobileLabel: locale === 'en' ? 'Business' : t.nav.myBusiness, path: '/my-business', Icon: Store },
+    { id: 'my-market', label: t.nav.myMarket, mobileLabel: locale === 'en' ? 'Market' : t.nav.myMarket, path: '/my-market', Icon: Compass },
+    { id: 'actions', label: t.nav.actions, mobileLabel: t.nav.actions, path: '/actions', Icon: CheckSquare },
+    { id: 'assistant', label: t.nav.assistant, mobileLabel: locale === 'en' ? 'Ask AI' : t.nav.assistant, path: '/assistant', Icon: MessageSquare },
+  ];
 
-        {!isCompact && confirmReset && (
-          <div className="mt-2 p-2.5 rounded-[8px] bg-[#18243A] border border-amber-400/30 space-y-2">
-            <p className="text-[11px] text-slate-200">Clear all saved businesses and logs?</p>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setConfirmReset(false);
-                  onResetAll();
-                }}
-                className="flex-1 py-1 rounded-[6px] bg-red-600 text-white font-semibold hover:bg-red-700 cursor-pointer"
-              >
-                Confirm
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmReset(false)}
-                className="flex-1 py-1 rounded-[6px] bg-white/10 text-slate-200 hover:bg-white/20 cursor-pointer"
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-  );
+  const userInitial = (user?.displayName || user?.email || activeProfile?.businessName || 'L')
+    .charAt(0)
+    .toUpperCase();
 
   return (
     <div className="min-h-screen bg-[#F5F6F8] text-[#171B24] flex">
-      {/* Persistent Collapsible Desktop Sidebar */}
+      {/* Desktop Sidebar — Midnight #10131B */}
       <aside
-        className={`hidden lg:block shrink-0 sticky top-0 h-screen transition-[width] duration-200 ${
-          desktopCollapsed ? 'w-[72px]' : 'w-64'
+        aria-label="Primary navigation"
+        className={`hidden lg:flex flex-col shrink-0 bg-[#10131B] text-white border-r border-[#242A35] sticky top-0 h-screen transition-[width] duration-200 ${
+          collapsed ? 'w-[72px]' : 'w-[240px]'
         }`}
       >
-        {renderSidebar(desktopCollapsed)}
-      </aside>
-
-      {/* Mobile Drawer Navigation */}
-      {sidebarOpen && (
-        <div className="fixed inset-0 z-40 lg:hidden flex">
-          <div
-            className="fixed inset-0 bg-[#10131B]/60 backdrop-blur-xs"
-            onClick={() => setSidebarOpen(false)}
-          />
-          <div className="relative z-10 w-72 max-w-[85vw] h-full">{renderSidebar(false)}</div>
-        </div>
-      )}
-
-      <div className="flex-1 min-w-0 flex flex-col pb-16 lg:pb-0">
-        {/* Clean 3-Zone Workspace Top Bar with Breadcrumbs */}
-        <header className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-[#E7E9EE] h-[68px] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
+        <div className="h-16 px-4 flex items-center justify-between border-b border-[#242A35]">
+          <button
+            type="button"
+            onClick={() => onNavigatePath('/home')}
+            className="cursor-pointer focus-visible:outline-2 focus-visible:outline-[#13B8A6] rounded-[8px]"
+            aria-label="Go to Home"
+          >
+            <BrandLogo variant="light" mode={collapsed ? 'compact' : 'full'} size="sm" />
+          </button>
+          {!collapsed && (
             <button
               type="button"
-              onClick={() => setSidebarOpen(true)}
-              className="lg:hidden p-2 rounded-[8px] text-[#171B24] hover:bg-[#F5F6F8]"
-              aria-label="Open navigation"
+              onClick={() => setCollapsed(true)}
+              aria-label="Collapse sidebar"
+              className="w-8 h-8 rounded-[8px] inline-flex items-center justify-center text-[#A8B0BE] hover:text-white hover:bg-[#18243A] cursor-pointer"
             >
-              <Menu className="w-5 h-5" />
+              <PanelLeftClose className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
             </button>
-            <div className="min-w-0">
-              {/* Crisp Breadcrumb Trail */}
-              <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[11px] font-medium text-[#727987] truncate">
-                <button
-                  type="button"
-                  onClick={() => onNavigate('dashboard')}
-                  className="hover:text-[#10131B] transition-colors cursor-pointer truncate"
+          )}
+        </div>
+
+        {/* Business switcher */}
+        {activeProfile && (
+          <div className="px-3 pt-4 pb-2 relative" ref={bizMenuRef}>
+            <button
+              type="button"
+              onClick={() => setBizMenuOpen((o) => !o)}
+              aria-expanded={bizMenuOpen}
+              aria-haspopup="listbox"
+              title={activeProfile.businessName}
+              className={`w-full rounded-[8px] border border-[#242A35] bg-[#18243A]/70 hover:bg-[#18243A] transition-colors flex items-center gap-2.5 cursor-pointer ${
+                collapsed ? 'justify-center p-2' : 'px-3 py-2 text-left'
+              }`}
+            >
+              <Building2 className="w-4 h-4 text-[#13B8A6] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              {!collapsed && (
+                <>
+                  <div className="min-w-0 flex-1">
+                    <div className="font-display text-[13.5px] font-semibold text-white truncate">
+                      {activeProfile.businessName}
+                    </div>
+                    <div className="text-[11.5px] text-[#A8B0BE] truncate">
+                      {activeProfile.isDemo ? 'Sample data' : activeProfile.location || 'Shop'}
+                    </div>
+                  </div>
+                  <ChevronDown className="w-4 h-4 text-[#A8B0BE] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                </>
+              )}
+            </button>
+
+            <AnimatePresence>
+              {bizMenuOpen && (
+                <motion.div
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 4 }}
+                  transition={{ duration: 0.16, ease: MOTION_EASE }}
+                  role="listbox"
+                  aria-label="Switch business"
+                  className="absolute left-3 right-3 mt-1.5 min-w-[216px] rounded-[8px] bg-[#18243A] border border-[#2E3B52] ds-elevation-md py-1.5 z-40"
                 >
-                  {activeProfile.businessName || 'Business'}
-                </button>
-                <span aria-hidden="true">›</span>
-                {meta.sectionPage !== activePage ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => onNavigate(meta.sectionPage)}
-                      className="hover:text-[#0F766E] transition-colors cursor-pointer"
-                    >
-                      {meta.sectionLabel}
-                    </button>
-                    <span aria-hidden="true">›</span>
-                    <span className="text-[#10131B] font-semibold truncate">{meta.title}</span>
-                  </>
-                ) : (
-                  <span className="text-[#0F766E] font-semibold truncate">{meta.sectionLabel}</span>
+                  {savedProfiles.map((prof) => {
+                    const selected = prof.id === activeProfile.id;
+                    return (
+                      <button
+                        key={prof.id}
+                        type="button"
+                        role="option"
+                        aria-selected={selected}
+                        onClick={() => {
+                          onSelectProfile(prof.id);
+                          setBizMenuOpen(false);
+                        }}
+                        className="w-full px-3 py-2 text-left flex items-center justify-between gap-2 text-[13.5px] text-white hover:bg-[#10131B]/60 cursor-pointer"
+                      >
+                        <div className="min-w-0">
+                          <div className="truncate font-medium">{prof.businessName}</div>
+                          <div className="text-[11.5px] text-[#A8B0BE] truncate">
+                            {prof.isDemo ? 'Sample data' : prof.location || prof.category}
+                          </div>
+                        </div>
+                        {selected && <Check className="w-4 h-4 text-[#13B8A6] shrink-0" strokeWidth={2} />}
+                      </button>
+                    );
+                  })}
+                  <div className="my-1 border-t border-[#2E3B52]" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBizMenuOpen(false);
+                      onCreateNew();
+                    }}
+                    className="w-full px-3 py-2 text-left flex items-center gap-2 text-[13.5px] text-[#5EEAD4] hover:bg-[#10131B]/60 cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                    <span>Add a business</span>
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        )}
+
+        {/* Primary Links */}
+        <nav className="flex-1 px-3 py-3 space-y-1">
+          {navItems.map(({ id, label, path, Icon }) => {
+            const active = activeSection === id;
+            const isAi = id === 'assistant';
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => onNavigatePath(path)}
+                aria-current={active ? 'page' : undefined}
+                title={collapsed ? label : undefined}
+                className={`relative w-full h-11 rounded-[8px] flex items-center gap-3 transition-colors duration-150 cursor-pointer ${
+                  collapsed ? 'justify-center px-2' : 'px-3 text-left'
+                } ${
+                  active
+                    ? 'bg-[#18243A] text-white font-semibold'
+                    : 'text-[#A8B0BE] hover:text-white hover:bg-[#18243A]/60 font-medium'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="sidebar-active-indicator"
+                    transition={{ duration: 0.22, ease: MOTION_EASE }}
+                    className={`absolute left-0 top-2 bottom-2 w-[3px] rounded-r-[4px] ${
+                      isAi ? 'bg-[#B9A0F5]' : 'bg-[#13B8A6]'
+                    }`}
+                    aria-hidden="true"
+                  />
                 )}
-              </nav>
-              <h1 className="font-display font-bold text-base sm:text-lg text-[#171B24] truncate">
-                {meta.title}
-              </h1>
-            </div>
+                <Icon
+                  className={`w-[18px] h-[18px] shrink-0 ${
+                    active ? (isAi ? 'text-[#B9A0F5]' : 'text-[#13B8A6]') : ''
+                  }`}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                {!collapsed && <span className="type-nav truncate">{label}</span>}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Expand toggle when collapsed */}
+        {collapsed && (
+          <div className="p-3 border-t border-[#242A35] flex justify-center">
+            <button
+              type="button"
+              onClick={() => setCollapsed(false)}
+              aria-label="Expand sidebar"
+              className="w-9 h-9 rounded-[8px] inline-flex items-center justify-center text-[#A8B0BE] hover:text-white hover:bg-[#18243A] cursor-pointer"
+            >
+              <PanelLeftOpen className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          </div>
+        )}
+      </aside>
+
+      {/* Main Column */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Minimal sticky frosted top bar (non-WebGL) */}
+        <header className="h-16 ds-glass-bar border-b border-[#E7E9EE] sticky top-0 z-30 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <button
+              type="button"
+              onClick={() => onNavigatePath('/home')}
+              className="lg:hidden cursor-pointer shrink-0"
+              aria-label="Go to Home"
+            >
+              <BrandLogo variant="dark" mode="compact" size="sm" />
+            </button>
+            <span className="font-display text-[14.5px] font-semibold text-[#10131B] truncate">
+              {ROUTE_TITLES[route.kind]}
+            </span>
+            {activeProfile?.isDemo && (
+              <span className="hidden sm:inline text-[12px] font-medium text-[#8A4F0B] whitespace-nowrap">
+                · {t.provenance.sample}
+              </span>
+            )}
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {isResearching && (
-              <div className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#0F766E] bg-[#13B8A6]/10 border border-[#13B8A6]/30 rounded-[8px]">
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                <span>Finding Competitors...</span>
-              </div>
-            )}
-
+            {/* Global Search Trigger (⌘K) */}
             <button
               type="button"
-              onClick={() => {
-                setCommandOpen(true);
-                setCommandQuery('');
-                setActiveCommandIdx(0);
-              }}
-              className="inline-flex items-center gap-1.5 h-9 px-3 text-xs font-medium text-[#727987] hover:text-[#10131B] bg-[#F5F6F8] hover:bg-white border border-[#E7E9EE] rounded-[8px] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              title="Search any section or tool (⌘K / Ctrl+K)"
+              onClick={() => setSearchOpen(true)}
+              aria-label="Search workspace"
+              className="h-9 px-2.5 sm:px-3 rounded-[8px] border border-[#E7E9EE] bg-white hover:bg-[#F0F2F5] text-[#575E6B] hover:text-[#171B24] inline-flex items-center gap-2 transition-colors cursor-pointer"
             >
-              <Search className="w-3.5 h-3.5 text-[#0F766E]" />
-              <span className="hidden sm:inline">Search Tools</span>
-              <span className="hidden md:inline-flex items-center gap-0.5 text-[10px] font-mono-num text-[#727987] border border-[#E7E9EE] bg-white rounded px-1 py-0.5">
-                <Command className="w-2.5 h-2.5" />K
-              </span>
+              <Search className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <span className="hidden md:inline text-[13px] text-[#575E6B] pr-3">Search…</span>
+              <kbd className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded-[4px] border border-[#E7E9EE] bg-[#F5F6F8] text-[10.5px] font-medium text-[#575E6B]">
+                ⌘K
+              </kbd>
             </button>
 
+            {/* Real-data Notifications Popover */}
+            <div className="relative" ref={notifRef}>
+              <button
+                type="button"
+                onClick={() => {
+                  setNotifOpen((o) => !o);
+                  setProfileMenuOpen(false);
+                }}
+                aria-expanded={notifOpen}
+                aria-label={
+                  notifications.length > 0
+                    ? `Notifications (${notifications.length})`
+                    : 'Notifications'
+                }
+                className="relative w-9 h-9 rounded-[8px] border border-[#E7E9EE] bg-white hover:bg-[#F0F2F5] text-[#575E6B] hover:text-[#10131B] inline-flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <Bell className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                {notifications.length > 0 && (
+                  <span
+                    className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-[5px] bg-[#10131B] text-white text-[10px] font-semibold ds-num inline-flex items-center justify-center"
+                    aria-hidden="true"
+                  >
+                    {notifications.length}
+                  </span>
+                )}
+              </button>
+
+              <AnimatePresence>
+                {notifOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 4 }}
+                    transition={{ duration: 0.16, ease: MOTION_EASE }}
+                    role="region"
+                    aria-label="Workspace notifications"
+                    className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-[12px] bg-white border border-[#E7E9EE] ds-elevation-md overflow-hidden z-50"
+                  >
+                    <div className="px-4 py-3 border-b border-[#E7E9EE] flex items-center justify-between gap-2">
+                      <span className="font-display text-[13.5px] font-semibold text-[#10131B]">
+                        Notifications
+                      </span>
+                      {notifications.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setDismissedNotifs((prev) => [
+                              ...prev,
+                              ...notifications.map((n) => n.id),
+                            ])
+                          }
+                          className="text-[11.5px] font-medium text-[#0B7A6F] hover:underline cursor-pointer"
+                        >
+                          Clear all
+                        </button>
+                      )}
+                    </div>
+                    {notifications.length === 0 ? (
+                      <div className="px-4 py-6 text-left flex items-start gap-3">
+                        <CheckCircle2 className="w-4 h-4 text-[#0B7A6F] shrink-0 mt-0.5" strokeWidth={1.75} />
+                        <div>
+                          <div className="text-[13.5px] font-medium text-[#10131B]">All caught up</div>
+                          <div className="text-[12px] text-[#575E6B] mt-0.5">
+                            No open alerts or delayed tasks in this workspace.
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <ul className="divide-y divide-[#E7E9EE] max-h-80 overflow-y-auto">
+                        {notifications.map((n) => (
+                          <li key={n.id}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setNotifOpen(false);
+                                onNavigatePath(n.path);
+                              }}
+                              className="w-full px-4 py-3 text-left hover:bg-[#F9FAFB] flex items-start gap-2.5 transition-colors cursor-pointer"
+                            >
+                              <AlertTriangle
+                                className={`w-4 h-4 shrink-0 mt-0.5 ${
+                                  n.tone === 'danger'
+                                    ? 'text-[#B42318]'
+                                    : n.tone === 'warning'
+                                      ? 'text-[#8A4F0B]'
+                                      : 'text-[#0B7A6F]'
+                                }`}
+                                strokeWidth={1.75}
+                                aria-hidden="true"
+                              />
+                              <div className="min-w-0">
+                                <div className="text-[13px] font-semibold text-[#10131B] leading-[1.35]">
+                                  {n.title}
+                                </div>
+                                <div className="text-[12px] text-[#575E6B] leading-[1.4] mt-0.5 line-clamp-2">
+                                  {n.detail}
+                                </div>
+                              </div>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            {/* Compact EN / हिं language switcher */}
             <button
               type="button"
-              onClick={onEditCurrent}
-              className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-semibold text-[#171B24] bg-white border border-[#E7E9EE] hover:bg-[#F5F6F8] rounded-[8px] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              onClick={() => onToggleLocale(locale === 'en' ? 'hi' : 'en')}
+              aria-label={locale === 'en' ? 'Switch language to Hindi' : 'Switch language to English'}
+              className="h-9 px-2.5 rounded-[8px] border border-[#E7E9EE] bg-white text-[12px] font-semibold text-[#171B24] hover:bg-[#F0F2F5] cursor-pointer whitespace-nowrap shrink-0"
             >
-              <Edit3 className="w-3.5 h-3.5" />
-              <span>Update Info</span>
+              {locale === 'en' ? 'हिं' : 'EN'}
             </button>
 
-            <button
-              type="button"
-              onClick={() => onNavigate('report')}
-              className="inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-semibold text-white bg-[#10131B] hover:bg-[#18243A] rounded-[8px] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <FileDown className="w-3.5 h-3.5 text-[#13B8A6]" />
-              <span className="hidden sm:inline">Report</span>
-            </button>
+            {/* Top-right Profile menu */}
+            <div className="relative" ref={profileMenuRef}>
+              <button
+                type="button"
+                onClick={() => {
+                  setProfileMenuOpen((o) => !o);
+                  setNotifOpen(false);
+                }}
+                aria-expanded={profileMenuOpen}
+                aria-haspopup="menu"
+                className="h-9 pl-2 pr-2.5 rounded-[8px] border border-[#E7E9EE] bg-white hover:bg-[#F0F2F5] flex items-center gap-2 cursor-pointer"
+              >
+                <span className="w-6 h-6 rounded-[6px] bg-[#10131B] text-white text-[11.5px] font-semibold inline-flex items-center justify-center shrink-0">
+                  {userInitial}
+                </span>
+                <span className="hidden sm:inline text-[13.5px] font-medium text-[#171B24] max-w-[130px] truncate">
+                  {user?.displayName || activeProfile?.businessName || 'Menu'}
+                </span>
+                <ChevronDown className="w-3.5 h-3.5 text-[#575E6B]" strokeWidth={1.75} aria-hidden="true" />
+              </button>
+
+              <AnimatePresence>
+                {profileMenuOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 4 }}
+                    transition={{ duration: 0.16, ease: MOTION_EASE }}
+                    role="menu"
+                    aria-label="Account and settings menu"
+                    className="absolute right-0 mt-2 w-60 rounded-[12px] bg-white border border-[#E7E9EE] ds-elevation-md py-1.5 z-50"
+                  >
+                    <div className="px-3.5 py-2 border-b border-[#E7E9EE] text-left">
+                      <div className="text-[13.5px] font-semibold text-[#10131B] truncate">
+                        {user?.displayName || 'Guest workspace'}
+                      </div>
+                      <div className="text-[12px] text-[#575E6B] truncate">
+                        {user?.email || 'Saved in this browser'}
+                      </div>
+                    </div>
+
+                    {savedProfiles.length > 0 && (
+                      <div className="lg:hidden py-1 border-b border-[#E7E9EE]">
+                        <div className="px-3.5 py-1 ds-label text-[#575E6B]">Businesses</div>
+                        {savedProfiles.map((prof) => (
+                          <button
+                            key={prof.id}
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              onSelectProfile(prof.id);
+                              setProfileMenuOpen(false);
+                            }}
+                            className="w-full px-3.5 py-1.5 text-left text-[13.5px] text-[#171B24] hover:bg-[#F5F6F8] flex items-center justify-between gap-2 cursor-pointer"
+                          >
+                            <span className="truncate">{prof.businessName}</span>
+                            {prof.id === activeProfile?.id && (
+                              <Check className="w-4 h-4 text-[#0B7A6F] shrink-0" strokeWidth={2} />
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="py-1">
+                      {[
+                        { label: t.nav.profile, path: '/settings/profile', Icon: Building2 },
+                        { label: t.nav.dataConnections, path: '/settings/connections', Icon: Plug },
+                        { label: t.nav.notifications, path: '/settings/notifications', Icon: Bell },
+                        { label: t.nav.security, path: '/settings/security', Icon: Shield },
+                        { label: t.nav.account, path: '/settings/account', Icon: User },
+                      ].map(({ label, path, Icon }) => (
+                        <button
+                          key={path}
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setProfileMenuOpen(false);
+                            onNavigatePath(path);
+                          }}
+                          className="w-full px-3.5 py-2 text-left text-[13.5px] text-[#171B24] hover:bg-[#F5F6F8] flex items-center gap-2.5 cursor-pointer"
+                        >
+                          <Icon className="w-4 h-4 text-[#575E6B]" strokeWidth={1.75} aria-hidden="true" />
+                          <span>{label}</span>
+                        </button>
+                      ))}
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setProfileMenuOpen(false);
+                            onNavigatePath('/admin');
+                          }}
+                          className="w-full px-3.5 py-2 text-left text-[13.5px] text-[#171B24] hover:bg-[#F5F6F8] flex items-center gap-2.5 cursor-pointer"
+                        >
+                          <Shield className="w-4 h-4 text-[#575E6B]" strokeWidth={1.75} aria-hidden="true" />
+                          <span>Admin console</span>
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="py-1 border-t border-[#E7E9EE]">
+                      {user ? (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setProfileMenuOpen(false);
+                            void signOut().then(() => onNavigatePath('/'));
+                          }}
+                          className="w-full px-3.5 py-2 text-left text-[13.5px] text-[#B42318] hover:bg-[#FEF3F2] flex items-center gap-2.5 cursor-pointer"
+                        >
+                          <LogOut className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                          <span>{t.nav.signOut}</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setProfileMenuOpen(false);
+                            onNavigatePath('/signin');
+                          }}
+                          className="w-full px-3.5 py-2 text-left text-[13.5px] text-[#0B7A6F] font-medium hover:bg-[#E6F8F5] flex items-center gap-2.5 cursor-pointer"
+                        >
+                          <LogIn className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                          <span>{t.nav.signIn}</span>
+                        </button>
+                      )}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
           </div>
         </header>
 
-        {/* Main Analytical Canvas */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={`${activeProfile.id}-${activePage}`}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            >
-              {children}
-            </motion.div>
-          </AnimatePresence>
+        {/* Page Content */}
+        <main className="flex-1 w-full max-w-[1220px] mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 lg:pb-12">
+          {children}
         </main>
       </div>
 
-      {/* Compact Mobile Bottom Navigation Bar */}
+      {/* Mobile Bottom Navigation — 5 compact destinations */}
       <nav
-        aria-label="Mobile quick navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 h-14 bg-white/95 backdrop-blur-md border-t border-[#E7E9EE] grid grid-cols-5 px-1"
+        aria-label="Mobile navigation"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#10131B] border-t border-[#242A35] grid grid-cols-5 h-16 no-print"
       >
-        {[
-          { label: 'Home', page: 'dashboard' as AppPage, icon: LayoutDashboard, match: ['dashboard'] },
-          {
-            label: 'Business',
-            page: 'section-business' as AppPage,
-            icon: BarChart3,
-            match: ['section-business', 'financials', 'kpis', 'swot', 'reviews', 'form'],
-          },
-          {
-            label: 'Market',
-            page: 'section-market' as AppPage,
-            icon: Scale,
-            match: ['section-market', 'competitors', 'opportunities', 'presence'],
-          },
-          {
-            label: 'Growth',
-            page: 'section-growth' as AppPage,
-            icon: Award,
-            match: ['section-growth', 'recommendations', 'roadmap', 'simulator', 'comparison'],
-          },
-        ].map((item) => {
-          const Icon = item.icon;
-          const isCurrent = item.match.includes(activePage);
+        {navItems.map(({ id, mobileLabel, path, Icon }) => {
+          const active = activeSection === id;
+          const isAi = id === 'assistant';
           return (
             <button
-              key={item.label}
+              key={id}
               type="button"
-              onClick={() => onNavigate(item.page)}
-              className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium cursor-pointer ${
-                isCurrent ? 'text-[#0F766E] font-semibold' : 'text-[#727987]'
+              onClick={() => onNavigatePath(path)}
+              aria-current={active ? 'page' : undefined}
+              className={`flex flex-col items-center justify-center gap-1 cursor-pointer ${
+                active ? (isAi ? 'text-[#B9A0F5]' : 'text-[#13B8A6]') : 'text-[#A8B0BE]'
               }`}
             >
-              <Icon className="w-4 h-4" />
-              <span>{item.label}</span>
+              <Icon className="w-[18px] h-[18px]" strokeWidth={1.75} aria-hidden="true" />
+              <span className="text-[11px] font-medium leading-none truncate max-w-[68px]">
+                {mobileLabel}
+              </span>
             </button>
           );
         })}
-        <button
-          type="button"
-          onClick={() => setSidebarOpen(true)}
-          className="flex flex-col items-center justify-center gap-0.5 text-[10px] font-medium text-[#727987] cursor-pointer"
-        >
-          <Menu className="w-4 h-4" />
-          <span>More</span>
-        </button>
       </nav>
 
-      {/* Quick Jump Command Palette (Cmd+K / Ctrl+K) */}
-      <AnimatePresence>
-        {commandOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.14 }}
-            className="fixed inset-0 z-50 bg-[#10131B]/60 backdrop-blur-xs flex items-start justify-center pt-16 px-4"
-            onClick={() => setCommandOpen(false)}
-          >
-            <motion.div
-              initial={{ opacity: 0, y: -10, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -8, scale: 0.98 }}
-              transition={{ duration: 0.16 }}
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-lg rounded-[16px] bg-white border border-[#E7E9EE] elevation-3 overflow-hidden"
-              role="dialog"
-              aria-label="Quick navigation command palette"
-            >
-              <div className="flex items-center gap-2.5 px-4 py-3 border-b border-[#E7E9EE]">
-                <Search className="w-4 h-4 text-[#0F766E] shrink-0" />
-                <input
-                  ref={commandInputRef}
-                  type="text"
-                  value={commandQuery}
-                  onChange={(e) => {
-                    setCommandQuery(e.target.value);
-                    setActiveCommandIdx(0);
-                  }}
-                  placeholder="Jump to My Business, Data Connections, Feedback Lab, Report..."
-                  className="w-full text-sm text-[#10131B] placeholder:text-[#727987] focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={() => setCommandOpen(false)}
-                  className="text-[11px] font-mono-num text-[#727987] hover:text-[#10131B] px-1.5 py-0.5 border border-[#E7E9EE] rounded cursor-pointer"
-                >
-                  ESC
-                </button>
-              </div>
-              <div className="max-h-80 overflow-y-auto p-2 space-y-1">
-                {filteredCommands.length === 0 ? (
-                  <div className="py-8 text-center text-xs text-[#727987]">
-                    No workspace view matches &ldquo;{commandQuery}&rdquo;.
-                  </div>
-                ) : (
-                  filteredCommands.map((item, idx) => {
-                    const Icon = item.icon;
-                    const active = idx === activeCommandIdx;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onMouseEnter={() => setActiveCommandIdx(idx)}
-                        onClick={() => {
-                          item.run();
-                          setCommandOpen(false);
-                        }}
-                        className={`w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-[10px] text-left transition-colors cursor-pointer ${
-                          active ? 'bg-[#10131B] text-white' : 'text-[#171B24] hover:bg-[#F5F6F8]'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <Icon
-                            className={`w-4 h-4 shrink-0 ${
-                              active ? 'text-[#13B8A6]' : 'text-[#0F766E]'
-                            }`}
-                          />
-                          <div className="min-w-0">
-                            <div className="text-xs font-semibold truncate">{item.label}</div>
-                            <div
-                              className={`text-[11px] truncate ${
-                                active ? 'text-slate-300' : 'text-[#727987]'
-                              }`}
-                            >
-                              {item.desc}
-                            </div>
-                          </div>
-                        </div>
-                        <span
-                          className={`text-[10px] font-medium shrink-0 ${
-                            active ? 'text-[#5EEAD4]' : 'text-[#727987]'
-                          }`}
-                        >
-                          {item.group}
-                        </span>
-                      </button>
-                    );
-                  })
-                )}
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Global Command Search Modal */}
+      <Modal
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        title="Search workspace"
+        maxWidthClass="max-w-xl"
+      >
+        <div className="space-y-4">
+          <div className="relative">
+            <Search
+              className="w-4 h-4 text-[#575E6B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+            <input
+              ref={searchInputRef}
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Jump to a page, competitor, task, recommendation, or remark…"
+              className="w-full h-10 pl-9 pr-3 rounded-[8px] border border-[#CBD1DC] bg-white text-[14px] text-[#171B24] placeholder:text-[#6B7280] focus:outline-none focus:ring-2 focus:ring-[#13B8A6]/40 focus:border-[#0B7A6F]"
+            />
+          </div>
 
-      {/* Subtle Toast Notification */}
-      <AnimatePresence>
-        {toastMessage && (
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 12 }}
-            transition={{ duration: 0.18 }}
-            className="fixed bottom-16 lg:bottom-5 right-5 z-50 bg-[#10131B] text-white px-4 py-3 rounded-[12px] elevation-2 border border-white/10 flex items-center gap-2.5 text-xs font-medium"
-          >
-            <CheckCircle2 className="w-4 h-4 text-[#13B8A6] shrink-0" />
-            <span>{toastMessage}</span>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          {searchResults.length === 0 ? (
+            <p className="text-[13.5px] text-[#575E6B] py-4">
+              No matches for “{searchQuery}”.
+            </p>
+          ) : (
+            <ul className="divide-y divide-[#E7E9EE] max-h-72 overflow-y-auto border border-[#E7E9EE] rounded-[8px]">
+              {searchResults.map((item) => (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchOpen(false);
+                      onNavigatePath(item.path);
+                    }}
+                    className="w-full px-3.5 py-2.5 text-left hover:bg-[#F9FAFB] flex items-center justify-between gap-3 cursor-pointer"
+                  >
+                    <div className="min-w-0">
+                      <div className="text-[13.5px] font-medium text-[#10131B] truncate">
+                        {item.title}
+                      </div>
+                      <div className="text-[11.5px] text-[#575E6B] truncate">
+                        {item.group}
+                        {item.subtitle ? ` · ${item.subtitle}` : ''}
+                      </div>
+                    </div>
+                    <ArrowRight className="w-3.5 h-3.5 text-[#575E6B] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </Modal>
+
+      <Toast message={toastMessage} onDismiss={onDismissToast} />
     </div>
   );
 };

@@ -143,7 +143,7 @@ export function generateFinancialAlerts(
       severity: 'info',
       title: 'Preliminary revenue entered — operating expenses still required',
       detail:
-        'Add your monthly operating expenses (rent, payroll, utilities, stock costs) to unlock profitability margins, break-even estimates, and cost-ratio diagnostics.',
+        'Add your monthly operating expenses (rent, payroll, utilities, stock costs) to calculate profitability margins, break-even estimates, and cost-ratio diagnostics.',
       metricContext: 'Expenses: Insufficient data',
     });
     return alerts;

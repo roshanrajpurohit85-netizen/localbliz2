@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" fill="none">
+  <rect width="1200" height="630" fill="#10131B"/>
+  <rect x="48" y="48" width="1104" height="534" rx="12" fill="#18243A" stroke="#2B3A54" stroke-width="1"/>
+  <rect x="96" y="108" width="44" height="44" rx="8" fill="#10131B" stroke="#13B8A6" stroke-width="1.5"/>
+  <path d="M109 119V137C109 138.1 109.9 139 111 139H127" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M115 133V123H121.5C123.4 123 125 124.4 125 126C125 127.6 123.4 129 121.5 129H115" stroke="#13B8A6" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="128" cy="120" r="2.4" fill="#13B8A6"/>
+  <text x="156" y="138" fill="#FFFFFF" font-family="Inter, system-ui, sans-serif" font-size="24" font-weight="600">LocalBiz <tspan fill="#13B8A6">AI</tspan></text>
+  <text x="96" y="256" fill="#FFFFFF" font-family="Georgia, 'Instrument Serif', serif" font-size="60" font-weight="400">Know why your shop’s profit moved</text>
+  <text x="96" y="328" fill="#13B8A6" font-family="Georgia, 'Instrument Serif', serif" font-size="60" font-weight="400">— and what to fix next.</text>
+  <text x="96" y="400" fill="#A8B0BE" font-family="Inter, system-ui, sans-serif" font-size="22">Plain-English business advisor for independent shops, cafés, salons, and local services in India.</text>
+  <rect x="96" y="468" width="220" height="52" rx="8" fill="#13B8A6"/>
+  <text x="132" y="501" fill="#10131B" font-family="Inter, system-ui, sans-serif" font-size="18" font-weight="600">Check your shop</text>
+  <text x="344" y="501" fill="#A8B0BE" font-family="Inter, system-ui, sans-serif" font-size="16">Free beta · What happened, why, and what to do next.</text>
+</svg>

@@ -21,6 +21,7 @@ import {
   formatCurrencyCompact,
   formatPercent,
 } from '../utils/formatters';
+import { ScenarioProjectionVisual } from './graphics/LocalBizVisuals';
 
 interface GrowthSimulatorPageProps {
   profile: BusinessProfile;
@@ -123,24 +124,24 @@ export const GrowthSimulatorPage: React.FC<GrowthSimulatorPageProps> = ({
 
   if (!financials.hasCoreFinancials) {
     return (
-      <div className="bg-white border border-[#E7E9EE] rounded-[16px] elevation-1 p-10 text-center max-w-xl mx-auto">
-        <Sliders className="w-8 h-8 text-[#0F766E] mx-auto" />
-        <h2 className="mt-3 font-display font-bold text-xl text-[#10131B]">
-          Add Monthly Expenses to Unlock Growth Simulator
+      <div className="bg-white border border-[#E7E9EE] rounded-[12px] p-10 text-center max-w-xl mx-auto">
+        <Sliders className="w-8 h-8 text-[#0B7A6F] mx-auto" />
+        <h2 className="mt-3 type-section text-[#10131B]">
+          Add monthly expenses to use the simulator
         </h2>
-        <p className="mt-2 text-sm text-[#727987]">
+        <p className="mt-2 text-sm text-[#575E6B]">
           {financials.monthlyRevenue !== null
             ? `You have entered monthly revenue (${formatCurrency(financials.monthlyRevenue, currency)}). `
             : 'Monthly revenue and expenses are needed. '}
-          Adding your operating expenses enables Conservative, Moderate, and Ambitious surplus
-          simulations.
+          Add your operating expenses to test Conservative, Moderate, and Ambitious surplus
+          scenarios.
         </p>
         <button
           type="button"
           onClick={onAddExpenses}
-          className="mt-5 px-5 py-2.5 text-sm font-semibold text-white bg-[#10131B] hover:bg-[#18243A] rounded-[10px] cursor-pointer"
+          className="mt-5 px-5 py-2.5 text-sm font-semibold text-white bg-[#10131B] hover:bg-[#18243A] rounded-[8px] cursor-pointer transition-colors"
         >
-          Add Financial Details
+          Add financial details
         </button>
       </div>
     );
@@ -148,20 +149,19 @@ export const GrowthSimulatorPage: React.FC<GrowthSimulatorPageProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-[#E7E9EE] rounded-[16px] elevation-1 p-6 space-y-4">
+      <div className="bg-white border border-[#E7E9EE] rounded-[12px] p-6 space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <div className="text-xs font-semibold text-[#0F766E]">
-              Improve My Business · What-If Calculator ({currency})
+            <div className="type-meta text-[#0B7A6F]">
+              What-if calculator · {currency}
             </div>
-            <h2 className="mt-1 type-page-heading text-[#10131B]">
-              Test &ldquo;What-If&rdquo; Changes to Sales &amp; Costs
+            <h2 className="mt-1 type-section text-[#10131B]">
+              Test changes to sales and costs
             </h2>
-            <p className="mt-1 text-sm text-[#727987] max-w-2xl">
-              Slide the controls below to see how higher sales, lower costs, or a larger average
-              bill could change estimated monthly profit.{' '}
-              <strong className="text-[#10131B]">
-                Hypothetical Projection — Not a Guaranteed Outcome.
+            <p className="mt-1 text-sm text-[#575E6B] max-w-2xl">
+              Adjust any slider to compare baseline performance with a hypothetical scenario.{' '}
+              <strong className="font-semibold text-[#10131B]">
+                Estimate only — not a guaranteed outcome.
               </strong>
             </p>
           </div>
@@ -172,9 +172,9 @@ export const GrowthSimulatorPage: React.FC<GrowthSimulatorPageProps> = ({
                 key={s.id}
                 type="button"
                 onClick={() => applyPreset(i)}
-                className="px-3 py-1.5 text-xs font-medium text-[#171B24] bg-[#F5F6F8] hover:bg-[#13B8A6]/15 border border-[#E7E9EE] rounded-[10px] cursor-pointer transition-colors"
+                className="px-3 py-1.5 text-xs font-medium text-[#171B24] bg-[#F5F6F8] hover:bg-[#E6F8F5] border border-[#E7E9EE] rounded-[8px] cursor-pointer transition-colors"
               >
-                Load {s.label.replace(' Scenario', '')}
+                {s.label.replace(' Scenario', '')}
               </button>
             ))}
           </div>
@@ -182,9 +182,9 @@ export const GrowthSimulatorPage: React.FC<GrowthSimulatorPageProps> = ({
 
         {competitorPresets.length > 0 && (
           <div className="pt-3 border-t border-[#E7E9EE] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="text-xs text-[#727987]">
+            <div className="text-xs text-[#575E6B]">
               <span className="font-semibold text-[#10131B]">
-                Local Market Intelligence Scenarios:
+                Market-informed presets:
               </span>{' '}
               Illustrative strategy assumptions informed by nearby competitor gaps (never a
               forecast from public ratings).
@@ -195,7 +195,7 @@ export const GrowthSimulatorPage: React.FC<GrowthSimulatorPageProps> = ({
                   key={cp.id}
                   type="button"
                   onClick={() => applyCompetitorPreset(cp)}
-                  className="px-3 py-1.5 text-xs font-semibold text-[#0F766E] bg-[#13B8A6]/10 hover:bg-[#13B8A6]/20 border border-[#13B8A6]/30 rounded-[10px] cursor-pointer"
+                  className="px-3 py-1.5 text-xs font-semibold text-[#0B7A6F] bg-[#E6F8F5] hover:bg-[#13B8A6]/20 border border-[#13B8A6]/35 rounded-[8px] cursor-pointer transition-colors"
                 >
                   {cp.label}
                 </button>
@@ -205,7 +205,7 @@ export const GrowthSimulatorPage: React.FC<GrowthSimulatorPageProps> = ({
         )}
 
         {activeCompetitorNote && (
-          <div className="rounded-[10px] bg-[#13B8A6]/10 border border-[#13B8A6]/30 px-4 py-2.5 text-xs text-[#10131B]">
+          <div className="rounded-[8px] bg-[#E6F8F5] border border-[#13B8A6]/35 px-4 py-2.5 text-xs text-[#10131B]">
             {activeCompetitorNote}
           </div>
         )}
@@ -213,15 +213,15 @@ export const GrowthSimulatorPage: React.FC<GrowthSimulatorPageProps> = ({
 
       {/* Interactive Controls + Layered Scenario Depth Visualizer */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-5 bg-white border border-[#E7E9EE] rounded-[16px] elevation-1 p-6 space-y-4">
+        <div className="lg:col-span-5 bg-white border border-[#E7E9EE] rounded-[12px] p-6 space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="font-display font-bold text-base text-[#10131B]">
-              Scenario Assumptions (6 Controls)
+            <h3 className="type-card text-[#10131B]">
+              Assumptions (6 controls)
             </h3>
             <button
               type="button"
               onClick={() => applyPreset(1)}
-              className="inline-flex items-center gap-1 text-xs text-[#727987] hover:text-[#10131B] cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs text-[#575E6B] hover:text-[#10131B] cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" /> Reset to Moderate
             </button>
@@ -230,7 +230,7 @@ export const GrowthSimulatorPage: React.FC<GrowthSimulatorPageProps> = ({
           <div>
             <div className="flex justify-between text-xs font-medium mb-1">
               <span>Expected Sales Growth (%)</span>
-              <span className="font-mono-num text-[#0F766E]">
+              <span className="tabular-nums text-[#0B7A6F]">
                 {salesGrowthPct >= 0 ? `+${salesGrowthPct}%` : `${salesGrowthPct}%`}
               </span>
             </div>
@@ -248,7 +248,7 @@ export const GrowthSimulatorPage: React.FC<GrowthSimulatorPageProps> = ({
           <div>
             <div className="flex justify-between text-xs font-medium mb-1">
               <span>Non-Marketing Expense Reduction (%)</span>
-              <span className="font-mono-num text-[#10131B]">{expenseReductionPct}%</span>
+              <span className="tabular-nums text-[#10131B]">{expenseReductionPct}%</span>
             </div>
             <input
               type="range"
@@ -264,7 +264,7 @@ export const GrowthSimulatorPage: React.FC<GrowthSimulatorPageProps> = ({
           <div>
             <div className="flex justify-between text-xs font-medium mb-1">
               <span>Monthly Marketing Budget ({currency})</span>
-              <span className="font-mono-num text-[#0F766E]">
+              <span className="tabular-nums text-[#0B7A6F]">
                 {formatCurrency(marketingBudget, currency)}
               </span>
             </div>
@@ -282,7 +282,7 @@ export const GrowthSimulatorPage: React.FC<GrowthSimulatorPageProps> = ({
           <div>
             <div className="flex justify-between text-xs font-medium mb-1">
               <span>Customer Growth Target (%)</span>
-              <span className="font-mono-num text-[#10131B]">+{customerGrowthPct}%</span>
+              <span className="tabular-nums text-[#10131B]">+{customerGrowthPct}%</span>
             </div>
             <input
               type="range"
@@ -298,7 +298,7 @@ export const GrowthSimulatorPage: React.FC<GrowthSimulatorPageProps> = ({
           <div>
             <div className="flex justify-between text-xs font-medium mb-1">
               <span>Customer Retention Boost (%)</span>
-              <span className="font-mono-num text-[#0F766E]">+{retentionBoostPct}%</span>
+              <span className="tabular-nums text-[#0B7A6F]">+{retentionBoostPct}%</span>
             </div>
             <input
               type="range"
@@ -314,7 +314,7 @@ export const GrowthSimulatorPage: React.FC<GrowthSimulatorPageProps> = ({
           <div>
             <div className="flex justify-between text-xs font-medium mb-1">
               <span>Target Avg. Transaction Value ({currency})</span>
-              <span className="font-mono-num text-[#10131B]">
+              <span className="tabular-nums text-[#10131B]">
                 {formatCurrency(avgTransactionValue, currency)}
               </span>
             </div>
@@ -329,128 +329,85 @@ export const GrowthSimulatorPage: React.FC<GrowthSimulatorPageProps> = ({
             />
           </div>
 
-          <p className="text-xs text-[#727987] bg-[#F5F6F8] border border-[#E7E9EE] rounded-[10px] p-3 leading-relaxed">
+          <p className="text-xs text-[#575E6B] bg-[#F5F6F8] border border-[#E7E9EE] rounded-[8px] p-3 leading-relaxed">
             {customScenario.assumptionsSummary}
           </p>
         </div>
 
-        {/* Comparison Chart & Dimensional Metric Planes */}
-        <div className="lg:col-span-7 space-y-5 depth-stage">
+        {/* Comparison Chart & Live CSS-3D Scenario Projection */}
+        <div className="lg:col-span-7 space-y-5">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="bg-white border border-[#E7E9EE] rounded-[16px] elevation-1 p-4 depth-plane">
-              <div className="text-[11px] text-[#727987]">Current Revenue</div>
-              <div className="mt-1 font-mono-num font-bold text-base text-[#10131B]">
+            <div className="bg-white border border-[#E7E9EE] rounded-[12px] p-4">
+              <div className="text-[11.5px] text-[#575E6B]">Current revenue</div>
+              <div className="mt-1 tabular-nums font-semibold text-base text-[#10131B]">
                 {formatCurrency(baseRev, currency)}
               </div>
-              <div className="text-[11px] text-[#727987] font-mono-num">
+              <div className="text-[11.5px] text-[#575E6B] tabular-nums">
                 Surplus: {formatCurrency(baseSurplus, currency)}
               </div>
             </div>
-            <div className="bg-[#10131B] text-white border border-[#18243A] rounded-[16px] elevation-2 p-4 depth-plane">
-              <div className="text-[11px] text-slate-400">Scenario Revenue</div>
-              <div className="mt-1 font-mono-num font-bold text-base text-[#13B8A6]">
+            <div className="bg-[#10131B] text-white border border-[#18243A] rounded-[12px] p-4">
+              <div className="text-[11.5px] text-[#C5CBD6]">Scenario revenue</div>
+              <div className="mt-1 tabular-nums font-semibold text-base text-[#5EEAD4]">
                 {formatCurrency(customScenario.scenarioRevenue, currency)}
               </div>
-              <div className="text-[11px] text-[#5EEAD4] font-mono-num">
+              <div className="text-[11.5px] text-[#5EEAD4] tabular-nums">
                 {customScenario.revenueDiff >= 0 ? '+' : ''}
                 {formatCurrency(customScenario.revenueDiff, currency)}
               </div>
             </div>
-            <div className="bg-white border border-[#E7E9EE] rounded-[16px] elevation-1 p-4 depth-plane">
-              <div className="text-[11px] text-[#727987]">Scenario Surplus</div>
+            <div className="bg-white border border-[#E7E9EE] rounded-[12px] p-4">
+              <div className="text-[11.5px] text-[#575E6B]">Scenario surplus</div>
               <div
-                className={`mt-1 font-mono-num font-bold text-base ${
-                  customScenario.scenarioSurplus >= 0 ? 'text-emerald-700' : 'text-red-700'
+                className={`mt-1 tabular-nums font-semibold text-base ${
+                  customScenario.scenarioSurplus >= 0 ? 'text-[#067647]' : 'text-[#B42318]'
                 }`}
               >
                 {formatCurrency(customScenario.scenarioSurplus, currency)}
               </div>
-              <div className="text-[11px] text-[#727987] font-mono-num">
+              <div className="text-[11.5px] text-[#575E6B] tabular-nums">
                 Diff: {customScenario.surplusDiff >= 0 ? '+' : ''}
                 {formatCurrency(customScenario.surplusDiff, currency)}
               </div>
             </div>
-            <div className="bg-white border border-[#E7E9EE] rounded-[16px] elevation-1 p-4 depth-plane">
-              <div className="text-[11px] text-[#727987]">Est. Margin</div>
-              <div className="mt-1 font-mono-num font-bold text-base text-[#10131B]">
+            <div className="bg-white border border-[#E7E9EE] rounded-[12px] p-4">
+              <div className="text-[11.5px] text-[#575E6B]">Est. margin</div>
+              <div className="mt-1 tabular-nums font-semibold text-base text-[#10131B]">
                 {formatPercent(customScenario.scenarioMarginPct)}
               </div>
-              <div className="text-[11px] text-[#727987]">Hypothetical</div>
+              <div className="text-[11.5px] text-[#575E6B]">Hypothetical</div>
             </div>
           </div>
 
-          <div className="bg-white border border-[#E7E9EE] rounded-[16px] elevation-1 p-4 space-y-2.5">
+          <div className="bg-white border border-[#E7E9EE] rounded-[12px] p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="font-semibold text-[#10131B]">
-                Hypothetical Surplus Comparison (Current vs. Custom What-If)
+                Baseline vs. projected stage
               </span>
-              <span className="font-mono-num font-bold text-[#0F766E]">
+              <span className="tabular-nums font-semibold text-[#0B7A6F]">
                 {customScenario.surplusDiff >= 0 ? '+' : ''}
-                {formatCurrency(customScenario.surplusDiff, currency)} / mo delta
+                {formatCurrency(customScenario.surplusDiff, currency)} / mo surplus delta
               </span>
             </div>
-            <div className="space-y-1.5 text-[11px] font-mono-num">
-              <div className="flex items-center gap-2">
-                <span className="w-24 text-[#727987] shrink-0">Current</span>
-                <div className="flex-1 h-2.5 rounded-full bg-[#F5F6F8] overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-[#10131B] transition-all duration-200"
-                    style={{
-                      width: `${Math.max(
-                        4,
-                        Math.min(
-                          100,
-                          Math.round(
-                            (Math.max(0, baseSurplus) /
-                              Math.max(1, baseSurplus, customScenario.scenarioSurplus)) *
-                              100
-                          )
-                        )
-                      )}%`,
-                    }}
-                  />
-                </div>
-                <span className="w-24 text-right text-[#10131B]">
-                  {formatCurrency(baseSurplus, currency)}
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="w-24 text-[#0F766E] font-semibold shrink-0">What-If</span>
-                <div className="flex-1 h-2.5 rounded-full bg-[#F5F6F8] overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all duration-200 ${
-                      customScenario.scenarioSurplus >= 0 ? 'bg-[#13B8A6]' : 'bg-red-500'
-                    }`}
-                    style={{
-                      width: `${Math.max(
-                        4,
-                        Math.min(
-                          100,
-                          Math.round(
-                            (Math.max(0, customScenario.scenarioSurplus) /
-                              Math.max(1, baseSurplus, customScenario.scenarioSurplus)) *
-                              100
-                          )
-                        )
-                      )}%`,
-                    }}
-                  />
-                </div>
-                <span className="w-24 text-right font-semibold text-[#0F766E]">
-                  {formatCurrency(customScenario.scenarioSurplus, currency)}
-                </span>
-              </div>
-            </div>
+            <ScenarioProjectionVisual
+              baseRevenue={baseRev}
+              projRevenue={customScenario.scenarioRevenue}
+              baseExpenses={baseExp}
+              projExpenses={Math.max(0, customScenario.scenarioRevenue - customScenario.scenarioSurplus)}
+              baseProfit={baseSurplus}
+              projProfit={customScenario.scenarioSurplus}
+              formatCurrency={(n) => formatCurrencyCompact(n, currency)}
+            />
           </div>
 
-          <div className="bg-white border border-[#E7E9EE] rounded-[16px] elevation-1 p-6">
+          <div className="bg-white border border-[#E7E9EE] rounded-[12px] p-6">
             <div className="flex items-start justify-between gap-2">
-              <h3 className="font-display font-bold text-base text-[#10131B]">
+              <h3 className="type-card text-[#10131B]">
                 How much extra monthly surplus does each scenario generate?
               </h3>
-              <span className="text-[11px] text-[#727987] shrink-0">{currency} / Month</span>
+              <span className="text-[11.5px] text-[#575E6B] shrink-0">{currency} / month</span>
             </div>
-            <p className="text-xs text-[#727987] mt-0.5">
+            <p className="text-xs text-[#575E6B] mt-0.5">
               Compares Current baseline with Conservative, Moderate, Ambitious, and Custom slider
               configurations.
             </p>
@@ -458,10 +415,10 @@ export const GrowthSimulatorPage: React.FC<GrowthSimulatorPageProps> = ({
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#E7E9EE" />
-                  <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#727987' }} />
+                  <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#575E6B' }} />
                   <YAxis
                     tickFormatter={(v) => formatCurrencyCompact(Number(v), currency)}
-                    tick={{ fontSize: 11, fill: '#727987' }}
+                    tick={{ fontSize: 11.5, fill: '#575E6B' }}
                   />
                   <Tooltip formatter={(val: unknown) => formatCurrency(Number(val), currency)} />
                   <Legend wrapperStyle={{ fontSize: 12 }} />
@@ -470,17 +427,17 @@ export const GrowthSimulatorPage: React.FC<GrowthSimulatorPageProps> = ({
                 </BarChart>
               </ResponsiveContainer>
             </div>
-            <p className="mt-2 text-[11px] text-[#727987]">
+            <p className="mt-2 text-[11.5px] text-[#575E6B]">
               Source: Deterministic scenario formula (non-marketing costs scale linearly minus cost
-              reduction %; marketing budget applied directly). Hypothetical Projection — Not
-              Guaranteed.
+              reduction %; marketing budget applied directly). Hypothetical projection — not
+              guaranteed.
             </p>
           </div>
         </div>
       </div>
 
       {/* 3 Preset Scenario Breakdown Table */}
-      <div className="bg-white border border-[#E7E9EE] rounded-[16px] elevation-1 overflow-hidden">
+      <div className="bg-white border border-[#E7E9EE] rounded-[12px] overflow-hidden">
         <div className="px-6 py-4 border-b border-[#E7E9EE]">
           <h3 className="font-display font-bold text-base text-[#10131B]">
             Preset Scenario Assumptions &amp; Outcomes
@@ -489,7 +446,7 @@ export const GrowthSimulatorPage: React.FC<GrowthSimulatorPageProps> = ({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
-              <tr className="bg-[#F5F6F8] border-b border-[#E7E9EE] text-xs font-semibold text-[#727987]">
+              <tr className="bg-[#F5F6F8] border-b border-[#E7E9EE] text-xs font-semibold text-[#575E6B]">
                 <th className="py-3 px-4">Scenario</th>
                 <th className="py-3 px-4 text-right">Scenario Revenue</th>
                 <th className="py-3 px-4 text-right">Scenario Surplus</th>
@@ -502,20 +459,20 @@ export const GrowthSimulatorPage: React.FC<GrowthSimulatorPageProps> = ({
               {scenarios.map((s) => (
                 <tr key={s.id} className="hover:bg-slate-50/70">
                   <td className="py-3.5 px-4 font-semibold text-[#10131B]">{s.label}</td>
-                  <td className="py-3.5 px-4 text-right font-mono-num">
+                  <td className="py-3.5 px-4 text-right tabular-nums">
                     {formatCurrency(s.scenarioRevenue, currency)}
                   </td>
-                  <td className="py-3.5 px-4 text-right font-mono-num font-semibold text-emerald-700">
+                  <td className="py-3.5 px-4 text-right tabular-nums font-semibold text-emerald-700">
                     {formatCurrency(s.scenarioSurplus, currency)}
                   </td>
-                  <td className="py-3.5 px-4 text-right font-mono-num text-[#0F766E]">
+                  <td className="py-3.5 px-4 text-right tabular-nums text-[#0B7A6F]">
                     {s.surplusDiff >= 0 ? '+' : ''}
                     {formatCurrency(s.surplusDiff, currency)}
                   </td>
-                  <td className="py-3.5 px-4 text-right font-mono-num">
+                  <td className="py-3.5 px-4 text-right tabular-nums">
                     {formatPercent(s.scenarioMarginPct)}
                   </td>
-                  <td className="py-3.5 px-4 text-xs text-[#727987] max-w-md">
+                  <td className="py-3.5 px-4 text-xs text-[#575E6B] max-w-md">
                     {s.assumptionsSummary}
                   </td>
                 </tr>

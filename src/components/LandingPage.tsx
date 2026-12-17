@@ -1,27 +1,22 @@
-import React, { Suspense, lazy, useEffect, useState } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
-import {
-  ArrowRight,
-  ArrowUpRight,
-  BarChart3,
-  Check,
-  CheckSquare,
-  ChevronDown,
-  MapPin,
-  MessageSquareQuote,
-  Store,
-} from 'lucide-react';
+import React, { Suspense, lazy, useState } from 'react';
+import { ArrowRight, Calculator, ChevronDown, Database, Lock } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { SAAS_PLAN_LIST } from '../config/plans';
-import { trackProductEvent } from '../services/firestoreSaasService';
-import { AppPage } from '../types/business';
+import type { AppPage } from '../types/business';
+import boutiqueImg from '../assets/images/indian_boutique_shop_1797522535559.jpg';
+import cafeImg from '../assets/images/indian_specialty_cafe_1797522536569.jpg';
+import groceryImg from '../assets/images/indian_modern_grocery_1797522536605.jpg';
+import salonImg from '../assets/images/indian_boutique_salon_1797522553060.jpg';
+import { Badge, Button, Card, InsightCard } from './ds';
 import {
+  ActionTimelineGraphic,
   ChallengeFragmentationDiagram,
-  CompetitorPositioningGraphic,
-  FinancialTrajectoryCrest,
+  FinancialCompositionGraphic,
   HeroDataFallbackVisual,
   MarketLayersVisual,
+  SentimentNetworkGraphic,
 } from './graphics/LocalBizVisuals';
-import { MotionReveal } from './ui/DesignSystem';
+import { MOTION_EASE, Reveal, StaggerGroup, StaggerItem } from './motion';
 import { PublicFooter } from './website/PublicFooter';
 import { PublicHeader } from './website/PublicHeader';
 
@@ -29,774 +24,739 @@ const HeroIntelligence3D = lazy(() => import('./graphics/HeroIntelligence3D'));
 
 interface LandingPageProps {
   onStartAnalysis: () => void;
-  onNavigate: (page: AppPage) => void;
+  onNavigate?: (page: AppPage) => void;
+  onNavigatePath?: (path: string) => void;
   isAuthenticated: boolean;
   hasSavedProfile: boolean;
   onOpenDashboard: () => void;
-  onOpenKpiTracker: () => void;
+  onOpenKpiTracker?: () => void;
   onLoadSampleDemo: () => void;
 }
 
-const HERO_TRAJECTORY = {
-  baseline: {
-    revenue: '₹2,00,000',
-    surplus: '₹40,000',
-    margin: '20.0%',
-    curve: 'M0,118 C48,112 96,104 148,96 C204,88 260,84 320,76 C375,70 420,66 480,58',
-    area: 'M0,118 C48,112 96,104 148,96 C204,88 260,84 320,76 C375,70 420,66 480,58 L480,140 L0,140 Z',
+const BUSINESS_TYPES = [
+  {
+    title: 'Clothing & boutiques',
+    note: 'Watch slow stock, festive spikes, and discount erosion.',
+    image: boutiqueImg,
+    alt: 'Warm architectural interior of an independent Indian clothing boutique',
   },
-  projected: {
-    revenue: '₹2,58,000',
-    surplus: '₹67,500',
-    margin: '26.2%',
-    curve: 'M0,122 C52,110 104,94 164,80 C228,65 292,52 356,36 C412,23 448,16 480,12',
-    area: 'M0,122 C52,110 104,94 164,80 C228,65 292,52 356,36 C412,23 448,16 480,12 L480,140 L0,140 Z',
+  {
+    title: 'Restaurants & cafés',
+    note: 'Track food cost share, rent load, and peak staffing.',
+    image: cafeImg,
+    alt: 'Quiet editorial interior of an independent Indian specialty café',
   },
-} as const;
+  {
+    title: 'Grocery & kirana',
+    note: 'Protect thin margins against bulk-buy surprises.',
+    image: groceryImg,
+    alt: 'Organised shelves inside a modern Indian grocery store',
+  },
+  {
+    title: 'Salons & services',
+    note: 'Compare bill value, repeat visits, and local ratings.',
+    image: salonImg,
+    alt: 'Clean studio interior of an independent Indian boutique salon',
+  },
+];
 
-const PILLARS = [
-  {
-    id: 'business',
-    tabLabel: '1. Understand Your Business',
-    heading: 'See where money comes in and where profit leaks out',
-    summary:
-      'Enter your monthly sales and expenses—or upload a simple CSV. Instantly see your true profit, rent share, break-even sales target, and clear reasons behind your score.',
-    bullets: [
-      'Monthly sales, expenses, profit, and break-even target in plain currency',
-      'Shows which numbers you entered versus what was calculated',
-      'Track month-to-month progress cleanly without messy spreadsheets',
-    ],
-    ctaLabel: 'Analyse My Business',
-  },
-  {
-    id: 'market',
-    tabLabel: '2. Explore Your Market',
-    heading: 'Find nearby competitors around your shop automatically',
-    summary:
-      'Type your area or drop a pin on the map (500 m to 10 km). LocalBiz AI discovers nearby stores via Google Maps, shows how crowded each block is, and highlights buyer gaps.',
-    bullets: [
-      'Automatic Google Maps discovery—no typing competitor names by hand',
-      'Separates direct competitors from nearby indirect alternatives',
-      'Highlights underserved neighborhoods and online listing gaps',
-    ],
-    ctaLabel: 'Find Nearby Competitors',
-  },
-  {
-    id: 'improve',
-    tabLabel: '3. Improve Your Business',
-    heading: 'Turn customer feedback and numbers into weekly actions',
-    summary:
-      'Read grouped customer praise and complaints, pick practical recommendations tailored to your budget, move them into an Action Plan, and ask the AI Business Assistant anytime.',
-    bullets: [
-      'Clear recommendations with expected effort, cost, and next step',
-      'Simple task checklist to track what got done and whether sales rose',
-      'One-click downloadable business report to share with partners or banks',
-    ],
-    ctaLabel: 'Create an Action Plan',
-  },
-] as const;
-
-const HOW_IT_WORKS_STEPS = [
+const PAINS = [
   {
     num: '01',
-    title: 'Add basic business info',
-    time: '~30 seconds',
-    detail: 'Tell us your shop category, neighborhood, and what you mainly sell. Add sales or costs whenever ready.',
+    title: 'Busy month, less cash left',
+    body: 'Totals tell you what happened, not whether stock, rent, staff pay, or discounts cut the margin.',
   },
   {
     num: '02',
-    title: 'Discover clear insights',
-    time: 'Instant',
-    detail: 'See nearby Google Maps competitors around your store, your profit breakdown, and what customers care about.',
+    title: 'Facts split across four tools',
+    body: 'Sales in a billing app, bills in notes, peers on Maps, and complaints on WhatsApp—never joined.',
   },
   {
     num: '03',
-    title: 'Take practical action',
-    time: 'Weekly habit',
-    detail: 'Pick your #1 next move, track simple tasks, compare monthly revenue, and download your full report.',
+    title: 'Advice that ignores your budget',
+    body: 'Skip generic calls to spend more on ads. Get one practical step that fits your team and margin.',
   },
-] as const;
+];
+
+const STEPS = [
+  {
+    num: '01',
+    title: 'Share shop basics',
+    body: 'Category, neighbourhood, team size, and main goal in under two minutes.',
+  },
+  {
+    num: '02',
+    title: 'Add monthly numbers',
+    body: 'Enter last month’s totals, upload a CSV, or open the fictional sample shop.',
+  },
+  {
+    num: '03',
+    title: 'Act on one clear step',
+    body: 'Review why profit moved, inspect nearby peers, and track one concrete task.',
+  },
+];
+
+type PreviewTab = 'overview' | 'market' | 'customers' | 'actions';
+
+const PREVIEW_TABS: Array<{ id: PreviewTab; label: string }> = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'market', label: 'My Market' },
+  { id: 'customers', label: 'Customers' },
+  { id: 'actions', label: 'Actions' },
+];
 
 const FAQS = [
   {
-    q: 'How long does it take to start?',
-    a: 'About 30 seconds. Sign in with Google, enter your business type, area, and main products—you can add financial figures and customer feedback notes whenever you are ready.',
+    q: 'Do I need accounting software or Tally to start?',
+    a: 'No. Enter one month of rough totals (sales, expenses, rent, staff pay) in two minutes, or upload a simple CSV.',
   },
   {
-    q: 'Do I have to look up and type in my competitors myself?',
-    a: 'No. Enter your shop neighborhood or pick a point on the map and LocalBiz AI uses Google Maps to find relevant nearby businesses automatically.',
+    q: 'Are calculations done by AI or exact formulas?',
+    a: 'Profit, margin, expense share, break-even, and your 0–100 health score use exact deterministic formulas. AI is reserved for plain-English explanations, always labelled “AI explanation.”',
   },
   {
-    q: 'What if I do not have exact financial spreadsheets ready?',
-    a: 'That is completely fine. Any missing costs stay clearly marked as "Not entered yet"—we never make up fake profit numbers or hidden estimates.',
+    q: 'Can I test the app before entering my own numbers?',
+    a: 'Yes. Select “View sample shop” to open Urban Threads, a fictional clothing store clearly marked “Sample data.” Remove it anytime in one click.',
   },
   {
-    q: 'Is my shop data private?',
-    a: 'Yes. Your business profile, sales records, customer notes, and tasks are stored privately under your own Google sign-in account, and you can export or delete everything anytime.',
+    q: 'What if I only have one month of data?',
+    a: 'It works with one month or twelve. When a prior month is missing, we show “No previous month” instead of guessing a trend.',
+  },
+  {
+    q: 'Where does competitor information come from?',
+    a: 'Public directory listings fetched when you run a search (Google Places and OpenStreetMap), stamped with source and date. We never invent competitor revenue or profit.',
+  },
+  {
+    q: 'Do you store Google Maps reviews?',
+    a: 'No. Public review snippets remain in your active browser session only and are never saved to your database or sent to the AI assistant.',
+  },
+  {
+    q: 'Is my shop’s financial data private?',
+    a: 'Before signing in, data stays in your browser. After signing in with Google, records are isolated under your own account ID with one-click JSON export or deletion.',
+  },
+  {
+    q: 'How much does it cost?',
+    a: 'Explore is free during beta with no card required—one workspace, health score, competitor checks, and PDF report export.',
   },
 ];
 
 export const LandingPage: React.FC<LandingPageProps> = ({
   onStartAnalysis,
   onNavigate,
+  onNavigatePath,
   isAuthenticated,
   hasSavedProfile,
   onOpenDashboard,
-  onOpenKpiTracker,
   onLoadSampleDemo,
 }) => {
-  const prefersReduced = useReducedMotion();
   const [heroMode, setHeroMode] = useState<'baseline' | 'projected'>('projected');
-  const [heroInteracted, setHeroInteracted] = useState(false);
-  const [activePillar, setActivePillar] = useState<(typeof PILLARS)[number]['id']>('business');
+  const [activePain, setActivePain] = useState<number>(0);
+  const [previewTab, setPreviewTab] = useState<PreviewTab>('overview');
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-
-  useEffect(() => {
-    if (heroInteracted || prefersReduced) return;
-    const timer = window.setInterval(() => {
-      setHeroMode((m) => (m === 'projected' ? 'baseline' : 'projected'));
-    }, 4500);
-    return () => window.clearInterval(timer);
-  }, [heroInteracted, prefersReduced]);
-
-  const activeCurve = HERO_TRAJECTORY[heroMode];
-  const currentPillar = PILLARS.find((p) => p.id === activePillar) || PILLARS[0];
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
   const handlePrimaryCta = () => {
-    void trackProductEvent('hero_primary_cta_click', 'landing');
-    if (isAuthenticated && hasSavedProfile) {
-      onOpenDashboard();
-    } else if (isAuthenticated) {
-      onStartAnalysis();
-    } else {
-      onNavigate('get-started');
-    }
-  };
-
-  const scrollToHowItWorks = () => {
-    const el = document.getElementById('how-it-works-section');
-    if (el) {
-      el.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth' });
-    } else {
-      onNavigate('how-it-works');
-    }
+    if (isAuthenticated && hasSavedProfile) onOpenDashboard();
+    else onStartAnalysis();
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F6F8] text-[#171B24]">
+    <div className="min-h-screen bg-[#F5F6F8] text-[#171B24] flex flex-col">
       <PublicHeader
-        activePage="landing"
         surface="dark"
-        onNavigate={onNavigate}
         isAuthenticated={isAuthenticated}
         hasSavedProfile={hasSavedProfile}
-        onOpenWorkspace={hasSavedProfile ? onOpenDashboard : onStartAnalysis}
+        onNavigate={onNavigate}
+        onNavigatePath={onNavigatePath}
+        onStart={onStartAnalysis}
+        onOpenWorkspace={onOpenDashboard}
       />
 
-      {/* ==================== 1. HERO (30-SECOND UNDERSTANDING) ==================== */}
-      <section className="relative bg-[#10131B] text-white overflow-hidden border-b border-white/10">
-        <div className="absolute inset-0 dark-grid-bg opacity-65 pointer-events-none" />
-        <div
-          className="absolute -top-24 right-[6%] w-[520px] h-[520px] rounded-full pointer-events-none opacity-25 blur-3xl"
-          style={{
-            background: 'radial-gradient(circle, rgba(19,184,166,0.42) 0%, rgba(16,19,27,0) 70%)',
-          }}
-        />
-
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-20 lg:pt-20 lg:pb-24">
-          <div className="grid lg:grid-cols-12 gap-10 items-center">
-            <div className="lg:col-span-6 space-y-6">
-              <div className="type-eyebrow text-[#13B8A6]">
-                LocalBiz AI · Understand Your Business. Discover Your Market. Grow Smarter.
-              </div>
-
-              <h1 className="type-hero-display text-white text-balance">
-                Your business has answers.{' '}
-                <span className="block text-[#13B8A6] mt-1">Let&apos;s uncover them.</span>
+      <main className="flex-1">
+        {/* Midnight Hero Stage — Monumental Instrument Serif H1 + Live 3D Sculpture */}
+        <section className="ds-stage-midnight text-white border-b border-white/10 overflow-hidden">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-14 pb-16 lg:pt-20 lg:pb-24 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            <div className="lg:col-span-6 space-y-6 text-left">
+              <p className="type-annotation text-[#5EEAD4]">
+                For independent Indian businesses
+              </p>
+              <h1 className="type-hero text-white">
+                Know why your shop&apos;s profit moved.
               </h1>
-
-              <p className="text-[15px] sm:text-lg text-slate-300 leading-relaxed max-w-xl">
-                See where money comes in and leaks out, discover both online and offline market
-                activity around your store, read customer patterns, and follow clear weekly steps.
+              <p className="text-[16px] sm:text-[17px] leading-[1.6] text-[#A8B0BE] max-w-lg">
+                Connect monthly numbers, nearby competitors, and customer feedback in one calm
+                workspace—then act on one clear next step.
               </p>
 
-              <div className="pt-2 flex flex-wrap items-center gap-3.5">
-                <button
-                  type="button"
-                  onClick={handlePrimaryCta}
-                  className="inline-flex items-center gap-2 h-12 px-6 rounded-[10px] bg-[#13B8A6] text-[#10131B] hover:bg-[#22d3be] text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                {/* STRICTLY THE ONLY PRIMARY TEAL CTA ON THIS PAGE */}
+                <Button variant="primary" size="lg" onClick={handlePrimaryCta}>
                   <span>
                     {isAuthenticated && hasSavedProfile
-                      ? 'Open My Business'
-                      : 'Analyse My Business'}
+                      ? 'Open your workspace'
+                      : 'Check your business free'}
                   </span>
-                  <ArrowUpRight className="w-4 h-4" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={scrollToHowItWorks}
-                  className="inline-flex items-center gap-2 h-12 px-5 rounded-[10px] border border-white/15 bg-white/[0.04] hover:bg-white/[0.09] text-white text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <span>See How It Works</span>
-                </button>
+                  <ArrowRight className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                </Button>
+                <Button variant="outline-light" size="lg" onClick={onLoadSampleDemo}>
+                  View sample shop
+                </Button>
               </div>
-
-              <div className="pt-5 border-t border-white/10 flex flex-wrap items-center gap-5 text-xs text-slate-400">
-                <button
-                  type="button"
-                  onClick={onLoadSampleDemo}
-                  className="inline-flex items-center gap-1.5 text-slate-200 hover:text-[#13B8A6] font-medium transition-colors cursor-pointer"
-                >
-                  <span>Explore a Demo Business (Urban Threads — Sample Clothing Shop)</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-
-            {/* Right: Selective 3D Visual + Clearly Labelled Sample Preview */}
-            <div className="lg:col-span-6 space-y-4">
-              <div className="rounded-[20px] bg-[#141821]/85 border border-white/10 overflow-hidden elevation-3">
-                <div className="h-[280px] sm:h-[315px] w-full bg-gradient-to-b from-[#131926] to-[#10131B]">
-                  <Suspense fallback={<HeroDataFallbackVisual className="p-4 h-full" />}>
-                    <HeroIntelligence3D mode={heroMode} />
-                  </Suspense>
-                </div>
-
-                <div className="border-t border-white/10 bg-[#10131B]/95 p-5 space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="text-[11px] font-medium text-slate-400">
-                      Illustrative Sample · Urban Threads Clothing Shop
-                    </div>
-                    <div className="inline-flex items-center p-1 rounded-[8px] bg-[#141821] border border-white/10">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setHeroInteracted(true);
-                          setHeroMode('baseline');
-                        }}
-                        className={`px-2.5 py-1 text-[11px] font-semibold rounded-[6px] transition-colors cursor-pointer whitespace-nowrap ${
-                          heroMode === 'baseline'
-                            ? 'bg-white text-[#10131B]'
-                            : 'text-slate-400 hover:text-white'
-                        }`}
-                      >
-                        Current Sales
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setHeroInteracted(true);
-                          setHeroMode('projected');
-                        }}
-                        className={`px-2.5 py-1 text-[11px] font-semibold rounded-[6px] transition-colors cursor-pointer whitespace-nowrap ${
-                          heroMode === 'projected'
-                            ? 'bg-[#13B8A6] text-[#10131B]'
-                            : 'text-slate-400 hover:text-white'
-                        }`}
-                      >
-                        What-If Scenario
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-12 gap-4 items-end">
-                    <div className="col-span-5 space-y-1">
-                      <motion.div
-                        key={activeCurve.revenue}
-                        initial={prefersReduced ? false : { opacity: 0.4, y: 4 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.24 }}
-                        className="font-mono-num text-2xl sm:text-3xl font-bold text-white tracking-tight"
-                      >
-                        {activeCurve.revenue}
-                      </motion.div>
-                      <div className="text-[11px] text-slate-400 font-mono-num">
-                        Profit {activeCurve.surplus} ·{' '}
-                        <span className="text-[#13B8A6] font-semibold">{activeCurve.margin}</span>
-                      </div>
-                    </div>
-
-                    <div className="col-span-7 h-16">
-                      <svg
-                        viewBox="0 0 480 140"
-                        className="w-full h-full overflow-visible"
-                        preserveAspectRatio="none"
-                        aria-hidden="true"
-                      >
-                        <defs>
-                          <linearGradient id="heroCurveFill" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="#13B8A6" stopOpacity="0.34" />
-                            <stop offset="100%" stopColor="#13B8A6" stopOpacity="0.0" />
-                          </linearGradient>
-                        </defs>
-                        <path d={activeCurve.area} fill="url(#heroCurveFill)" />
-                        <path
-                          d={activeCurve.curve}
-                          fill="none"
-                          stroke="#13B8A6"
-                          strokeWidth="3"
-                          strokeLinecap="round"
-                        />
-                      </svg>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ==================== 1B. FIVE OWNER QUESTIONS ANSWERED ==================== */}
-      <section className="bg-[#141821] text-white border-b border-white/10 py-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-            {[
-              { q: '01 · Performance', a: 'True monthly profit, rent share, and break-even target' },
-              { q: '02 · Local Market', a: 'Online-listed peers + offline street commercial activity' },
-              { q: '03 · Customer Voice', a: 'Praise, complaints, and repeat-visit drivers grouped' },
-              { q: '04 · Next Moves', a: 'Ranked practical actions with effort, cost, and KPI' },
-              { q: '05 · Measurable Proof', a: 'Monthly revenue tracking to verify what worked' },
-            ].map((item) => (
-              <div
-                key={item.q}
-                className="rounded-[12px] bg-[#10131B] border border-white/10 p-4 space-y-1"
-              >
-                <div className="font-mono-num text-[11px] font-bold text-[#13B8A6]">
-                  {item.q}
-                </div>
-                <p className="text-xs text-slate-300 leading-relaxed">{item.a}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ==================== 2. THREE EVERYDAY PROBLEMS ==================== */}
-      <section className="bg-white border-b border-[#E7E9EE] py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-12 items-center">
-          <MotionReveal className="lg:col-span-6 space-y-5">
-            <div className="type-eyebrow text-[#0F766E]">The Problem We Solve</div>
-            <h2 className="type-section-heading text-[#171B24] text-balance">
-              Running a shop is hard when answers live in five separate places.
-            </h2>
-            <p className="text-[15px] text-[#727987] leading-relaxed">
-              Sales numbers sit in one app, rent and staff costs sit in bank statements, nearby
-              shops quietly take walk-in buyers, and customer complaints get forgotten. LocalBiz AI
-              brings everything into one simple view.
-            </p>
-            <div className="grid sm:grid-cols-3 gap-4 pt-2">
-              {[
-                {
-                  title: 'Unclear Profit',
-                  note: 'Busy sales days can still leave thin profit once rent and discounts add up.',
-                },
-                {
-                  title: 'Unknown Rivals',
-                  note: 'New shops within 2 km shift local footfall before you even notice.',
-                },
-                {
-                  title: 'Missed Feedback',
-                  note: 'Small billing or wait-time complaints drive repeat buyers away quietly.',
-                },
-              ].map((item) => (
-                <div
-                  key={item.title}
-                  className="p-4 rounded-[12px] bg-[#F5F6F8] border border-[#E7E9EE] space-y-1.5"
-                >
-                  <div className="text-sm font-bold text-[#10131B]">{item.title}</div>
-                  <p className="text-xs text-[#727987] leading-relaxed">{item.note}</p>
-                </div>
-              ))}
-            </div>
-          </MotionReveal>
-
-          <MotionReveal delay={0.08} className="lg:col-span-6">
-            <div className="bg-[#F5F6F8] border border-[#E7E9EE] rounded-[20px] p-6 sm:p-8 elevation-1">
-              <ChallengeFragmentationDiagram />
-            </div>
-          </MotionReveal>
-        </div>
-      </section>
-
-      {/* ==================== 3. THREE CORE PILLARS ==================== */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 space-y-8">
-        <div className="max-w-2xl space-y-3">
-          <div className="type-eyebrow text-[#0F766E]">What LocalBiz AI Does</div>
-          <h2 className="type-section-heading text-[#171B24] text-balance">
-            Three clear tools to understand and grow your business
-          </h2>
-        </div>
-
-        <div className="bg-white border border-[#E7E9EE] rounded-[16px] overflow-hidden elevation-1">
-          <div className="flex flex-wrap gap-1 p-2 bg-[#F5F6F8] border-b border-[#E7E9EE]">
-            {PILLARS.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActivePillar(tab.id)}
-                className={`px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-[8px] transition-colors cursor-pointer whitespace-nowrap ${
-                  activePillar === tab.id
-                    ? 'bg-white text-[#10131B] elevation-1'
-                    : 'text-[#727987] hover:text-[#10131B]'
-                }`}
-              >
-                {tab.tabLabel}
-              </button>
-            ))}
-          </div>
-
-          <div className="p-6 sm:p-10 grid lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-7 space-y-4">
-              <h3 className="font-display font-bold text-xl sm:text-2xl text-[#171B24]">
-                {currentPillar.heading}
-              </h3>
-              <p className="text-sm sm:text-[15px] text-[#727987] leading-relaxed">
-                {currentPillar.summary}
+              <p className="text-[12.5px] text-[#A8B0BE]">
+                Free during beta · No credit card · Works with one month of rough figures
               </p>
-              <ul className="space-y-2.5 pt-2">
-                {currentPillar.bullets.map((pt) => (
-                  <li key={pt} className="flex items-start gap-2.5 text-sm text-[#171B24]">
-                    <Check className="w-4 h-4 text-[#0F766E] mt-0.5 shrink-0" />
-                    <span>{pt}</span>
-                  </li>
-                ))}
-              </ul>
-              <div className="pt-3">
-                <button
-                  type="button"
-                  onClick={handlePrimaryCta}
-                  className="inline-flex items-center gap-2 h-10 px-5 rounded-[8px] bg-[#10131B] hover:bg-[#18243A] text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
-                >
-                  <span>{currentPillar.ctaLabel}</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
             </div>
 
-            <div className="lg:col-span-5">
-              {activePillar === 'market' ? (
-                <div className="space-y-3">
-                  <CompetitorPositioningGraphic peerCount={12} directCount={5} radiusKm="2.0 km" />
-                  <MarketLayersVisual />
-                </div>
-              ) : activePillar === 'business' ? (
-                <div className="bg-[#F5F6F8] border border-[#E7E9EE] rounded-[14px] p-5 space-y-4">
-                  <div className="text-xs font-semibold text-[#171B24]">
-                    Example Business Numbers (Illustrative Sample)
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="bg-white border border-[#E7E9EE] rounded-[10px] p-3.5">
-                      <div className="text-[11px] text-[#727987]">Profit Margin</div>
-                      <div className="font-mono-num text-lg font-bold text-[#0F766E]">20.0%</div>
+            {/* Right Column: Live 3D WebGL Sculpture (NO overlays or backdrop-blur over the canvas) */}
+            <div className="lg:col-span-6 space-y-3">
+              <div className="rounded-[14px] border border-white/10 bg-[#0D1119] h-[300px] sm:h-[380px] lg:h-[410px] overflow-hidden">
+                <Suspense
+                  fallback={
+                    <div className="w-full h-full flex items-center justify-center p-4">
+                      <HeroDataFallbackVisual className="max-w-[440px]" />
                     </div>
-                    <div className="bg-white border border-[#E7E9EE] rounded-[10px] p-3.5">
-                      <div className="text-[11px] text-[#727987]">Break-Even Sales</div>
-                      <div className="font-mono-num text-lg font-bold text-[#10131B]">₹1,42,000</div>
-                    </div>
-                  </div>
-                  <FinancialTrajectoryCrest />
-                </div>
-              ) : (
-                <div className="bg-[#F5F6F8] border border-[#E7E9EE] rounded-[14px] p-5 space-y-3 text-xs">
-                  <div className="font-semibold text-[#171B24]">Sample Practical Action Plan</div>
-                  {[
-                    { icon: BarChart3, text: 'Replace 15% flat discounts with 2-item value bundles' },
-                    { icon: MapPin, text: 'Update Google Maps store timings & weekend photos' },
-                    { icon: MessageSquareQuote, text: 'Reply to alteration feedback within 24 hours' },
-                    { icon: CheckSquare, text: 'Compare repeat customer sales next month' },
-                  ].map((row) => {
-                    const Icon = row.icon;
+                  }
+                >
+                  <HeroIntelligence3D mode={heroMode} />
+                </Suspense>
+              </div>
+
+              {/* Clean interactive switcher BELOW the WebGL canvas */}
+              <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+                <div
+                  role="tablist"
+                  aria-label="Preview sculpture state"
+                  className="inline-flex items-center p-1 rounded-[8px] bg-[#18243A]/70 border border-white/10"
+                >
+                  {(
+                    [
+                      { id: 'baseline', label: 'Current baseline' },
+                      { id: 'projected', label: 'With top action' },
+                    ] as const
+                  ).map((opt) => {
+                    const active = heroMode === opt.id;
                     return (
-                      <div
-                        key={row.text}
-                        className="flex items-center gap-3 p-3 rounded-[8px] bg-white border border-[#E7E9EE]"
+                      <button
+                        key={opt.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setHeroMode(opt.id)}
+                        className={`px-3 py-1.5 rounded-[6px] font-display text-[12px] font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                          active ? 'bg-white text-[#10131B]' : 'text-[#A8B0BE] hover:text-white'
+                        }`}
                       >
-                        <Icon className="w-4 h-4 text-[#0F766E] shrink-0" />
-                        <span className="font-medium text-[#171B24]">{row.text}</span>
-                      </div>
+                        {opt.label}
+                      </button>
                     );
                   })}
                 </div>
-              )}
+                <span className="text-[12px] text-[#A8B0BE]">
+                  Sales · Market · Outcome
+                </span>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* ==================== 4. HOW IT WORKS (3 SIMPLE STEPS) ==================== */}
-      <section id="how-it-works-section" className="bg-white border-y border-[#E7E9EE] py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-          <div className="max-w-2xl">
-            <div className="type-eyebrow text-[#0F766E]">How It Works</div>
-            <h2 className="mt-1.5 type-section-heading text-[#171B24]">
-              Three simple steps from sign-up to clear decisions
-            </h2>
-          </div>
+        {/* The Problem — Asymmetric connected story */}
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-20">
+          <Reveal>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+              <div className="lg:col-span-5 space-y-6 text-left">
+                <div className="space-y-2">
+                  <p className="type-annotation text-[#0B7A6F]">The problem</p>
+                  <h2 className="type-page text-[#10131B]">
+                    Why running a shop still feels like guesswork.
+                  </h2>
+                </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {HOW_IT_WORKS_STEPS.map((st) => (
-              <div
-                key={st.num}
-                className="p-6 rounded-[16px] bg-[#F5F6F8] border border-[#E7E9EE] flex flex-col justify-between gap-4"
-              >
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between text-xs font-mono-num">
-                    <span className="font-bold text-[#0F766E]">Step {st.num}</span>
-                    <span className="text-[#727987]">{st.time}</span>
-                  </div>
-                  <h3 className="font-display font-bold text-xl text-[#10131B]">{st.title}</h3>
-                  <p className="text-sm text-[#727987] leading-relaxed">{st.detail}</p>
+                <div className="divide-y divide-[#E7E9EE] border-y border-[#E7E9EE]">
+                  {PAINS.map((p, idx) => {
+                    const active = activePain === idx;
+                    return (
+                      <button
+                        key={p.num}
+                        type="button"
+                        onClick={() => setActivePain(idx)}
+                        className={`w-full py-4 text-left grid grid-cols-12 gap-3 transition-colors cursor-pointer ${
+                          active ? 'text-[#10131B]' : 'text-[#575E6B] hover:text-[#171B24]'
+                        }`}
+                      >
+                        <span
+                          className={`col-span-2 text-[13px] font-semibold ds-num pt-0.5 ${
+                            active ? 'text-[#0B7A6F]' : 'text-[#575E6B]'
+                          }`}
+                        >
+                          {p.num}
+                        </span>
+                        <span className="col-span-10 space-y-1">
+                          <span className="block type-card text-[#10131B]">{p.title}</span>
+                          <span className="block text-[14px] text-[#575E6B] leading-[1.5]">
+                            {p.body}
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
 
-      {/* ==================== 5. REALISTIC CLOTHING SHOP EXAMPLE ==================== */}
-      <section className="bg-[#10131B] text-white border-b border-white/10 py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-12 gap-10 items-center">
-          <div className="lg:col-span-5 space-y-4">
-            <div className="type-eyebrow text-[#13B8A6]">
-              Walkthrough Example · Illustrative Sample
-            </div>
-            <h2 className="type-section-heading text-white text-balance">
-              See how a clothing store owner uses LocalBiz AI in 5 minutes
-            </h2>
-            <p className="text-sm sm:text-[15px] text-slate-300 leading-relaxed">
-              This example shows our built-in sample store (<strong className="text-white">Urban Threads</strong>) so you can inspect the full workspace before entering your own numbers.
-            </p>
-            <div className="pt-2">
-              <button
-                type="button"
-                onClick={onLoadSampleDemo}
-                className="inline-flex items-center gap-2 h-11 px-5 rounded-[8px] bg-[#13B8A6] text-[#10131B] hover:bg-[#22d3be] text-sm font-bold transition-colors cursor-pointer"
-              >
-                <span>Explore This Demo Business</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
+              <div className="lg:col-span-7 space-y-4">
+                <Card padding="md" className="bg-white">
+                  <ChallengeFragmentationDiagram activeIndex={activePain} />
+                </Card>
 
-          <div className="lg:col-span-7 grid sm:grid-cols-2 gap-4">
-            {[
-              {
-                step: '1. Enters Shop Details',
-                text: 'Category: Clothing Store · Area: Vashi, Navi Mumbai · Sales: ₹2,00,000/mo.',
-              },
-              {
-                step: '2. Spots Nearby Shops',
-                text: 'LocalBiz finds 12 nearby stores within 2 km and highlights uncrowded side streets.',
-              },
-              {
-                step: '3. Finds Profit Leak',
-                text: 'Sees that blanket 15% discounts cut profit faster than footfall grows.',
-              },
-              {
-                step: '4. Tracks Weekly Fix',
-                text: 'Launches a 2-piece outfit bundle and logs next month’s revenue to verify results.',
-              },
-            ].map((card) => (
-              <div
-                key={card.step}
-                className="p-5 rounded-[14px] bg-[#141821] border border-white/10 space-y-1.5"
-              >
-                <div className="text-xs font-mono-num font-bold text-[#13B8A6]">{card.step}</div>
-                <p className="text-sm text-slate-200 leading-relaxed">{card.text}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ==================== 6. WHO IT HELPS ==================== */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 space-y-8">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div>
-            <div className="type-eyebrow text-[#0F766E]">Who It Helps</div>
-            <h2 className="mt-1.5 type-section-heading text-[#171B24]">
-              Built for everyday neighborhood businesses
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={() => onNavigate('industries')}
-            className="text-xs sm:text-sm font-semibold text-[#0F766E] hover:text-[#10131B] transition-colors cursor-pointer"
-          >
-            See examples by business type →
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          {[
-            { name: 'Clothing & Fashion', focus: 'Increase average bill size & move slow stock' },
-            { name: 'Restaurants & Cafés', focus: 'Improve weekday sales & menu margins' },
-            { name: 'Grocery Stores', focus: 'Grow weekly repeat neighborhood baskets' },
-            { name: 'Salons & Beauty', focus: 'Fill quiet weekday slots & boost rebooking' },
-            { name: 'Local Services', focus: 'Stand out on Google Maps & get more reviews' },
-          ].map((ind) => (
-            <div
-              key={ind.name}
-              className="p-5 rounded-[12px] bg-white border border-[#E7E9EE] space-y-2 elevation-1"
-            >
-              <Store className="w-4 h-4 text-[#0F766E]" />
-              <div className="font-display font-bold text-sm text-[#171B24]">{ind.name}</div>
-              <div className="text-xs text-[#727987] leading-relaxed">{ind.focus}</div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* ==================== 7. PLANS, FAQ & FINAL CTA ==================== */}
-      <section className="bg-white border-t border-[#E7E9EE] py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
-          {/* Plans */}
-          <div>
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
-              <div>
-                <div className="type-eyebrow text-[#0F766E]">Simple Pricing</div>
-                <h2 className="mt-1.5 type-section-heading text-[#171B24]">
-                  Start free. Upgrade only when your shop needs more.
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => onNavigate('pricing')}
-                className="text-xs sm:text-sm font-semibold text-[#0F766E] hover:text-[#10131B] cursor-pointer"
-              >
-                Compare all plan details →
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              {SAAS_PLAN_LIST.map((p) => (
-                <div
-                  key={p.id}
-                  className={`rounded-[16px] p-6 border flex flex-col justify-between ${
-                    p.isPopular
-                      ? 'bg-[#10131B] text-white border-[#10131B] elevation-2'
-                      : 'bg-[#F5F6F8] text-[#171B24] border-[#E7E9EE]'
-                  }`}
-                >
-                  <div>
-                    <div
-                      className={`text-xs font-semibold ${
-                        p.isPopular ? 'text-[#13B8A6]' : 'text-[#0F766E]'
-                      }`}
-                    >
-                      {p.badge}
+                {/* Compact clearly labelled sample snapshot */}
+                <Card padding="md" className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-1 text-left">
+                    <div className="flex items-center gap-2">
+                      <span className="type-card text-[#10131B]">Urban Threads · Indiranagar</span>
+                      <Badge variant="sample" />
                     </div>
-                    <div className="mt-1.5 flex items-baseline justify-between gap-2">
-                      <h3 className="font-display font-bold text-xl">{p.name}</h3>
-                      <div className="font-mono-num font-bold text-xl">
-                        ₹{p.monthlyPriceInr.toLocaleString('en-IN')}
-                        <span className="text-xs font-normal opacity-75">/mo</span>
-                      </div>
-                    </div>
-                    <p
-                      className={`mt-2 text-xs leading-relaxed ${
-                        p.isPopular ? 'text-slate-300' : 'text-[#727987]'
-                      }`}
-                    >
-                      {p.tagline}
+                    <p className="text-[13.5px] text-[#575E6B]">
+                      Dec sales ₹2,10,000 (+9.4%) · Profit ₹29,800 (−17.2%) — stock &amp; weekend
+                      pay rose faster than sales.
                     </p>
                   </div>
+                  <Button variant="secondary" size="sm" onClick={onLoadSampleDemo}>
+                    Open sample
+                  </Button>
+                </Card>
+              </div>
+            </div>
+          </Reveal>
+        </section>
+
+        {/* Interactive 4-Tab Product Stage */}
+        <section className="bg-white border-y border-[#E7E9EE]">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-20 space-y-8">
+            <Reveal>
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+                <div className="space-y-2 max-w-xl text-left">
+                  <p className="type-annotation text-[#0B7A6F]">Inside the workspace</p>
+                  <h2 className="type-page text-[#10131B]">Four views. Zero clutter.</h2>
+                </div>
+                <div
+                  role="tablist"
+                  aria-label="Workspace preview tabs"
+                  className="inline-flex items-center p-1 rounded-[8px] bg-[#ECEEF2] border border-[#E7E9EE] overflow-x-auto no-scrollbar"
+                >
+                  {PREVIEW_TABS.map((tab) => {
+                    const active = previewTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setPreviewTab(tab.id)}
+                        className={`relative px-3.5 py-2 rounded-[6px] font-display text-[13px] font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                          active ? 'text-[#10131B]' : 'text-[#575E6B] hover:text-[#171B24]'
+                        }`}
+                      >
+                        {active && (
+                          <motion.span
+                            layoutId="landing-preview-pill"
+                            transition={{ duration: 0.22, ease: MOTION_EASE }}
+                            className="absolute inset-0 rounded-[6px] bg-white border border-[#E7E9EE] ds-elevation-sm"
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span className="relative z-10">{tab.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </Reveal>
+
+            <div className="rounded-[14px] border border-[#E7E9EE] bg-[#F5F6F8] p-5 sm:p-8">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={previewTab}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.24, ease: MOTION_EASE }}
+                  className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
+                >
+                  {previewTab === 'overview' && (
+                    <>
+                      <div className="lg:col-span-5 space-y-3 text-left">
+                        <p className="type-annotation text-[#0B7A6F]">Business overview</p>
+                        <h3 className="type-section text-[#10131B]">
+                          See where every ₹100 of sales goes.
+                        </h3>
+                        <p className="text-[14px] text-[#575E6B] leading-[1.6]">
+                          Track revenue, profit, margin, and trends in one screen. Every figure is
+                          computed by exact formula and clearly marked as entered or calculated.
+                        </p>
+                        <p className="text-[12px] text-[#575E6B] pt-1">
+                          Sample data shown · Urban Threads
+                        </p>
+                      </div>
+                      <div className="lg:col-span-7 space-y-4">
+                        <div className="grid grid-cols-3 gap-3">
+                          {[
+                            { label: 'Sales', val: '₹2,10,000', tone: 'text-[#10131B]' },
+                            { label: 'Profit', val: '₹29,800', tone: 'text-[#067647]' },
+                            { label: 'Margin', val: '14.2%', tone: 'text-[#8A4F0B]' },
+                          ].map((m) => (
+                            <Card key={m.label} padding="sm" className="space-y-1">
+                              <div className="text-[12px] text-[#575E6B]">{m.label}</div>
+                              <div className={`type-figure ${m.tone}`}>{m.val}</div>
+                            </Card>
+                          ))}
+                        </div>
+                        <FinancialCompositionGraphic
+                          revenue={210000}
+                          fixedCosts={82000}
+                          variableCosts={98200}
+                          surplus={29800}
+                        />
+                      </div>
+                    </>
+                  )}
+
+                  {previewTab === 'market' && (
+                    <>
+                      <div className="lg:col-span-5 space-y-3 text-left">
+                        <p className="type-annotation text-[#0B7A6F]">My market</p>
+                        <h3 className="type-section text-[#10131B]">
+                          Three layers of local context.
+                        </h3>
+                        <p className="text-[14px] text-[#575E6B] leading-[1.6]">
+                          Combine public online listings, open-map retail corridors, and your own
+                          street observations—stamped with source and date.
+                        </p>
+                      </div>
+                      <div className="lg:col-span-7">
+                        <MarketLayersVisual activeLayer={2} />
+                      </div>
+                    </>
+                  )}
+
+                  {previewTab === 'customers' && (
+                    <>
+                      <div className="lg:col-span-5 space-y-3 text-left">
+                        <p className="type-annotation text-[#0B7A6F]">Customer voice</p>
+                        <h3 className="type-section text-[#10131B]">
+                          Spot repeat friction early.
+                        </h3>
+                        <p className="text-[14px] text-[#575E6B] leading-[1.6]">
+                          Log WhatsApp messages, counter remarks, or pasted notes. Group praises and
+                          complaints into clear themes without storing copied Maps reviews.
+                        </p>
+                      </div>
+                      <div className="lg:col-span-7">
+                        <SentimentNetworkGraphic positive={18} neutral={6} negative={5} />
+                      </div>
+                    </>
+                  )}
+
+                  {previewTab === 'actions' && (
+                    <>
+                      <div className="lg:col-span-5 space-y-3 text-left">
+                        <p className="type-annotation text-[#0B7A6F]">Growth &amp; actions</p>
+                        <h3 className="type-section text-[#10131B]">
+                          Turn findings into finished tasks.
+                        </h3>
+                        <p className="text-[14px] text-[#575E6B] leading-[1.6]">
+                          Every recommendation lists effort, estimated cost, and how to judge
+                          success. Convert any step into a tracked task in one click.
+                        </p>
+                      </div>
+                      <div className="lg:col-span-7 space-y-3">
+                        <ActionTimelineGraphic done={3} inProgress={2} delayed={0} total={5} />
+                        <Card padding="sm" className="flex items-center justify-between gap-4">
+                          <div className="text-left">
+                            <div className="type-card text-[#10131B]">
+                              Audit top 5 supplier bills before January reorder
+                            </div>
+                            <div className="text-[12.5px] text-[#575E6B] mt-0.5">
+                              Low effort · 30 min · Zero ad spend
+                            </div>
+                          </div>
+                          <Badge variant="calculated">Top step</Badge>
+                        </Card>
+                      </div>
+                    </>
+                  )}
+                </motion.div>
+              </AnimatePresence>
+            </div>
+          </div>
+        </section>
+
+        {/* Who It's For — 4 Bespoke Editorial Shop Photographs */}
+        <section className="max-w-6xl mx-auto px-4 sm:px-6 py-20 space-y-10">
+          <Reveal>
+            <div className="max-w-xl space-y-2 text-left">
+              <p className="type-annotation text-[#0B7A6F]">Who it&apos;s for</p>
+              <h2 className="type-page text-[#10131B]">
+                Built for real storefronts and service businesses.
+              </h2>
+            </div>
+          </Reveal>
+
+          <StaggerGroup className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {BUSINESS_TYPES.map((item) => (
+              <StaggerItem key={item.title}>
+                <div className="group rounded-[12px] overflow-hidden border border-[#E7E9EE] bg-[#10131B] h-full flex flex-col">
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#18243A]">
+                    {!failedImages[item.title] ? (
+                      <img
+                        src={item.image}
+                        alt={item.alt}
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        onError={() =>
+                          setFailedImages((prev) => ({ ...prev, [item.title]: true }))
+                        }
+                        className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                      />
+                    ) : (
+                      <div className="w-full h-full ds-stage-midnight" aria-hidden="true" />
+                    )}
+                    <div
+                      className="absolute inset-0 bg-gradient-to-t from-[#10131B]/75 via-[#10131B]/10 to-transparent"
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <div className="p-4 bg-white flex-1 space-y-1 text-left">
+                    <h3 className="type-card text-[#10131B]">{item.title}</h3>
+                    <p className="text-[13.5px] text-[#575E6B] leading-[1.45]">{item.note}</p>
+                  </div>
+                </div>
+              </StaggerItem>
+            ))}
+          </StaggerGroup>
+        </section>
+
+        {/* How It Works — Clean editorial hairline row */}
+        <section id="how-it-works" className="bg-white border-y border-[#E7E9EE]">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-20 space-y-10">
+            <Reveal>
+              <div className="max-w-xl space-y-2 text-left">
+                <p className="type-annotation text-[#0B7A6F]">How it works</p>
+                <h2 className="type-page text-[#10131B]">
+                  Rough totals in. Clear action out.
+                </h2>
+              </div>
+            </Reveal>
+
+            <ol className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#E7E9EE] border-y border-[#E7E9EE]">
+              {STEPS.map((s) => (
+                <li key={s.num} className="py-6 md:py-8 md:px-6 first:md:pl-0 last:md:pr-0 text-left space-y-2">
+                  <span className="text-[13px] font-semibold ds-num text-[#0B7A6F]">{s.num}</span>
+                  <h3 className="type-subsection text-[#10131B]">{s.title}</h3>
+                  <p className="text-[14px] text-[#575E6B] leading-[1.55]">{s.body}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        {/* Worked Example */}
+        <section id="example" className="max-w-4xl mx-auto px-4 sm:px-6 py-20 space-y-6 text-left">
+          <Reveal>
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div className="space-y-1.5">
+                <p className="type-annotation text-[#0B7A6F]">Worked example</p>
+                <h2 className="type-page text-[#10131B]">What happened, why, and next step.</h2>
+              </div>
+              <Badge variant="sample">Sample data · Fictional shop</Badge>
+            </div>
+          </Reveal>
+
+          <InsightCard
+            defaultExpanded
+            whatHappened="Sales rose ₹18,000 in December, while profit fell ₹6,200."
+            whyAndAction="Expenses grew ₹24,200 (+15.5%), led by festive stock and extra weekend staff. Hold ad spend until margin recovers above 16%."
+            badge={{ variant: 'sample' }}
+            actionLabel="Explore this sample shop"
+            onAction={onLoadSampleDemo}
+            details={
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5 text-[13.5px]">
+                <div>
+                  <div className="ds-label text-[#575E6B]">Evidence for</div>
+                  <p className="mt-1.5 text-[#171B24]">
+                    Sales ₹1,92,000 → ₹2,10,000. Expenses ₹1,56,000 → ₹1,80,200. Margin 18.8% → 14.2%.
+                  </p>
+                </div>
+                <div>
+                  <div className="ds-label text-[#575E6B]">Still to check</div>
+                  <p className="mt-1.5 text-[#171B24]">
+                    Whether extra stock sells at full price in January or was already discounted.
+                  </p>
+                </div>
+                <div>
+                  <div className="ds-label text-[#575E6B]">Concrete action</div>
+                  <p className="mt-1.5 text-[#171B24]">
+                    Pause reorders on the 5 slowest categories for 21 days and review invoices above
+                    ₹15,000.
+                  </p>
+                </div>
+              </div>
+            }
+          />
+        </section>
+
+        {/* Trust & Pricing */}
+        <section className="bg-white border-y border-[#E7E9EE]">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-20 space-y-20">
+            <div className="space-y-8">
+              <div className="max-w-xl space-y-2 text-left">
+                <p className="type-annotation text-[#0B7A6F]">Trust &amp; accuracy</p>
+                <h2 className="type-page text-[#10131B]">
+                  Numbers stay honest. Missing facts stay blank.
+                </h2>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-left">
+                {[
+                  {
+                    Icon: Calculator,
+                    title: 'Formulas for math',
+                    body: 'Profit, margins, and scores use fixed formulas. AI paragraphs always carry an “AI explanation” label.',
+                  },
+                  {
+                    Icon: Database,
+                    title: 'Sources stamped with date',
+                    body: 'Public directory lookups show source and date. When data is missing, we state it plainly.',
+                  },
+                  {
+                    Icon: Lock,
+                    title: 'Private by default',
+                    body: 'Per-owner account isolation, no stored Maps review text, and one-click JSON export or deletion.',
+                  },
+                ].map(({ Icon, title, body }) => (
+                  <div key={title} className="space-y-2.5 pt-4 border-t border-[#E7E9EE]">
+                    <Icon className="w-5 h-5 text-[#10131B]" strokeWidth={1.75} aria-hidden="true" />
+                    <h3 className="type-card text-[#10131B]">{title}</h3>
+                    <p className="text-[14px] text-[#575E6B] leading-[1.55]">{body}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-8">
+              <div className="max-w-xl space-y-2 text-left">
+                <p className="type-annotation text-[#0B7A6F]">Pricing · Free beta</p>
+                <h2 className="type-page text-[#10131B]">Start free with one shop.</h2>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {SAAS_PLAN_LIST.map((plan) => (
+                  <Card
+                    key={plan.id}
+                    padding="md"
+                    tone={plan.id === 'free' ? 'default' : 'subtle'}
+                    className="h-full flex flex-col justify-between gap-5"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="type-card text-[#10131B]">{plan.name}</h3>
+                        <span className="text-[12px] font-medium text-[#575E6B]">
+                          {plan.id === 'free' ? 'Free beta' : 'Planned'}
+                        </span>
+                      </div>
+                      <div className="type-kpi text-[#10131B]">
+                        {plan.monthlyPriceInr === 0
+                          ? '₹0'
+                          : `₹${plan.monthlyPriceInr.toLocaleString('en-IN')}`}
+                        <span className="text-[13px] font-normal text-[#575E6B]"> / month</span>
+                      </div>
+                      <p className="text-[13.5px] text-[#575E6B]">{plan.tagline}</p>
+                      <ul className="space-y-1.5 pt-3 border-t border-[#E7E9EE] text-[13.5px] text-[#171B24]">
+                        {plan.highlights.slice(0, 4).map((h) => (
+                          <li key={h} className="leading-[1.45]">
+                            · {h}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <Button
+                      variant={plan.id === 'free' ? 'dark' : 'secondary'}
+                      fullWidth
+                      onClick={() =>
+                        plan.id === 'free'
+                          ? handlePrimaryCta()
+                          : onNavigatePath
+                            ? onNavigatePath('/pricing')
+                            : onNavigate?.('pricing')
+                      }
+                    >
+                      {plan.id === 'free' ? 'Start free' : 'See details'}
+                    </Button>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* FAQ */}
+        <section className="max-w-4xl mx-auto px-4 sm:px-6 py-20 space-y-6">
+          <div className="space-y-1.5 text-left">
+            <p className="type-annotation text-[#0B7A6F]">Questions</p>
+            <h2 className="type-page text-[#10131B]">Common questions.</h2>
+          </div>
+
+          <div className="rounded-[12px] border border-[#E7E9EE] bg-white divide-y divide-[#E7E9EE]">
+            {FAQS.map((item, idx) => {
+              const isOpen = openFaq === idx;
+              return (
+                <div key={item.q}>
                   <button
                     type="button"
-                    onClick={() => onNavigate(p.id === 'free' ? 'get-started' : 'pricing')}
-                    className={`mt-6 w-full h-10 px-4 rounded-[8px] text-xs font-semibold transition-colors cursor-pointer ${
-                      p.isPopular
-                        ? 'bg-[#13B8A6] text-[#10131B] hover:bg-[#22d3be]'
-                        : 'bg-white text-[#171B24] border border-[#E7E9EE] hover:bg-slate-100'
-                    }`}
+                    onClick={() => setOpenFaq(isOpen ? null : idx)}
+                    aria-expanded={isOpen}
+                    className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 hover:bg-[#F9FAFB] cursor-pointer"
                   >
-                    {p.id === 'free' ? 'Analyse My Business Free' : `See ${p.name} Plan`}
+                    <span className="font-display text-[14.5px] font-semibold text-[#10131B]">
+                      {item.q}
+                    </span>
+                    <ChevronDown
+                      className={`w-4 h-4 text-[#575E6B] shrink-0 transition-transform duration-150 ${
+                        isOpen ? 'rotate-180' : ''
+                      }`}
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
                   </button>
+                  {isOpen && (
+                    <div className="px-5 pb-4 text-[14px] text-[#575E6B] leading-[1.6] text-left">
+                      {item.a}
+                    </div>
+                  )}
                 </div>
-              ))}
-            </div>
+              );
+            })}
           </div>
+        </section>
 
-          {/* FAQ */}
-          <div className="max-w-4xl mx-auto">
-            <h2 className="type-section-heading text-[#171B24]">Common Questions</h2>
-            <div className="mt-6 divide-y divide-[#E7E9EE] border border-[#E7E9EE] rounded-[16px] bg-white overflow-hidden">
-              {FAQS.map((item, idx) => {
-                const isOpen = openFaq === idx;
-                return (
-                  <div key={item.q}>
-                    <button
-                      type="button"
-                      onClick={() => setOpenFaq(isOpen ? null : idx)}
-                      className="w-full px-6 py-4 text-left flex items-center justify-between gap-4 hover:bg-[#F5F6F8] transition-colors cursor-pointer"
-                      aria-expanded={isOpen}
-                    >
-                      <span className="font-display font-semibold text-sm text-[#171B24]">
-                        {item.q}
-                      </span>
-                      <ChevronDown
-                        className={`w-4 h-4 text-[#727987] shrink-0 transition-transform duration-200 ${
-                          isOpen ? 'rotate-180' : ''
-                        }`}
-                      />
-                    </button>
-                    {isOpen && (
-                      <div className="px-6 pb-5 text-sm text-[#727987] leading-relaxed">
-                        {item.a}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Final CTA */}
-          <div className="bg-[#10131B] text-white rounded-[20px] p-8 sm:p-12 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 border border-white/10 elevation-2">
-            <div className="max-w-xl space-y-2.5">
-              <h2 className="type-hero-secondary text-white text-balance">
-                Make your next business decision a smarter one.
+        {/* Midnight Final CTA — crisp white button so hero keeps the single Teal CTA */}
+        <section className="ds-stage-midnight text-white border-t border-white/10">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 flex flex-col md:flex-row md:items-center justify-between gap-6 text-left">
+            <div className="space-y-2 max-w-xl">
+              <h2 className="type-report text-white">
+                Check your shop&apos;s last month in two minutes.
               </h2>
-              <p className="text-sm text-slate-300">
-                Start with your shop name and area in 30 seconds, or explore our sample store first.
+              <p className="text-[14.5px] text-[#A8B0BE]">
+                Start with rough totals, or explore the fictional Urban Threads shop first.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
-              <button
-                type="button"
-                onClick={handlePrimaryCta}
-                className="inline-flex items-center gap-2 h-11 px-6 rounded-[10px] bg-[#13B8A6] text-[#10131B] hover:bg-[#22d3be] text-sm font-bold cursor-pointer"
-              >
-                <span>
-                  {isAuthenticated && hasSavedProfile ? 'Open My Business' : 'Analyse My Business'}
-                </span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={onLoadSampleDemo}
-                className="h-11 px-5 rounded-[10px] text-sm font-semibold text-white border border-white/20 hover:bg-white/10 cursor-pointer"
-              >
-                Explore a Demo Business
-              </button>
-              {hasSavedProfile && (
-                <button
-                  type="button"
-                  onClick={onOpenKpiTracker}
-                  className="h-11 px-4 text-sm font-semibold text-[#13B8A6] hover:text-white cursor-pointer"
-                >
-                  Compare Monthly Revenue →
-                </button>
-              )}
+            <div className="shrink-0">
+              <Button variant="secondary" size="lg" onClick={handlePrimaryCta}>
+                <span>Check your business free</span>
+                <ArrowRight className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+              </Button>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </main>
 
-      <PublicFooter onNavigate={onNavigate} />
+      <PublicFooter onNavigate={onNavigate} onNavigatePath={onNavigatePath} />
     </div>
   );
 };

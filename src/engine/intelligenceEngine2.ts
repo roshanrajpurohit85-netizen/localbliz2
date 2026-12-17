@@ -523,10 +523,19 @@ export function runIntelligenceEngineV2(
   // Stage 6: What NOT To Do Guardrails
   const whatNotToDo: IntelligenceEngineV2Output['whatNotToDo'] = [];
 
-  if (metrics.isDeficit || (metrics.operatingMarginPct !== null && metrics.operatingMarginPct < 15)) {
+  if (
+    metrics.isDeficit ||
+    tightCapital ||
+    (metrics.operatingMarginPct !== null && metrics.operatingMarginPct < 15)
+  ) {
+    const contextPhrase = metrics.isDeficit
+      ? 'At an operating deficit'
+      : metrics.operatingMarginPct !== null && metrics.operatingMarginPct < 15
+        ? `At ${formatPercent(metrics.operatingMarginPct)} margin`
+        : 'With tight marketing capital';
     whatNotToDo.push({
       option: 'Do NOT run broad paid Instagram/Google Ads or hire a marketing agency',
-      whyAvoid: `At ${metrics.isDeficit ? 'an operating deficit' : `${formatPercent(metrics.operatingMarginPct)} margin`}, paid traffic amplifies cash burn before unit margins or retention are healthy.`,
+      whyAvoid: `${contextPhrase}, paid traffic amplifies cash burn before unit margins or retention are healthy.`,
     });
   }
 
@@ -662,8 +671,8 @@ export function runIntelligenceEngineV2(
     {
       id: 'qc-10',
       label: 'Practical for stated budget & team',
-      passed: !tightCapital || !whatNotToDo.some((w) => w.option.includes('paid')),
-      note: tightCapital ? 'Zero/low-cost actions prioritized' : 'Budget-aligned',
+      passed: !tightCapital || whatNotToDo.some((w) => /paid|ad/i.test(w.option)),
+      note: tightCapital ? 'Zero/low-cost actions prioritized; paid ads flagged' : 'Budget-aligned',
     },
     {
       id: 'qc-11',
@@ -674,13 +683,17 @@ export function runIntelligenceEngineV2(
     {
       id: 'qc-12',
       label: 'Clear evidence & uncertainty calibration',
-      passed: hypotheses.every((h) => h.missingData.length >= 0 && Boolean(h.confidence)),
+      passed:
+        hypotheses.length > 0 &&
+        hypotheses.every(
+          (h) => Array.isArray(h.supportingEvidence) && Array.isArray(h.missingData) && Boolean(h.confidence)
+        ),
       note: 'Evidence scores & missing fields explicit',
     },
     {
       id: 'qc-13',
       label: 'Direct plain-language rationale',
-      passed: true,
+      passed: Boolean(operatingContextSummary && inferredOwnerObjective),
       note: 'Action-first owner language',
     },
     {
@@ -695,7 +708,7 @@ export function runIntelligenceEngineV2(
     {
       id: 'qc-15',
       label: 'Missing-data verification loop attached',
-      passed: whatWeStillNeedToKnow.length >= 0,
+      passed: healthScore.dataCompletenessPct >= 95 || whatWeStillNeedToKnow.length > 0,
       note: `${whatWeStillNeedToKnow.length} open verification item(s)`,
     },
   ];

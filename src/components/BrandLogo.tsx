@@ -100,7 +100,8 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
 
       {mode === 'full' && (
         <span className={`font-display font-bold tracking-tight ${textSize} ${textColor}`}>
-          LocalBiz <span className={isMono ? '' : 'text-[#13B8A6]'}>AI</span>
+          LocalBiz{' '}
+          <span className={isMono ? '' : isLightText ? 'text-[#13B8A6]' : 'text-[#0B7A6F]'}>AI</span>
         </span>
       )}
     </span>

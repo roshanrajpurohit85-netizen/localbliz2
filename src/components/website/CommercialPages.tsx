@@ -169,7 +169,6 @@ export const CommercialPages: React.FC<CommercialPagesProps> = ({
     <div className="min-h-screen bg-[#F5F6F8] text-[#171B24] flex flex-col">
       <PublicHeader
         activePage={page}
-        surface="dark"
         onNavigate={onNavigate}
         isAuthenticated={isAuthenticated}
         hasSavedProfile={hasSavedProfile}

@@ -1130,6 +1130,7 @@ async function runGroundedCompetitorResearch(params: {
 
 async function startServer() {
   const app = express();
+  app.disable('x-powered-by');
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -1880,6 +1881,14 @@ async function startServer() {
    * (NEVER accepts or sends Google Maps review text or review summaries to LLMs).
    */
   app.post('/api/research/synthesize', async (req: Request, res: Response) => {
+    const clientIp =
+      (req.headers['x-forwarded-for'] as string | undefined)?.split(',')[0]?.trim() ||
+      req.socket?.remoteAddress ||
+      'unknown';
+    if (!checkRateLimit(`synth-ip:${clientIp}`, 30, 15 * 60 * 1000)) {
+      res.status(429).json({ ok: false, error: 'Rate limit reached. Please pause briefly.' });
+      return;
+    }
     const body = req.body as Record<string, unknown>;
     const businessName =
       typeof body?.businessName === 'string' ? body.businessName.trim().slice(0, 120) : '';
@@ -2308,6 +2317,10 @@ ${question}
 
 Respond concisely (2–4 focused paragraphs or bullet points only where helpful) referencing the business's real figures, discovered area competitors (direct/indirect/related, distances, ratings with review counts), offline commercial activity / street survey validation if present, and prioritized ethical differentiation steps.`;
 
+      const wantsStream =
+        body?.stream === true ||
+        String(req.headers.accept || '').includes('text/event-stream');
+
       const answer = (
         await createInteractionText(ai, {
           systemInstruction,
@@ -2316,7 +2329,26 @@ Respond concisely (2–4 focused paragraphs or bullet points only where helpful)
       ).trim();
 
       if (!answer) {
-        res.json({ ok: false, fallback: true });
+        if (wantsStream) {
+          res.status(200).json({ ok: false, fallback: true });
+        } else {
+          res.json({ ok: false, fallback: true });
+        }
+        return;
+      }
+
+      if (wantsStream) {
+        res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-cache, no-transform');
+        res.setHeader('Connection', 'keep-alive');
+        res.flushHeaders?.();
+        const tokens = answer.match(/\S+\s*/g) || [answer];
+        for (let i = 0; i < tokens.length; i += 4) {
+          const chunk = tokens.slice(i, i + 4).join('');
+          res.write(`data: ${JSON.stringify({ chunk })}\n\n`);
+        }
+        res.write(`data: ${JSON.stringify({ done: true, mode: 'ai-consultant' })}\n\n`);
+        res.end();
         return;
       }
 
@@ -2443,13 +2475,13 @@ Return JSON with {"title": string, "content": string}.`,
         return {
           id: String(obj.id || `entry-${idx}`),
           customerText: String(obj.customerText || '').trim().slice(0, 600),
-          rating: typeof obj.rating === 'number' ? obj.rating : undefined,
+          rating: typeof obj.rating === 'number' ? obj.rating : null,
           sentiment: (obj.sentiment === 'Positive' || obj.sentiment === 'Negative'
             ? obj.sentiment
             : 'Neutral') as 'Positive' | 'Negative' | 'Neutral',
           feedbackDate: String(obj.feedbackDate || new Date().toISOString().slice(0, 10)).slice(0, 20),
-          sourceType: 'Owner Survey' as const,
-          ownerVerified: true,
+          sourceType: 'survey' as const,
+          sourceLabel: 'Owner Survey',
         };
       })
       .filter((e) => e.customerText.length >= 4);

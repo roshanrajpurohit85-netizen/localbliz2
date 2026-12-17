@@ -289,7 +289,7 @@ export function generateSwotAnalysis(
     {
       id: 'tows-so',
       quadrant: 'SO',
-      title: 'SO Strategy (Maxi-Maxi: Leverage Strengths for Opportunities)',
+      title: 'SO Strategy (Maxi-Maxi: Use Strengths for Opportunities)',
       description: `Use your ${topS.toLowerCase()} to capture ${topO.toLowerCase()}—converting existing buyer satisfaction into Google reviews, curated bundles, and WhatsApp repeat sales.`,
       pairedFactors: `${topS} + ${topO}`,
     },

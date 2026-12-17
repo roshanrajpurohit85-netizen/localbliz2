@@ -272,7 +272,7 @@ export function generateAssistantResponse(
     const surveyText =
       gap.status === 'validated_estimate' && gap.estimatedTotalPhysicalMin !== null
         ? `\n\nStreet Survey Validation (${gap.sampleSegmentCount} sampled corridor(s), ${gap.confidenceLevelLabel}): ${gap.estimatedOnlinePct}% appear online, with an estimated ${gap.estimatedTotalPhysicalMin}–${gap.estimatedTotalPhysicalMax} total physical shops and ${gap.estimatedUnlistedMin}–${gap.estimatedUnlistedMax} unlisted peers.`
-        : `\n\nStreet Survey Validation is currently pending (${gap.sampleSegmentCount} sampled street(s)). Log 2+ street observations in Explore My Market to unlock a calibrated unlisted-competitor range rather than guessing from online directories alone.`;
+        : `\n\nStreet Survey Validation is currently pending (${gap.sampleSegmentCount} sampled street(s)). Log 2+ street observations in My Market to calculate a calibrated unlisted-competitor range rather than guessing from online directories alone.`;
 
     return {
       content: `For ${offline.areaLabel}, OpenStreetMap (ODbL) detects ${offline.totalOsmFeaturesObserved} physical retail/commercial features alongside ${offline.onlineListedPeersCount} online-listed Google Maps peers. Overall commercial activity potential is ${offline.overallCommercialPotential} (data coverage: ${offline.dataCoverageStatus}). Most active micro-corridors: ${topCells}.${surveyText}`,
@@ -411,7 +411,7 @@ export function generateAssistantResponse(
 
     return {
       content: `${biz}'s overall Business Health Score is ${healthScore.overallScore}/100 (${healthScore.bandLabel}, ${healthScore.dataCompletenessPct}% data completeness).\n\nMain operational constraints:\n${topWeaknesses}${
-        topRec ? `\n\nHighest-leverage fix right now: ${topRec.recommendedAction} (${topRec.whyItMatters})` : ''
+        topRec ? `\n\nHighest-impact fix right now: ${topRec.recommendedAction} (${topRec.whyItMatters})` : ''
       }`,
       matchedTopic: 'weaknesses',
       referencedMetrics: [`Health Score: ${healthScore.overallScore}/100`],
@@ -655,3 +655,130 @@ export async function askLocalBizConsultant(
     return ruleFallback;
   }
 }
+
+export async function askLocalBizConsultantStream(
+  query: string,
+  profile: BusinessProfile,
+  analysis: AnalysisResult,
+  history: ChatMessage[],
+  executionTasks: ExecutionTask[],
+  onChunk: (partial: string) => void
+): Promise<Omit<ChatMessage, 'id' | 'role' | 'timestamp'>> {
+  const ruleFallback = generateAssistantResponse(query, profile, analysis, history);
+
+  const streamTextLocally = async (text: string) => {
+    const words = text.match(/\S+\s*/g) || [text];
+    let acc = '';
+    for (let i = 0; i < words.length; i += 5) {
+      acc += words.slice(i, i + 5).join('');
+      onChunk(acc);
+      await new Promise((r) => setTimeout(r, 12));
+    }
+  };
+
+  try {
+    const headers = await getAuthBearerHeaders();
+    const res = await fetch('/api/consultant/chat', {
+      method: 'POST',
+      headers: { ...headers, Accept: 'text/event-stream' },
+      body: JSON.stringify({
+        question: query,
+        stream: true,
+        context: {
+          businessName: profile.businessName,
+          category: profile.category,
+          location: profile.location,
+          isDemo: Boolean(profile.isDemo),
+          financials: analysis.financials,
+          healthScore: {
+            overallScore: analysis.healthScore.overallScore,
+            bandLabel: analysis.healthScore.bandLabel,
+            dataCompletenessPct: analysis.healthScore.dataCompletenessPct,
+          },
+          kpiHistoryRecent: (profile.kpiHistory || []).slice(-6),
+          decisionHistory: profile.recommendationDecisions || {},
+          executionTasksSummary: executionTasks.slice(0, 8).map((t) => ({
+            title: t.title,
+            status: t.status,
+            outcome: t.outcomeResult,
+          })),
+          intelligenceV2: analysis.intelligenceV2
+            ? {
+                relationships: analysis.intelligenceV2.relationships,
+                hypotheses: analysis.intelligenceV2.hypotheses.slice(0, 3),
+                conflictingInputs: analysis.intelligenceV2.conflictingInputs,
+                whatNotToDo: analysis.intelligenceV2.whatNotToDo,
+                feedbackMemory: analysis.intelligenceV2.feedbackMemorySummary,
+              }
+            : null,
+          // Strictly non-review public metadata only
+          discoveredCompetitors: (profile.discoveredResearch?.competitors || []).slice(0, 8).map((c) => ({
+            name: c.name,
+            type: c.competitorType,
+            distanceKm: c.distanceKm,
+            publicRating: c.publicRating,
+            reviewCount: c.reviewCount,
+            pricePositioning: c.pricePositioning,
+            hasWebsite: Boolean(c.websiteUrl),
+          })),
+        },
+        history: history.slice(-6).map((m) => ({ role: m.role, content: m.content })),
+      }),
+    });
+
+    const ct = res.headers.get('content-type') || '';
+    if (!res.ok || !res.body || !ct.includes('text/event-stream')) {
+      if (res.ok && ct.includes('application/json')) {
+        const data = (await res.json()) as { ok?: boolean; answer?: string; fallback?: boolean };
+        if (data.ok && data.answer && !data.fallback) {
+          await streamTextLocally(data.answer);
+          return { ...ruleFallback, content: data.answer, sourceMode: 'ai-consultant' };
+        }
+      }
+      await streamTextLocally(ruleFallback.content);
+      return ruleFallback;
+    }
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let accumulated = '';
+    let mode: 'ai-consultant' | 'rule-engine' = 'ai-consultant';
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const events = buffer.split('\n\n');
+      buffer = events.pop() || '';
+      for (const ev of events) {
+        const line = ev.split('\n').find((l) => l.startsWith('data:'));
+        if (!line) continue;
+        try {
+          const parsed = JSON.parse(line.slice(5).trim()) as {
+            chunk?: string;
+            done?: boolean;
+            mode?: 'ai-consultant' | 'rule-engine';
+          };
+          if (parsed.chunk) {
+            accumulated += parsed.chunk;
+            onChunk(accumulated);
+          }
+          if (parsed.mode) mode = parsed.mode;
+        } catch {
+          // ignore malformed SSE chunk
+        }
+      }
+    }
+
+    if (!accumulated.trim()) {
+      await streamTextLocally(ruleFallback.content);
+      return ruleFallback;
+    }
+    return { ...ruleFallback, content: accumulated.trim(), sourceMode: mode };
+  } catch {
+    await streamTextLocally(ruleFallback.content);
+    return ruleFallback;
+  }
+}
+

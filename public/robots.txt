@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /home
+Disallow: /my-business
+Disallow: /my-market
+Disallow: /assistant
+Disallow: /actions
+Disallow: /settings
+
+Sitemap: https://ais-pre-t5tsgctxhtmqdpnwbuhcxw-976508706463.asia-southeast1.run.app/sitemap.xml

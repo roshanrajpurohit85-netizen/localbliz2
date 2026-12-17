@@ -45,7 +45,7 @@ export function calculateHealthScore(
       status: 'Insufficient data',
       explanation:
         'Insufficient data: Monthly operating expenses (or non-zero revenue) are needed to score profitability and cost structure.',
-      factors: ['Add monthly operating expenses to unlock Financial Health scoring.'],
+      factors: ['Add monthly operating expenses to calculate Financial Health scoring.'],
       evidenceUsed:
         metrics.monthlyRevenue !== null
           ? `User-provided revenue: ₹${metrics.monthlyRevenue.toLocaleString('en-IN')}; operating expenses missing.`
@@ -145,7 +145,7 @@ export function calculateHealthScore(
       status: 'Insufficient data',
       explanation:
         'Insufficient data: Marketing channels and marketing budget have not been provided yet.',
-      factors: ['Complete the Marketing enrichment section to unlock this 20-point score.'],
+      factors: ['Complete the Marketing section in Settings to calculate this 20-point score.'],
       evidenceUsed: 'No marketing channels or budget entered.',
       recommendedImprovement: 'Add your active marketing channels and monthly budget.',
     };

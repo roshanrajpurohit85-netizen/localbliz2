@@ -20,8 +20,8 @@ export const Button: React.FC<ButtonProps> = ({
   const variants: Record<NonNullable<ButtonProps['variant']>, string> = {
     primary: 'bg-[#10131B] text-white hover:bg-[#18243A] border border-transparent',
     secondary: 'bg-white text-[#171B24] border border-[#E7E9EE] hover:bg-[#F5F6F8] hover:border-slate-300',
-    teal: 'bg-[#13B8A6] text-[#10131B] hover:bg-[#22d3be] border border-transparent',
-    ghost: 'bg-transparent text-[#727987] hover:text-[#171B24] hover:bg-[#F5F6F8] border border-transparent',
+    teal: 'bg-[#13B8A6] text-[#10131B] hover:bg-[#0FA393] border border-transparent',
+    ghost: 'bg-transparent text-[#575E6B] hover:text-[#171B24] hover:bg-[#F5F6F8] border border-transparent',
     danger: 'bg-red-50 text-red-700 border border-red-200 hover:bg-red-100',
   };
 
@@ -59,7 +59,7 @@ export const SurfaceCard: React.FC<SurfaceCardProps> = ({
       : surface === 'muted'
         ? 'bg-[#F5F6F8] text-[#171B24] border border-[#E7E9EE]'
         : 'bg-white text-[#171B24] border border-[#E7E9EE] elevation-1';
-  const radiusClass = radius === 'lg' ? 'rounded-[16px]' : 'rounded-[12px]';
+  const radiusClass = radius === 'lg' ? 'rounded-[12px]' : 'rounded-[12px]';
   const padClass = padding === 'sm' ? 'p-4' : padding === 'lg' ? 'p-6 sm:p-8' : 'p-5 sm:p-6';
 
   return (
@@ -86,7 +86,7 @@ export const MetricSparkCard: React.FC<MetricSparkCardProps> = ({
 }) => {
   const valColor =
     tone === 'positive' || tone === 'teal'
-      ? 'text-[#0F766E]'
+      ? 'text-[#0B7A6F]'
       : tone === 'negative'
         ? 'text-red-700'
         : 'text-[#171B24]';
@@ -112,7 +112,7 @@ export const MetricSparkCard: React.FC<MetricSparkCardProps> = ({
     <div className="bg-white border border-[#E7E9EE] rounded-[12px] p-5 elevation-1 flex flex-col justify-between gap-3 transition-shadow duration-200 hover:shadow-md">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="text-xs font-medium text-[#727987] truncate">{label}</div>
+          <div className="text-xs font-medium text-[#575E6B] truncate">{label}</div>
           <div className={`mt-1.5 font-mono-num text-2xl font-bold tracking-tight ${valColor}`}>
             {value}
           </div>
@@ -136,7 +136,7 @@ export const MetricSparkCard: React.FC<MetricSparkCardProps> = ({
           </svg>
         )}
       </div>
-      <div className="text-xs text-[#727987] font-mono-num truncate">{sublabel}</div>
+      <div className="text-xs text-[#575E6B] font-mono-num truncate">{sublabel}</div>
     </div>
   );
 };
@@ -197,11 +197,11 @@ export const EmptyStateCard: React.FC<EmptyStateCardProps> = ({
   onAction,
 }) => (
   <div className="bg-white border border-[#E7E9EE] rounded-[12px] p-8 text-center max-w-lg mx-auto space-y-3">
-    <div className="w-10 h-10 rounded-[10px] bg-[#F5F6F8] border border-[#E7E9EE] flex items-center justify-center mx-auto text-[#0F766E]">
+    <div className="w-10 h-10 rounded-[10px] bg-[#F5F6F8] border border-[#E7E9EE] flex items-center justify-center mx-auto text-[#0B7A6F]">
       <Icon className="w-5 h-5" />
     </div>
     <h3 className="font-display font-bold text-base text-[#171B24]">{title}</h3>
-    <p className="text-xs sm:text-sm text-[#727987] leading-relaxed">{description}</p>
+    <p className="text-xs sm:text-sm text-[#575E6B] leading-relaxed">{description}</p>
     {actionLabel && onAction && (
       <div className="pt-2">
         <Button variant="primary" size="sm" onClick={onAction}>
@@ -257,13 +257,13 @@ export const ModuleIntroHeader: React.FC<ModuleIntroHeaderProps> = ({
   whyUseIt,
   action,
 }) => (
-  <div className="bg-white border border-[#E7E9EE] rounded-[16px] p-5 sm:p-6 elevation-1 flex flex-col md:flex-row md:items-center justify-between gap-4">
+  <div className="bg-white border border-[#E7E9EE] rounded-[12px] p-5 sm:p-6 elevation-1 flex flex-col md:flex-row md:items-center justify-between gap-4">
     <div className="space-y-1.5 max-w-3xl">
-      <div className="text-xs font-semibold text-[#0F766E]">{eyebrow}</div>
+      <div className="text-xs font-semibold text-[#0B7A6F]">{eyebrow}</div>
       <h2 className="type-page-heading text-[#10131B]">{title}</h2>
       <p className="text-sm text-[#171B24] leading-relaxed">{whatItIs}</p>
       {whyUseIt && (
-        <p className="text-xs text-[#727987] leading-relaxed">
+        <p className="text-xs text-[#575E6B] leading-relaxed">
           <span className="font-semibold text-[#171B24]">Why this helps: </span>
           {whyUseIt}
         </p>

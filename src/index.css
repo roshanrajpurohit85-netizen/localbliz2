@@ -2,272 +2,505 @@
 
 @layer base {
   :root {
-    /* Typography System (2+1 Rule: DM Serif Display + Manrope + JetBrains Mono) */
-    --font-editorial: 'DM Serif Display', Georgia, serif;
-    --font-sans: 'Manrope', system-ui, -apple-system, sans-serif;
-    --font-display: 'Manrope', system-ui, -apple-system, sans-serif;
-    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    /* 3-Font System: Instrument Serif (hero & report mastheads) + Manrope (UI headings & controls) + Inter (body & tabular numerals) */
+    --font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+    --font-display: 'Manrope', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-editorial: var(--font-serif);
+    --font-mono: var(--font-sans);
 
-    /* Core Color Tokens */
-    --color-obsidian: #10131B;
+    /* Core Surface & Border Tokens */
+    --color-midnight: #10131B;
     --color-navy: #18243A;
-    --color-charcoal: #242A35;
-    --color-canvas: #F5F6F8;
+    --color-bg: #F5F6F8;
     --color-surface: #FFFFFF;
-    --color-ink: #171B24;
-    --color-muted: #727987;
+    --color-surface-subtle: #F9FAFB;
     --color-border: #E7E9EE;
+    --color-border-strong: #CBD1DC;
 
-    /* Restraint Accents */
-    --color-teal: #13B8A6;
-    --color-teal-text: #0F766E;
-    --color-lavender: #B9A0F5;
-    --color-warm: #E7A85C;
+    /* Text Tokens — WCAG AA >= 4.5:1 verified */
+    --color-text-primary: #171B24;       /* 17.23:1 on #FFF, 15.94:1 on #F5F6F8 */
+    --color-text-secondary: #575E6B;     /* 6.52:1 on #FFF, 6.03:1 on #F5F6F8 (darkened from reference #727987 for AA) */
+    --color-text-on-dark: #FFFFFF;       /* 18.57:1 on #10131B */
+    --color-text-muted-dark: #A8B0BE;    /* 8.50:1 on #10131B */
 
-    /* Radii Scale */
-    --radius-sm: 8px;
-    --radius-md: 12px;
-    --radius-lg: 16px;
-    --radius-xl: 20px;
+    /* Brand Accent Tokens (Restraint Rules) */
+    --color-teal: #13B8A6;               /* Single primary CTA fill (with #10131B text = 7.46:1) */
+    --color-teal-hover: #0FA393;
+    --color-teal-text: #0B7A6F;          /* 5.21:1 on #FFF, 4.82:1 on #F5F6F8 */
+    --color-teal-bg: #E6F8F5;
 
-    /* 3-Level Depth System */
-    --shadow-level-1: 0 1px 2px rgba(16, 19, 27, 0.04);
-    --shadow-level-2: 0 8px 24px rgba(16, 19, 27, 0.08);
-    --shadow-level-3: 0 20px 50px rgba(16, 19, 27, 0.16);
+    --color-lavender: #B9A0F5;           /* AI-related elements only (8.32:1 on #10131B) */
+    --color-lavender-text: #5B3FA8;      /* 7.72:1 on #FFF, 6.83:1 on #F3EFFE */
+    --color-lavender-bg: #F3EFFE;
 
-    /* Motion Curves */
-    --ease-precision: cubic-bezier(0.16, 1, 0.3, 1);
+    --color-amber: #E7A85C;              /* Warnings / opportunities / attention */
+    --color-amber-text: #8A4F0B;         /* 6.55:1 on #FFF, 6.11:1 on #FDF6EC */
+    --color-amber-bg: #FDF6EC;
+
+    /* Semantic Status Tokens (all >= 4.5:1 text/bg) */
+    --color-success: #067647;
+    --color-success-bg: #ECFDF3;
+    --color-success-border: #ABEFC6;
+
+    --color-warning: #8A4F0B;
+    --color-warning-bg: #FDF6EC;
+    --color-warning-border: #F3D19C;
+
+    --color-danger: #B42318;
+    --color-danger-bg: #FEF3F2;
+    --color-danger-border: #FECDCA;
+
+    --color-info: #1D4ED8;
+    --color-info-bg: #EFF6FF;
+    --color-info-border: #BFDBFE;
+
+    /* Interaction States */
+    --color-hover-light: #F0F2F5;
+    --color-hover-dark: #1E2B42;
+    --color-focus: #13B8A6;
+    --color-disabled-bg: #ECEEF2;
+    --color-disabled-text: #6B7280;
+
+    /* Colour-Blind Safe Chart Series (max 5) */
+    --chart-1: #18243A;
+    --chart-2: #13B8A6;
+    --chart-3: #D97706;
+    --chart-4: #6D4CC2;
+    --chart-5: #0284C7;
+
+    /* Legacy token aliases for preserved sub-components */
+    --color-obsidian: var(--color-midnight);
+    --color-charcoal: #242A35;
+    --color-canvas: var(--color-bg);
+    --color-ink: var(--color-text-primary);
+    --color-muted: var(--color-text-secondary);
+    --color-warm: var(--color-amber);
+
+    /* Shape */
+    --radius-card: 12px;
+    --radius-control: 8px;
+
+    /* Elevation — restrained hairline-first depth */
+    --shadow-sm: 0 1px 2px rgba(16, 19, 27, 0.04);
+    --shadow-md: 0 6px 20px rgba(16, 19, 27, 0.07), 0 1px 3px rgba(16, 19, 27, 0.04);
+    --shadow-dark: 0 18px 48px rgba(5, 8, 15, 0.45);
+
+    /* Motion Tokens */
+    --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
     --duration-micro: 150ms;
-    --duration-standard: 220ms;
-    --duration-section: 360ms;
+    --duration-fast: 150ms;
+    --duration-component: 220ms;
+    --duration-base: 220ms;
+    --duration-page: 320ms;
+    --duration-story: 560ms;
   }
 
   html {
+    font-size: 16px;
     scroll-behavior: smooth;
+    color-scheme: light;
   }
 
   body {
     font-family: var(--font-sans);
-    background-color: var(--color-canvas);
-    color: var(--color-ink);
+    font-size: 14px;
+    line-height: 1.55;
+    background-color: var(--color-bg);
+    color: var(--color-text-primary);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
 
-  h1, h2, h3, h4, .font-display {
-    font-family: var(--font-display);
-    letter-spacing: -0.022em;
-  }
-
-  .font-editorial {
-    font-family: var(--font-editorial);
-    letter-spacing: -0.02em;
-  }
-
-  .font-mono-num {
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
+  /* Consistent accessible keyboard focus ring */
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
   }
 }
 
-/* Fluid Typographic Hierarchy Scale */
-.type-hero-display {
-  font-family: var(--font-editorial);
-  font-size: clamp(2.85rem, 5.8vw, 5.15rem);
-  line-height: 0.98;
-  letter-spacing: -0.03em;
-}
+/* ==========================================================================
+   15-Style Typographic Hierarchy (Instrument Serif + Manrope + Inter)
+   ========================================================================== */
 
-.type-hero-secondary {
-  font-family: var(--font-editorial);
-  font-size: clamp(2.1rem, 4.1vw, 3.65rem);
-  line-height: 1.05;
-  letter-spacing: -0.024em;
-}
-
-.type-section-heading {
-  font-family: var(--font-editorial);
-  font-size: clamp(1.75rem, 2.9vw, 2.65rem);
-  line-height: 1.12;
-  letter-spacing: -0.022em;
-}
-
-.type-page-heading {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: clamp(1.4rem, 2.1vw, 1.85rem);
-  line-height: 1.18;
-  letter-spacing: -0.024em;
-}
-
-.type-card-heading {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.0625rem;
-  line-height: 1.3;
-  letter-spacing: -0.018em;
-}
-
-.type-metric-hero {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  font-size: clamp(1.75rem, 2.5vw, 2.35rem);
-  line-height: 1.08;
-  letter-spacing: -0.03em;
-}
-
-.type-metric-card {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  font-size: clamp(1.3rem, 1.75vw, 1.625rem);
-  line-height: 1.15;
-  letter-spacing: -0.025em;
-}
-
-.type-eyebrow {
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.type-body {
-  font-family: var(--font-sans);
-  font-size: clamp(0.9375rem, 1vw, 1rem);
-  line-height: 1.6;
+/* 1. Hero display — landing hero headline */
+.type-hero {
+  font-family: var(--font-serif);
+  font-size: clamp(2.75rem, 5.4vw, 4.75rem);
   font-weight: 400;
-}
-
-.type-supporting {
-  font-family: var(--font-sans);
-  font-size: 0.8125rem;
-  line-height: 1.5;
-  color: var(--color-muted);
-}
-
-.type-meta {
-  font-family: var(--font-sans);
-  font-size: 0.75rem;
-  line-height: 1.4;
-  font-weight: 500;
-  color: var(--color-muted);
-}
-
-.type-chart-label {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  color: var(--color-muted);
-}
-
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-}
-
-.text-balance {
+  line-height: 1.03;
+  letter-spacing: -0.025em;
   text-wrap: balance;
 }
 
-/* Module Typographic Signatures (using existing 2+1 font system) */
-.type-module-business {
+/* 2. Page heading — workspace top heading */
+.type-page {
   font-family: var(--font-display);
+  font-size: clamp(1.5rem, 2.4vw, 2.125rem);
+  font-weight: 600;
+  line-height: 1.18;
   letter-spacing: -0.025em;
-  font-feature-settings: "tnum" 1;
+  text-wrap: balance;
 }
 
-.type-module-market {
+/* 3. Section heading */
+.type-section {
   font-family: var(--font-display);
-  letter-spacing: -0.018em;
+  font-size: clamp(1.25rem, 1.9vw, 1.625rem);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
-.type-module-customers {
-  font-family: var(--font-editorial);
+/* 4. Subsection heading */
+.type-subsection {
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.32;
   letter-spacing: -0.015em;
 }
 
-.type-module-growth {
+/* 5. Card title */
+.type-card {
   font-family: var(--font-display);
-  font-weight: 700;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+/* 6. KPI primary figure */
+.type-kpi {
+  font-family: var(--font-sans);
+  font-size: clamp(1.625rem, 2.3vw, 2.125rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* 7. Secondary figure */
+.type-figure {
+  font-family: var(--font-sans);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* 8. Body reading text */
+.type-body {
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+/* 9. Supporting text */
+.type-supporting {
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+/* 10. Navigation label */
+.type-nav {
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.005em;
+}
+
+/* 11. Button label */
+.type-btn {
+  font-family: var(--font-display);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.005em;
+}
+
+/* 12. Metadata / micro label */
+.type-meta {
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+
+/* 13. Chart tick & axis label */
+.type-chart {
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--color-text-secondary);
+}
+
+/* 14. Report editorial title */
+.type-report {
+  font-family: var(--font-serif);
+  font-size: clamp(1.875rem, 3.2vw, 2.75rem);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+/* 15. Editorial annotation / kicker */
+.type-annotation {
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ==========================================================================
+   Backwards-Compatible .ds-* Scale Aliases (Upgraded to 3-Font System)
+   ========================================================================== */
+
+.ds-display {
+  font-family: var(--font-serif);
+  font-size: clamp(2rem, 3.8vw, 3.125rem);
+  font-weight: 400;
+  line-height: 1.06;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+
+.ds-page-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.375rem, 2.2vw, 1.875rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.024em;
+  text-wrap: balance;
+}
+
+.ds-section-title {
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.32;
+  letter-spacing: -0.015em;
+}
+@media (min-width: 640px) {
+  .ds-section-title {
+    font-size: 1.25rem;
+    line-height: 1.28;
+    letter-spacing: -0.018em;
+  }
+}
+
+.ds-metric-lg {
+  font-family: var(--font-sans);
+  font-size: clamp(1.5rem, 2vw, 1.875rem);
+  font-weight: 600;
+  line-height: 1.12;
   letter-spacing: -0.028em;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
-.type-module-reports {
-  font-family: var(--font-editorial);
-  letter-spacing: -0.018em;
+.ds-metric-md {
+  font-family: var(--font-sans);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
-/* Surface & Material System */
+.ds-body {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.55;
+}
+
+.ds-body-lg {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+.ds-caption {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+.ds-label {
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+}
+
+.ds-button-text {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.005em;
+}
+
+.ds-num,
+.font-mono-num,
+.tabular-nums {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.font-editorial {
+  font-family: var(--font-serif);
+  letter-spacing: -0.02em;
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.015em;
+}
+
+/* ==========================================================================
+   Surfaces, Materials & Elevation
+   (Restrained gradients & selective glass ONLY on non-WebGL overlays/chrome)
+   ========================================================================== */
+
+.ds-card,
 .hairline-card {
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
-  box-shadow: var(--shadow-level-1);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-sm);
 }
 
-.surface-obsidian {
-  background-color: var(--color-obsidian);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+.ds-card-flat {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
 }
 
-.glass-light {
-  background-color: rgba(255, 255, 255, 0.84);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(231, 233, 238, 0.9);
-  box-shadow: var(--shadow-level-2);
+.ds-card-interactive {
+  transition:
+    transform var(--duration-micro) var(--ease-out-expo),
+    border-color var(--duration-micro) var(--ease-standard),
+    box-shadow var(--duration-micro) var(--ease-standard);
 }
-
-.glass-dark {
-  background-color: rgba(16, 19, 27, 0.84);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  box-shadow: var(--shadow-level-2);
-}
-
-.elevation-1 {
-  box-shadow: var(--shadow-level-1);
-}
-
-.elevation-2 {
-  box-shadow: var(--shadow-level-2);
-}
-
-.elevation-3 {
-  box-shadow: var(--shadow-level-3);
-}
-
-.hairline-grid-bg {
-  background-image:
-    linear-gradient(to right, rgba(23, 27, 36, 0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(23, 27, 36, 0.035) 1px, transparent 1px);
-  background-size: 40px 40px;
-}
-
-.dark-grid-bg {
-  background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
-  background-size: 48px 48px;
-}
-
-/* Tactile 3D Perspective Layering (CSS-only architectural cards) */
-.depth-stage {
-  perspective: 1100px;
-}
-
-.depth-plane {
-  transform-style: preserve-3d;
-  transition: transform 280ms var(--ease-precision), box-shadow 280ms var(--ease-precision);
-}
-
-.depth-plane:hover {
+.ds-card-interactive:hover {
   transform: translateY(-2px);
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-md);
+}
+.ds-card-interactive:active {
+  transform: translateY(0);
 }
 
-/* Editorial Report Print Mode */
+/* Selective frosted header for non-WebGL light pages */
+.ds-glass-bar {
+  background-color: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* Selective dark glass strictly for non-WebGL floating panels */
+.ds-glass-dark {
+  background-color: rgba(16, 19, 27, 0.86);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Restrained radial architectural Midnight stage (hero & report cover) */
+.ds-stage-midnight {
+  background-color: #10131B;
+  background-image:
+    radial-gradient(65% 55% at 78% 24%, rgba(24, 36, 58, 0.88) 0%, rgba(16, 19, 27, 0) 70%),
+    radial-gradient(42% 40% at 18% 82%, rgba(19, 184, 166, 0.08) 0%, rgba(16, 19, 27, 0) 68%);
+}
+
+.ds-elevation-sm,
+.elevation-1 {
+  box-shadow: var(--shadow-sm);
+}
+
+.ds-elevation-md,
+.elevation-2,
+.elevation-3 {
+  box-shadow: var(--shadow-md);
+}
+
+/* Legacy typography helper aliases for preserved sub-components */
+.type-page-heading {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+.type-card-heading {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.type-metric-card {
+  font-family: var(--font-sans);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.type-eyebrow {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+/* Subtle horizontal scroll hide for mobile segmented controls */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Functional fade transition */
+@keyframes dsFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ds-enter {
+  animation: dsFadeIn 220ms var(--ease-out-expo) both;
+}
+
+/* Print / PDF mode */
 @media print {
   aside,
   header,
@@ -284,6 +517,11 @@
     margin: 0 !important;
     max-width: 100% !important;
   }
+  .ds-card,
+  .hairline-card {
+    box-shadow: none !important;
+    border-color: #CBD1DC !important;
+  }
   .print-break-inside-avoid {
     break-inside: avoid;
     page-break-inside: avoid;
@@ -293,6 +531,9 @@
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+  .ds-enter {
+    animation: none;
   }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

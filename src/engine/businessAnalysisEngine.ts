@@ -98,10 +98,10 @@ export function runBusinessAnalysis(profile: BusinessProfile): AnalysisResult {
   const missingInformation: string[] = [...healthScore.unavailableFields];
   const suggestedInvestigations: string[] = [
     !financials.hasCoreFinancials
-      ? 'Add monthly revenue and operating expenses (rent, payroll, utilities) to unlock full profitability & break-even diagnostics.'
+      ? 'Add monthly revenue and operating expenses (rent, payroll, utilities) to calculate full profitability & break-even diagnostics.'
       : 'Review whether your largest cost bucket (rent or payroll) exceeds 20–30% of turnover.',
     profile.marketingChannels.length === 0
-      ? 'Add current marketing channels to unlock a tailored 30-day marketing mix and budget proposal.'
+      ? 'Add current marketing channels to see a tailored 30-day marketing mix and budget proposal.'
       : 'Check whether Google Business Profile and WhatsApp Catalog are actively capturing local search & repeat orders.',
     !profile.discoveredResearch?.connected && profile.competitors.length === 0
       ? 'Run Autonomous Competitor Discovery to inspect nearby direct and indirect alternatives.'

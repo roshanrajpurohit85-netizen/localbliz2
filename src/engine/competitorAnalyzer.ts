@@ -20,7 +20,7 @@ export function analyzeCompetitors(
       productComparisonSummary:
         'Run local market discovery to map nearby direct competitors and indirect substitutes (malls, online stores, aggregators).',
       marketingGapSummary:
-        'Channel comparison unlocks once autonomous competitor discovery or manual competitor entries are present.',
+        'Channel comparison appears once competitor discovery or manual competitor entries are added.',
       competitiveAdvantages: [
         `Direct owner-led service agility in ${profile.location || 'your trade area'} with flexible local bundling.`,
       ],
@@ -180,7 +180,7 @@ export function analyzeCompetitors(
 
   let marketingGapSummary =
     missingFromUser.length > 0
-      ? `Competitors actively leverage ${missingFromUser.join(', ')} where ${profile.businessName || 'your business'} is not yet present.`
+      ? `Competitors actively use ${missingFromUser.join(', ')} where ${profile.businessName || 'your business'} is not yet present.`
       : 'Your channel coverage matches or exceeds your logged competitors.';
   if (userExclusive.length > 0) {
     marketingGapSummary += ` You hold an uncontested presence on ${userExclusive.join(', ')}.`;

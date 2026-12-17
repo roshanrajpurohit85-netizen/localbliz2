@@ -84,7 +84,7 @@ export function evaluateBusinessPresence(profile: BusinessProfile): BusinessPres
     trustCategory: hasLocation && hasCoords ? 'Verified Information' : hasLocation ? 'User-Provided' : 'Unavailable',
     issueNote:
       hasLocation && !hasCoords
-        ? 'Resolve this locality on the Local Market map to unlock geographical grid density scans.'
+        ? 'Resolve this locality on the Local Market map to run geographical grid density scans.'
         : !hasLocation
           ? 'Enter city/area/landmark so local competitor boundaries can be defined.'
           : null,
@@ -194,7 +194,7 @@ export function evaluateBusinessPresence(profile: BusinessProfile): BusinessPres
     issueNote: hasFinConflict
       ? 'Your itemized costs (Rent + Payroll + Marketing + Other) exceed Total Operating Expenses. Update either bucket in Financial Insights.'
       : !hasCoreFin
-        ? 'Supply both monthly revenue and operating expenses to unlock accurate margin & simulator checks.'
+        ? 'Supply both monthly revenue and operating expenses to calculate accurate margin & simulator checks.'
         : null,
     usedInModules: ['Financial Insights', 'Growth Simulator', 'Strategic Recommendations'],
     weight: 12,

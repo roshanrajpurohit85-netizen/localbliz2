@@ -1090,7 +1090,21 @@ export type AppPage =
   | 'report'
   | 'account'
   | 'connections'
-  | 'admin';
+  | 'admin'
+  | 'privacy'
+  | 'terms'
+  | 'data-sources'
+  | 'design'
+  | 'actions'
+  | 'market-analysis'
+  | 'business-overview'
+  | 'business-revenue'
+  | 'business-expenses'
+  | 'business-profitability'
+  | 'business-health'
+  | 'settings-profile'
+  | 'settings-notifications'
+  | 'settings-security';
 
 export interface ChatMessage {
   id: string;

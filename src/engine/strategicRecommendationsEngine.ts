@@ -124,7 +124,7 @@ export function generateTopStrategicRecommendations(
       tier: 'Immediate',
       weight: 100,
       title: isClothing
-        ? 'Unlock Working Capital from Slow-Moving Stock & Protect Margins'
+        ? 'Free Up Working Capital from Slow-Moving Stock & Protect Margins'
         : isFood
           ? 'Cut Food-Cost / Aggregator Commission Leakage Before Volume Push'
           : 'Stabilize Operating Margin Before Paid Growth',

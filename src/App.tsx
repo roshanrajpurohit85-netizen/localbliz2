@@ -1,14 +1,25 @@
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { APIProvider } from '@vis.gl/react-google-maps';
-import { BusinessFormPage } from './components/BusinessFormPage';
 import { DashboardOverview } from './components/DashboardOverview';
+import { DesignSystemPage } from './components/DesignSystemPage';
 import { LandingPage } from './components/LandingPage';
 import { QuickOnboardingPage } from './components/QuickOnboardingPage';
-import { CommercialPages } from './components/website/CommercialPages';
+import { PublicInfoPage } from './components/website/PublicInfoPage';
 import { WorkspaceLayout } from './components/WorkspaceLayout';
+import { MotionConfig } from 'motion/react';
+import { Skeleton } from './components/ds';
+import { PageTransition } from './components/motion';
 import { useAuth } from './contexts/AuthContext';
 import { URBAN_THREADS_DEMO } from './data/demoBusiness';
 import { runBusinessAnalysis } from './engine/businessAnalysisEngine';
+import { AppLocale, getSavedLocale, saveLocale } from './i18n/strings';
+import {
+  appPageToPath,
+  ParsedRoute,
+  parsePathname,
+  rememberTab,
+  routeToPath,
+} from './routing/routes';
 import {
   deleteBusinessFromFirestore,
   deleteContentDraftFromFirestore,
@@ -18,7 +29,6 @@ import {
   loadExecutionTasks,
   loadSubcollectionDocs,
   loadUserBusinesses,
-  saveBusinessReviewToFirestore,
   saveBusinessToFirestore,
   saveContentDraftToFirestore,
   syncKpiRecordToFirestore,
@@ -28,7 +38,7 @@ import {
   upsertFeedbackRecordToFirestore,
   upsertLedgerEntryToFirestore,
 } from './services/firestoreSaasService';
-import {
+import type {
   AppPage,
   BusinessProfile,
   BusinessReviewRecord,
@@ -51,93 +61,24 @@ import {
   upsertSavedProfile,
 } from './utils/storage';
 
-// Lazy-load secondary analytical, SaaS account & chart-heavy modules
-const SwotPage = lazy(() =>
-  import('./components/SwotPage').then((m) => ({ default: m.SwotPage }))
+const MyBusinessSection = lazy(() =>
+  import('./components/MyBusinessSection').then((m) => ({ default: m.MyBusinessSection }))
 );
-const MarketingPage = lazy(() =>
-  import('./components/MarketingPage').then((m) => ({ default: m.MarketingPage }))
-);
-const FinancialInsightsPage = lazy(() =>
-  import('./components/FinancialInsightsPage').then((m) => ({
-    default: m.FinancialInsightsPage,
-  }))
-);
-const GrowthSimulatorPage = lazy(() =>
-  import('./components/GrowthSimulatorPage').then((m) => ({
-    default: m.GrowthSimulatorPage,
-  }))
-);
-const BeforeAfterPage = lazy(() =>
-  import('./components/BeforeAfterPage').then((m) => ({ default: m.BeforeAfterPage }))
-);
-const CustomerAnalysisPage = lazy(() =>
-  import('./components/CustomerAnalysisPage').then((m) => ({
-    default: m.CustomerAnalysisPage,
-  }))
-);
-const MarketOpportunitiesPage = lazy(() =>
-  import('./components/MarketOpportunitiesPage').then((m) => ({
-    default: m.MarketOpportunitiesPage,
-  }))
-);
-const CompetitorsPage = lazy(() =>
-  import('./components/CompetitorsPage').then((m) => ({ default: m.CompetitorsPage }))
-);
-const StrategicRecommendationsPage = lazy(() =>
-  import('./components/StrategicRecommendationsPage').then((m) => ({
-    default: m.StrategicRecommendationsPage,
-  }))
-);
-const RoadmapPage = lazy(() =>
-  import('./components/RoadmapPage').then((m) => ({ default: m.RoadmapPage }))
-);
-const KpiTrackingPage = lazy(() =>
-  import('./components/KpiTrackingPage').then((m) => ({ default: m.KpiTrackingPage }))
+const MyMarketSection = lazy(() =>
+  import('./components/MyMarketSection').then((m) => ({ default: m.MyMarketSection }))
 );
 const AskLocalBizPage = lazy(() =>
   import('./components/AskLocalBizPage').then((m) => ({ default: m.AskLocalBizPage }))
 );
-const ReportPreviewPage = lazy(() =>
-  import('./components/ReportPreviewPage').then((m) => ({ default: m.ReportPreviewPage }))
+const ActionsPage = lazy(() =>
+  import('./components/ActionsPage').then((m) => ({ default: m.ActionsPage }))
 );
-const PresenceHubPage = lazy(() =>
-  import('./components/PresenceHubPage').then((m) => ({ default: m.PresenceHubPage }))
-);
-const SectionLandingPage = lazy(() =>
-  import('./components/SectionLandingPage').then((m) => ({ default: m.SectionLandingPage }))
-);
-const DataConnectionsPage = lazy(() =>
-  import('./components/DataConnectionsPage').then((m) => ({ default: m.DataConnectionsPage }))
-);
-const CustomerVoicePage = lazy(() =>
-  import('./components/CustomerVoicePage').then((m) => ({ default: m.CustomerVoicePage }))
-);
-const BusinessReviewPage = lazy(() =>
-  import('./components/BusinessReviewPage').then((m) => ({ default: m.BusinessReviewPage }))
-);
-const AccountSettingsPage = lazy(() =>
-  import('./components/AccountSettingsPage').then((m) => ({
-    default: m.AccountSettingsPage,
-  }))
+const SettingsSection = lazy(() =>
+  import('./components/SettingsSection').then((m) => ({ default: m.SettingsSection }))
 );
 const AdminConsolePage = lazy(() =>
-  import('./components/AdminConsolePage').then((m) => ({
-    default: m.AdminConsolePage,
-  }))
+  import('./components/AdminConsolePage').then((m) => ({ default: m.AdminConsolePage }))
 );
-
-const COMMERCIAL_SUBPAGES = new Set<AppPage>([
-  'product',
-  'solutions',
-  'industries',
-  'how-it-works',
-  'pricing',
-  'about',
-  'contact',
-  'signin',
-  'get-started',
-]);
 
 function loadLocalArray<T>(key: string): T[] {
   try {
@@ -158,40 +99,30 @@ function saveLocalArray<T>(key: string, items: T[]) {
   }
 }
 
-function loadLocalTasksForBusiness(businessId: string): ExecutionTask[] {
-  return loadLocalArray<ExecutionTask>(`localbiz_ai_tasks_${businessId}`);
-}
-
-function saveLocalTasksForBusiness(businessId: string, tasks: ExecutionTask[]) {
-  saveLocalArray(`localbiz_ai_tasks_${businessId}`, tasks);
-}
-
 function ModuleSkeleton() {
   return (
-    <div className="space-y-4 animate-pulse">
-      <div className="h-28 bg-white border border-slate-200 rounded-xl" />
+    <div className="space-y-4">
+      <Skeleton className="h-24 w-full" />
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="h-56 bg-white border border-slate-200 rounded-xl" />
-        <div className="h-56 bg-white border border-slate-200 rounded-xl" />
+        <Skeleton className="h-48 w-full" />
+        <Skeleton className="h-48 w-full" />
       </div>
     </div>
   );
 }
 
-export default function App() {
+function AppInner() {
   const { user, plan, isAdmin, authError, signInWithGoogle } = useAuth();
 
   const [savedProfiles, setSavedProfiles] = useState<BusinessProfile[]>(() => loadSavedProfiles());
   const [activeProfileId, setActiveIdState] = useState<string | null>(() => {
     const storedId = getActiveProfileId();
     const profiles = loadSavedProfiles();
-    if (storedId && profiles.some((p) => p.id === storedId)) {
-      return storedId;
-    }
+    if (storedId && profiles.some((p) => p.id === storedId)) return storedId;
     return profiles[0]?.id ?? null;
   });
 
-  // Session-only map keeping active Google review snippets / summaries in memory without persistence
+  // Session-only map keeping active Google review snippets in memory without persistence
   const [sessionResearchMap, setSessionResearchMap] = useState<
     Record<string, CompetitorResearchState>
   >({});
@@ -199,11 +130,13 @@ export default function App() {
   const [ledgerMap, setLedgerMap] = useState<Record<string, FinancialLedgerEntry[]>>({});
   const [feedbackMap, setFeedbackMap] = useState<Record<string, CustomerFeedbackRecord[]>>({});
   const [draftsMap, setDraftsMap] = useState<Record<string, ContentDraftRecord[]>>({});
-  const [reviewsMap, setReviewsMap] = useState<Record<string, BusinessReviewRecord[]>>({});
+  const [, setReviewsMap] = useState<Record<string, BusinessReviewRecord[]>>({});
   const [askPrefillPrompt, setAskPrefillPrompt] = useState<string | null>(null);
 
-  const [page, setPage] = useState<AppPage>('landing');
-  const [isEditingExisting, setIsEditingExisting] = useState(false);
+  const [locale, setLocale] = useState<AppLocale>(() => getSavedLocale());
+  const [route, setRoute] = useState<ParsedRoute>(() =>
+    parsePathname(typeof window !== 'undefined' ? window.location.pathname : '/')
+  );
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [researchingIds, setResearchingIds] = useState<Record<string, boolean>>({});
   const [gmpQuotaExceeded, setGmpQuotaExceeded] = useState<boolean>(() =>
@@ -214,6 +147,43 @@ export default function App() {
   savedProfilesRef.current = savedProfiles;
 
   const mapsApiKey = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '').trim();
+
+  const handleToggleLocale = (next: AppLocale) => {
+    setLocale(next);
+    saveLocale(next);
+  };
+
+  const navigatePath = useCallback((rawPath: string, replace = false) => {
+    const parsed = parsePathname(rawPath);
+    const canonical = routeToPath(parsed);
+    if (parsed.kind === 'my-business') rememberTab('my-business', parsed.tab);
+    if (parsed.kind === 'my-market') rememberTab('my-market', parsed.tab);
+    if (parsed.kind === 'settings') rememberTab('settings', parsed.tab);
+
+    setRoute(parsed);
+    if (typeof window !== 'undefined' && window.location.pathname !== canonical) {
+      if (replace) window.history.replaceState(null, '', canonical);
+      else window.history.pushState(null, '', canonical);
+    }
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
+
+  const navigateLegacyPage = useCallback(
+    (page: AppPage) => navigatePath(appPageToPath(page)),
+    [navigatePath]
+  );
+
+  useEffect(() => {
+    const onPopState = () => {
+      const parsed = parsePathname(window.location.pathname);
+      setRoute(parsed);
+      window.scrollTo({ top: 0 });
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   useEffect(() => {
     const onQuotaExceeded = () => setGmpQuotaExceeded(true);
@@ -237,7 +207,6 @@ export default function App() {
       const localNonDemo = localProfiles.filter((p) => !p.isDemo);
       const localDemo = localProfiles.filter((p) => p.isDemo);
 
-      // Migrate pre-signup local non-demo businesses into cloud workspace if user has none in Firestore yet
       if (cloudBusinesses.length === 0 && localNonDemo.length > 0) {
         const toMigrate = localNonDemo.slice(0, plan.entitlements.maxBusinesses);
         for (const prof of toMigrate) {
@@ -251,12 +220,14 @@ export default function App() {
         return;
       }
 
-      const merged = [...cloudBusinesses, ...localDemo.filter((d) => !cloudBusinesses.some((c) => c.id === d.id))];
+      const merged = [
+        ...cloudBusinesses,
+        ...localDemo.filter((d) => !cloudBusinesses.some((c) => c.id === d.id)),
+      ];
       setSavedProfiles(merged);
-      setActiveIdState((prev) => {
-        if (prev && merged.some((p) => p.id === prev)) return prev;
-        return merged[0]?.id ?? null;
-      });
+      setActiveIdState((prev) =>
+        prev && merged.some((p) => p.id === prev) ? prev : merged[0]?.id ?? null
+      );
     };
 
     void syncCloudBusinesses();
@@ -265,12 +236,12 @@ export default function App() {
     };
   }, [user, plan.entitlements.maxBusinesses]);
 
-  const showToast = (msg: string) => {
+  const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
     setTimeout(() => {
       setToastMessage((prev) => (prev === msg ? null : prev));
     }, 3400);
-  };
+  }, []);
 
   const baseProfile = useMemo(() => {
     if (!activeProfileId) return null;
@@ -283,18 +254,16 @@ export default function App() {
     const ledger = ledgerMap[baseProfile.id] ?? baseProfile.financialLedger;
     const feedback = feedbackMap[baseProfile.id] ?? baseProfile.customerFeedback;
     const drafts = draftsMap[baseProfile.id] ?? baseProfile.contentDrafts;
-    const reviews = reviewsMap[baseProfile.id] ?? baseProfile.businessReviews;
     return {
       ...baseProfile,
       ...(sessionRes ? { discoveredResearch: sessionRes } : {}),
       ...(ledger !== undefined ? { financialLedger: ledger } : {}),
       ...(feedback !== undefined ? { customerFeedback: feedback } : {}),
       ...(drafts !== undefined ? { contentDrafts: drafts } : {}),
-      ...(reviews !== undefined ? { businessReviews: reviews } : {}),
     };
-  }, [baseProfile, sessionResearchMap, ledgerMap, feedbackMap, draftsMap, reviewsMap]);
+  }, [baseProfile, sessionResearchMap, ledgerMap, feedbackMap, draftsMap]);
 
-  // Load Execution Centre tasks and SaaS subcollections for active business
+  // Load subcollections for active business
   useEffect(() => {
     if (!baseProfile) return;
     let active = true;
@@ -310,26 +279,31 @@ export default function App() {
         setExecutionTasksMap((prev) => ({ ...prev, [bizId]: tasks }));
         setLedgerMap((prev) => ({
           ...prev,
-          [bizId]: docs.ledger.length > 0 ? docs.ledger : loadLocalArray<FinancialLedgerEntry>(`localbiz_ai_ledger_${bizId}`),
+          [bizId]:
+            docs.ledger.length > 0
+              ? docs.ledger
+              : loadLocalArray<FinancialLedgerEntry>(`localbiz_ai_ledger_${bizId}`),
         }));
         setFeedbackMap((prev) => ({
           ...prev,
-          [bizId]: docs.feedback.length > 0 ? docs.feedback : loadLocalArray<CustomerFeedbackRecord>(`localbiz_ai_feedback_${bizId}`),
+          [bizId]:
+            docs.feedback.length > 0
+              ? docs.feedback
+              : loadLocalArray<CustomerFeedbackRecord>(`localbiz_ai_feedback_${bizId}`),
         }));
         setDraftsMap((prev) => ({
           ...prev,
-          [bizId]: docs.drafts.length > 0 ? docs.drafts : loadLocalArray<ContentDraftRecord>(`localbiz_ai_drafts_${bizId}`),
+          [bizId]:
+            docs.drafts.length > 0
+              ? docs.drafts
+              : loadLocalArray<ContentDraftRecord>(`localbiz_ai_drafts_${bizId}`),
         }));
-        setReviewsMap((prev) => ({
-          ...prev,
-          [bizId]: docs.reviews.length > 0 ? docs.reviews : loadLocalArray<BusinessReviewRecord>(`localbiz_ai_reviews_${bizId}`),
-        }));
+        setReviewsMap((prev) => ({ ...prev, [bizId]: docs.reviews }));
       } else {
-        const localTasks = loadLocalTasksForBusiness(bizId);
+        const localTasks = loadLocalArray<ExecutionTask>(`localbiz_ai_tasks_${bizId}`);
         const localLedger = loadLocalArray<FinancialLedgerEntry>(`localbiz_ai_ledger_${bizId}`);
         const localFeedback = loadLocalArray<CustomerFeedbackRecord>(`localbiz_ai_feedback_${bizId}`);
         const localDrafts = loadLocalArray<ContentDraftRecord>(`localbiz_ai_drafts_${bizId}`);
-        const localReviews = loadLocalArray<BusinessReviewRecord>(`localbiz_ai_reviews_${bizId}`);
         if (!active) return;
         setExecutionTasksMap((prev) => ({ ...prev, [bizId]: localTasks }));
         setLedgerMap((prev) => ({
@@ -343,10 +317,6 @@ export default function App() {
         setDraftsMap((prev) => ({
           ...prev,
           [bizId]: localDrafts.length > 0 ? localDrafts : baseProfile.contentDrafts ?? [],
-        }));
-        setReviewsMap((prev) => ({
-          ...prev,
-          [bizId]: localReviews.length > 0 ? localReviews : baseProfile.businessReviews ?? [],
         }));
       }
     };
@@ -366,16 +336,13 @@ export default function App() {
     [activeProfile, ledgerMap]
   );
   const activeFeedback = useMemo(
-    () => (activeProfile ? feedbackMap[activeProfile.id] ?? activeProfile.customerFeedback ?? [] : []),
+    () =>
+      activeProfile ? feedbackMap[activeProfile.id] ?? activeProfile.customerFeedback ?? [] : [],
     [activeProfile, feedbackMap]
   );
   const activeDrafts = useMemo(
     () => (activeProfile ? draftsMap[activeProfile.id] ?? activeProfile.contentDrafts ?? [] : []),
     [activeProfile, draftsMap]
-  );
-  const activeReviews = useMemo(
-    () => (activeProfile ? reviewsMap[activeProfile.id] ?? activeProfile.businessReviews ?? [] : []),
-    [activeProfile, reviewsMap]
   );
 
   const isResearching = activeProfile ? Boolean(researchingIds[activeProfile.id]) : false;
@@ -426,19 +393,18 @@ export default function App() {
     [activeExecutionTasks]
   );
 
-  useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [page]);
-
   const persistProfileChange = (updated: BusinessProfile) => {
-    const nextLocalList = upsertSavedProfile(updated);
+    const withTimestamp: BusinessProfile = { ...updated, updatedAt: new Date().toISOString() };
+    const nextLocalList = upsertSavedProfile(withTimestamp);
     if (user) {
       setSavedProfiles((prev) => {
-        const exists = prev.some((p) => p.id === updated.id);
-        return exists ? prev.map((p) => (p.id === updated.id ? updated : p)) : [updated, ...prev];
+        const exists = prev.some((p) => p.id === withTimestamp.id);
+        return exists
+          ? prev.map((p) => (p.id === withTimestamp.id ? withTimestamp : p))
+          : [withTimestamp, ...prev];
       });
-      if (!updated.isDemo) {
-        void saveBusinessToFirestore(user.uid, updated).catch(() => {
+      if (!withTimestamp.isDemo) {
+        void saveBusinessToFirestore(user.uid, withTimestamp).catch(() => {
           showToast('Saved locally — cloud sync will retry');
         });
       }
@@ -452,24 +418,12 @@ export default function App() {
     updatedProfilePatch?: Partial<BusinessProfile>
   ) => {
     if (!activeProfile) return;
-    setSessionResearchMap((prev) => ({
-      ...prev,
-      [activeProfile.id]: research,
-    }));
-
-    const updatedProfile: BusinessProfile = {
-      ...activeProfile,
-      ...updatedProfilePatch,
-      discoveredResearch: research,
-    };
-    persistProfileChange(updatedProfile);
-
+    setSessionResearchMap((prev) => ({ ...prev, [activeProfile.id]: research }));
+    persistProfileChange({ ...activeProfile, ...updatedProfilePatch, discoveredResearch: research });
     showToast(
-      research.isDemoMode
-        ? 'Demonstration Mode loaded'
-        : research.connected
-          ? `Discovered ${research.competitors.length} area businesses`
-          : 'Market intelligence updated'
+      research.connected
+        ? `Found ${research.competitors.length} nearby business(es)`
+        : 'Competitor view updated'
     );
   };
 
@@ -478,7 +432,6 @@ export default function App() {
     forceRefresh = false
   ) => {
     if (!targetProfile.location.trim() || !targetProfile.category) return;
-
     setResearchingIds((prev) => ({ ...prev, [targetProfile.id]: true }));
     try {
       const res = await fetch('/api/research/competitors', {
@@ -494,49 +447,35 @@ export default function App() {
           forceRefresh,
         }),
       });
-
       const payload = (await res.json()) as CompetitorResearchState;
-      const latestProfile =
-        savedProfilesRef.current.find((p) => p.id === targetProfile.id) ?? targetProfile;
-      const updatedProfile: BusinessProfile = {
-        ...latestProfile,
-        discoveredResearch: payload,
-      };
-      persistProfileChange(updatedProfile);
-
+      const latest = savedProfilesRef.current.find((p) => p.id === targetProfile.id) ?? targetProfile;
+      persistProfileChange({ ...latest, discoveredResearch: payload });
       if (payload.connected) {
-        showToast(
-          `Found ${payload.competitors.length} public competitors in ${targetProfile.location}`
-        );
+        showToast(`Found ${payload.competitors.length} nearby business(es) in ${targetProfile.location}`);
       } else {
-        showToast('Open Local Market Intelligence to run live Google Maps radius search');
+        showToast('Open My Market → Competitors to search with Google Maps');
       }
     } catch {
-      const latestProfile =
-        savedProfilesRef.current.find((p) => p.id === targetProfile.id) ?? targetProfile;
-      const offlineState: CompetitorResearchState = {
-        connected: false,
-        providerSummary: 'Offline / Unreachable',
-        statusMessage:
-          'Live competitor discovery is not currently connected. Open Local Market Intelligence to search with Google Maps.',
-        marketOverview: '',
-        researchedAt: new Date().toISOString(),
-        cached: false,
-        competitors: [],
-        sources: [],
-        fallbackLinks: [
-          {
-            label: `Search ${targetProfile.category} in ${targetProfile.location} on Google Maps`,
-            url: `https://www.google.com/maps/search/${encodeURIComponent(`${targetProfile.category} in ${targetProfile.location}`)}`,
-          },
-        ],
-        researchLimitations: [
-          'Live competitor discovery endpoint could not be reached from this browser session.',
-        ],
-      };
+      const latest = savedProfilesRef.current.find((p) => p.id === targetProfile.id) ?? targetProfile;
       persistProfileChange({
-        ...latestProfile,
-        discoveredResearch: offlineState,
+        ...latest,
+        discoveredResearch: {
+          connected: false,
+          providerSummary: 'Offline / Unreachable',
+          statusMessage: 'Could not reach the directory lookup service right now.',
+          marketOverview: '',
+          researchedAt: new Date().toISOString(),
+          cached: false,
+          competitors: [],
+          sources: [],
+          fallbackLinks: [
+            {
+              label: `Search ${targetProfile.category} in ${targetProfile.location} on Google Maps`,
+              url: `https://www.google.com/maps/search/${encodeURIComponent(`${targetProfile.category} in ${targetProfile.location}`)}`,
+            },
+          ],
+          researchLimitations: ['Lookup endpoint was unreachable in this session.'],
+        },
       });
     } finally {
       setResearchingIds((prev) => ({ ...prev, [targetProfile.id]: false }));
@@ -547,27 +486,12 @@ export default function App() {
     const ownedCount = savedProfiles.filter((p) => !p.isDemo).length;
     if (user && !isAdmin && ownedCount >= plan.entitlements.maxBusinesses) {
       showToast(
-        `${plan.name} plan allows up to ${plan.entitlements.maxBusinesses} active business profile(s). Request an upgrade in Account Settings.`
+        `${plan.name} plan includes up to ${plan.entitlements.maxBusinesses} business profile(s).`
       );
-      setPage('account');
+      navigatePath('/settings/account');
       return;
     }
-    setIsEditingExisting(false);
-    setPage('onboarding');
-  };
-
-  const handleOpenFullForm = () => {
-    setIsEditingExisting(false);
-    setPage('form');
-  };
-
-  const handleEditCurrent = () => {
-    if (!activeProfile) {
-      handleStartNewAnalysis();
-      return;
-    }
-    setIsEditingExisting(true);
-    setPage('form');
+    navigatePath('/onboarding');
   };
 
   const handleLoadSampleDemo = () => {
@@ -577,17 +501,14 @@ export default function App() {
     };
     const nextList = upsertSavedProfile(sampleProfile);
     if (user) {
-      setSavedProfiles((prev) => {
-        const filtered = prev.filter((p) => p.id !== sampleProfile.id);
-        return [...filtered, sampleProfile];
-      });
+      setSavedProfiles((prev) => [...prev.filter((p) => p.id !== sampleProfile.id), sampleProfile]);
     } else {
       setSavedProfiles(nextList);
     }
     setActiveProfileId(sampleProfile.id);
     setActiveIdState(sampleProfile.id);
-    setPage('dashboard');
-    showToast('Loaded Sample Business Workspace (Urban Threads — Fictional Demo)');
+    navigatePath('/home');
+    showToast('Loaded sample shop: Urban Threads (fictional data)');
     void trackProductEvent('sample_demo_loaded', 'landing', {
       userId: user?.uid,
       planId: plan.id,
@@ -595,9 +516,23 @@ export default function App() {
     });
   };
 
+  const handleRemoveSampleData = () => {
+    const demoProfiles = savedProfiles.filter((p) => p.isDemo);
+    for (const d of demoProfiles) {
+      deleteSavedProfile(d.id);
+    }
+    const remaining = savedProfiles.filter((p) => !p.isDemo);
+    setSavedProfiles(remaining);
+    const nextId = remaining[0]?.id ?? null;
+    setActiveIdState(nextId);
+    if (nextId) setActiveProfileId(nextId);
+    else navigatePath('/');
+    showToast('Sample data removed');
+  };
+
   const handleSubmitProfile = (
     profile: BusinessProfile,
-    msg = 'Business profile analyzed',
+    msg = 'Business profile saved',
     autoResearch = true
   ) => {
     const isExisting = savedProfiles.some((p) => p.id === profile.id);
@@ -609,18 +544,15 @@ export default function App() {
       !profile.isDemo &&
       ownedCount >= plan.entitlements.maxBusinesses
     ) {
-      showToast(
-        `${plan.name} plan limit reached (${plan.entitlements.maxBusinesses} business). Upgrade in Account Settings to add more.`
-      );
-      setPage('account');
+      showToast(`${plan.name} plan limit reached (${plan.entitlements.maxBusinesses} business).`);
+      navigatePath('/settings/account');
       return;
     }
 
     persistProfileChange(profile);
     setActiveProfileId(profile.id);
     setActiveIdState(profile.id);
-    setIsEditingExisting(false);
-    setPage('dashboard');
+    navigatePath('/home');
     showToast(msg);
 
     if (user && !profile.isDemo) {
@@ -642,36 +574,27 @@ export default function App() {
     showToast(label);
   };
 
+  const handleLogMonthlyKpi = (record: MonthlyKpiRecord, updatedProfile: BusinessProfile) => {
+    persistProfileChange(updatedProfile);
+    if (user && !updatedProfile.isDemo) {
+      void syncKpiRecordToFirestore(user.uid, updatedProfile.id, record).catch(() => {
+        showToast('Saved locally — cloud sync will retry');
+      });
+    }
+    showToast(`Saved ${record.monthLabel} numbers`);
+  };
+
   const handleSelectProfile = (id: string) => {
     setActiveProfileId(id);
     setActiveIdState(id);
   };
 
-  const handleDeleteProfile = (id: string) => {
-    const target = savedProfiles.find((p) => p.id === id);
-    const nextLocal = deleteSavedProfile(id);
-
-    if (user) {
-      const remaining = savedProfiles.filter((p) => p.id !== id);
-      setSavedProfiles(remaining);
-      if (target && !target.isDemo) {
-        void deleteBusinessFromFirestore(id).catch(() => {
-          showToast('Deleted locally — cloud delete will retry');
-        });
-      }
-      const nextId = remaining[0]?.id ?? null;
-      setActiveIdState(nextId);
-      if (!nextId) setPage('landing');
-    } else {
-      setSavedProfiles(nextLocal);
-      const nextId = nextLocal[0]?.id ?? null;
-      setActiveIdState(nextId);
-      if (!nextId) setPage('landing');
-    }
-    showToast('Business profile deleted');
-  };
-
   const handleResetAll = () => {
+    if (user) {
+      for (const p of savedProfiles.filter((x) => !x.isDemo)) {
+        void deleteBusinessFromFirestore(p.id).catch(() => undefined);
+      }
+    }
     resetAllLocalBizData();
     setSavedProfiles([]);
     setSessionResearchMap({});
@@ -681,22 +604,20 @@ export default function App() {
     setDraftsMap({});
     setReviewsMap({});
     setActiveIdState(null);
-    setPage('landing');
+    navigatePath('/');
+    showToast('Workspace data cleared');
+  };
+
+  const handleClearBusinessMemory = () => {
+    if (!activeProfile) return;
+    persistProfileChange({ ...activeProfile, recommendationDecisions: {} });
+    showToast('Business memory cleared');
   };
 
   const handleUpdateCompetitors = (competitors: CompetitorEntry[]) => {
     if (!activeProfile) return;
     persistProfileChange({ ...activeProfile, competitors });
     showToast('Competitor notes updated');
-  };
-
-  const handleToggleRoadmapTask = (taskId: string) => {
-    if (!activeProfile) return;
-    const exists = activeProfile.completedTaskIds.includes(taskId);
-    const nextIds = exists
-      ? activeProfile.completedTaskIds.filter((id) => id !== taskId)
-      : [...activeProfile.completedTaskIds, taskId];
-    persistProfileChange({ ...activeProfile, completedTaskIds: nextIds });
   };
 
   const handleUpsertExecutionTask = (task: ExecutionTask) => {
@@ -712,45 +633,34 @@ export default function App() {
       ? existingList.map((t) => (t.id === normalized.id ? normalized : t))
       : [normalized, ...existingList];
 
-    setExecutionTasksMap((prev) => ({
-      ...prev,
-      [activeProfile.id]: nextTasks,
-    }));
-
+    setExecutionTasksMap((prev) => ({ ...prev, [activeProfile.id]: nextTasks }));
+    saveLocalArray(`localbiz_ai_tasks_${activeProfile.id}`, nextTasks);
     if (user && !activeProfile.isDemo) {
       void upsertExecutionTask(user.uid, activeProfile.id, normalized).catch(() => {
-        saveLocalTasksForBusiness(activeProfile.id, nextTasks);
         showToast('Saved task locally — cloud sync will retry');
       });
-    } else {
-      saveLocalTasksForBusiness(activeProfile.id, nextTasks);
     }
-    showToast('Execution task saved');
+    showToast('Task saved');
   };
 
   const handleDeleteExecutionTask = (taskId: string) => {
     if (!activeProfile) return;
-    const existingList = executionTasksMap[activeProfile.id] ?? [];
-    const nextTasks = existingList.filter((t) => t.id !== taskId);
-    setExecutionTasksMap((prev) => ({
-      ...prev,
-      [activeProfile.id]: nextTasks,
-    }));
-
+    const nextTasks = (executionTasksMap[activeProfile.id] ?? []).filter((t) => t.id !== taskId);
+    setExecutionTasksMap((prev) => ({ ...prev, [activeProfile.id]: nextTasks }));
+    saveLocalArray(`localbiz_ai_tasks_${activeProfile.id}`, nextTasks);
     if (user && !activeProfile.isDemo) {
-      void deleteExecutionTaskFromFirestore(activeProfile.id, taskId).catch(() => {
-        saveLocalTasksForBusiness(activeProfile.id, nextTasks);
-        showToast('Removed locally — cloud sync will retry');
-      });
-    } else {
-      saveLocalTasksForBusiness(activeProfile.id, nextTasks);
+      void deleteExecutionTaskFromFirestore(activeProfile.id, taskId).catch(() => undefined);
     }
-    showToast('Execution task removed');
+    showToast('Task removed');
   };
 
   const handleConvertRecommendationToTask = (rec: StrategicRecommendation) => {
     if (!activeProfile) return;
-    const newTask: ExecutionTask = {
+    if (convertedRecommendationIds.includes(rec.id)) {
+      showToast('This recommendation is already in your tasks');
+      return;
+    }
+    handleUpsertExecutionTask({
       id: `task-rec-${rec.id}-${Date.now()}`,
       businessId: activeProfile.id,
       ownerId: user?.uid || 'local',
@@ -764,15 +674,9 @@ export default function App() {
       estimatedCost: rec.estimatedCost,
       estimatedEffort: rec.timeRequired,
       kpi: rec.successKpi,
-      notes: `Assumptions: ${rec.costAssumptions}`,
-      sourceModule: '14-Point Recommendations',
+      notes: rec.costAssumptions,
+      sourceModule: 'Recommendations',
       sourceRecommendationId: rec.id,
-    };
-    handleUpsertExecutionTask(newTask);
-    void trackProductEvent('task_converted_from_recommendation', 'recommendations', {
-      userId: user?.uid,
-      planId: plan.id,
-      category: activeProfile.category,
     });
   };
 
@@ -782,55 +686,51 @@ export default function App() {
       .split('\n')
       .map((l) => l.replace(/^[\s•\-*#\d.]+/, '').trim())
       .find((l) => l.length >= 16);
-
-    const newTask: ExecutionTask = {
+    handleUpsertExecutionTask({
       id: `task-adv-${Date.now()}`,
       businessId: activeProfile.id,
       ownerId: user?.uid || 'local',
-      title: (cleanLine || matchedTopic || 'Consultant Action Item').slice(0, 120),
-      objective: matchedTopic
-        ? `Created from Business Consultant discussion (${matchedTopic})`
-        : 'Created from Business Consultant advice',
-      description: adviceContent.slice(0, 600),
+      title: (cleanLine || matchedTopic || 'Assistant action item').slice(0, 120),
+      objective: 'Created from Assistant reply',
+      description: adviceContent.slice(0, 500),
       horizon: 'medium',
       priority: 'High',
       status: 'Not Started',
       deadline: '',
-      estimatedCost: 'Verify before spend',
+      estimatedCost: 'Check before spend',
       estimatedEffort: 'Owner review',
-      kpi: 'Check impact in Monthly KPI Tracker',
+      kpi: 'Check next monthly KPI update',
       notes: '',
-      sourceModule: 'Business Consultant',
-    };
-    handleUpsertExecutionTask(newTask);
-    void trackProductEvent('task_converted_from_consultant', 'ask', {
-      userId: user?.uid,
-      planId: plan.id,
-      category: activeProfile.category,
+      sourceModule: 'Assistant',
     });
   };
 
-  const handleUpdateKpiHistory = (kpiHistory: MonthlyKpiRecord[]) => {
+  const handleCreateTaskFromTopic = (topic: string, action: string) => {
     if (!activeProfile) return;
-    const previousIds = new Set(activeProfile.kpiHistory.map((k) => k.id));
-    persistProfileChange({ ...activeProfile, kpiHistory });
-
-    if (user && !activeProfile.isDemo) {
-      const latestAdded = kpiHistory.find((k) => !previousIds.has(k.id)) ?? kpiHistory[kpiHistory.length - 1];
-      if (latestAdded) {
-        void syncKpiRecordToFirestore(user.uid, activeProfile.id, latestAdded).catch(() => {
-          showToast('KPI saved locally — cloud sync will retry');
-        });
-      }
-    }
-    showToast('Monthly KPI record saved');
+    handleUpsertExecutionTask({
+      id: `task-fb-${Date.now()}`,
+      businessId: activeProfile.id,
+      ownerId: user?.uid || 'local',
+      title: `Improve ${topic.toLowerCase()}`,
+      objective: `Customer feedback theme: ${topic}`,
+      description: action,
+      horizon: 'short',
+      priority: 'High',
+      status: 'Not Started',
+      deadline: '',
+      estimatedCost: 'Low / internal',
+      estimatedEffort: '1–2 weeks',
+      kpi: `Fewer negative remarks about ${topic.toLowerCase()}`,
+      notes: '',
+      sourceModule: 'Customers',
+    });
   };
 
-  // --- Financial Ledger Handlers ---
+  // Ledger handlers
   const handleUpsertLedgerEntry = (entry: FinancialLedgerEntry) => {
     if (!activeProfile) return;
     const bizId = activeProfile.id;
-    const normalized: FinancialLedgerEntry = { ...entry, businessId: bizId };
+    const normalized = { ...entry, businessId: bizId };
     const existing = ledgerMap[bizId] ?? [];
     const next = existing.some((e) => e.id === normalized.id)
       ? existing.map((e) => (e.id === normalized.id ? normalized : e))
@@ -838,29 +738,9 @@ export default function App() {
     setLedgerMap((prev) => ({ ...prev, [bizId]: next }));
     saveLocalArray(`localbiz_ai_ledger_${bizId}`, next);
     if (user && !activeProfile.isDemo) {
-      void upsertLedgerEntryToFirestore(user.uid, bizId, normalized).catch(() => {
-        showToast('Ledger entry saved locally — cloud sync will retry');
-      });
+      void upsertLedgerEntryToFirestore(user.uid, bizId, normalized).catch(() => undefined);
     }
-    showToast('Ledger entry saved');
-  };
-
-  const handleAddLedgerBatch = (entries: FinancialLedgerEntry[]) => {
-    if (!activeProfile || entries.length === 0) return;
-    const bizId = activeProfile.id;
-    const existing = ledgerMap[bizId] ?? [];
-    const normalized = entries.map((e) => ({ ...e, businessId: bizId }));
-    const next = [...normalized, ...existing];
-    setLedgerMap((prev) => ({ ...prev, [bizId]: next }));
-    saveLocalArray(`localbiz_ai_ledger_${bizId}`, next);
-    if (user && !activeProfile.isDemo) {
-      void Promise.all(
-        normalized.map((entry) => upsertLedgerEntryToFirestore(user.uid, bizId, entry))
-      ).catch(() => {
-        showToast('Ledger imported locally — cloud sync will retry');
-      });
-    }
-    showToast(`Imported ${normalized.length} ledger rows`);
+    showToast('Entry saved');
   };
 
   const handleDeleteLedgerEntry = (entryId: string) => {
@@ -870,65 +750,39 @@ export default function App() {
     setLedgerMap((prev) => ({ ...prev, [bizId]: next }));
     saveLocalArray(`localbiz_ai_ledger_${bizId}`, next);
     if (user && !activeProfile.isDemo) {
-      void deleteLedgerEntryFromFirestore(bizId, entryId).catch(() => {
-        showToast('Removed locally — cloud delete will retry');
-      });
+      void deleteLedgerEntryFromFirestore(bizId, entryId).catch(() => undefined);
     }
-    showToast('Ledger entry removed');
+    showToast('Entry removed');
   };
 
-  const handleApplyLedgerTotals = (totals: {
-    monthlyRevenue: number | null;
-    monthlyOperatingExpenses: number | null;
-    monthlyRent: number | null;
-    employeeExpenses: number | null;
-    monthlyMarketingBudget: number | null;
-    otherOperatingCosts: number | null;
-  }) => {
-    if (!activeProfile) return;
-    persistProfileChange({
-      ...activeProfile,
-      ...totals,
-      financialLedger: activeLedger,
-    });
-    showToast('Synced ledger monthly averages to Financial Baseline');
-  };
-
-  // --- Customer Voice Feedback Handlers ---
+  // Feedback handlers
   const handleAddFeedbackBatch = (records: CustomerFeedbackRecord[]) => {
     if (!activeProfile || records.length === 0) return;
     const bizId = activeProfile.id;
-    const existing = feedbackMap[bizId] ?? [];
     const normalized = records.map((r) => ({ ...r, businessId: bizId }));
-    const next = [...normalized, ...existing];
+    const next = [...normalized, ...(feedbackMap[bizId] ?? [])];
     setFeedbackMap((prev) => ({ ...prev, [bizId]: next }));
     saveLocalArray(`localbiz_ai_feedback_${bizId}`, next);
     if (user && !activeProfile.isDemo) {
       void Promise.all(
         normalized.map((rec) => upsertFeedbackRecordToFirestore(user.uid, bizId, rec))
-      ).catch(() => {
-        showToast('Feedback saved locally — cloud sync will retry');
-      });
+      ).catch(() => undefined);
     }
-    showToast(`Added ${normalized.length} customer feedback record(s)`);
+    showToast(`Added ${normalized.length} customer remark(s)`);
   };
 
   const handleUpdateFeedback = (record: CustomerFeedbackRecord) => {
     if (!activeProfile) return;
     const bizId = activeProfile.id;
-    const normalized: CustomerFeedbackRecord = { ...record, businessId: bizId };
+    const normalized = { ...record, businessId: bizId };
     const existing = feedbackMap[bizId] ?? [];
-    const next = existing.some((r) => r.id === normalized.id)
-      ? existing.map((r) => (r.id === normalized.id ? normalized : r))
-      : [normalized, ...existing];
+    const next = existing.map((r) => (r.id === normalized.id ? normalized : r));
     setFeedbackMap((prev) => ({ ...prev, [bizId]: next }));
     saveLocalArray(`localbiz_ai_feedback_${bizId}`, next);
     if (user && !activeProfile.isDemo) {
-      void upsertFeedbackRecordToFirestore(user.uid, bizId, normalized).catch(() => {
-        showToast('Feedback updated locally — cloud sync will retry');
-      });
+      void upsertFeedbackRecordToFirestore(user.uid, bizId, normalized).catch(() => undefined);
     }
-    showToast('Feedback record updated');
+    showToast('Feedback updated');
   };
 
   const handleDeleteFeedback = (id: string) => {
@@ -938,18 +792,16 @@ export default function App() {
     setFeedbackMap((prev) => ({ ...prev, [bizId]: next }));
     saveLocalArray(`localbiz_ai_feedback_${bizId}`, next);
     if (user && !activeProfile.isDemo) {
-      void deleteFeedbackRecordFromFirestore(bizId, id).catch(() => {
-        showToast('Deleted locally — cloud delete will retry');
-      });
+      void deleteFeedbackRecordFromFirestore(bizId, id).catch(() => undefined);
     }
-    showToast('Feedback record deleted');
+    showToast('Remark deleted');
   };
 
-  // --- Presence Content Draft Handlers ---
+  // Draft handlers
   const handleSaveDraft = (draft: ContentDraftRecord) => {
     if (!activeProfile) return;
     const bizId = activeProfile.id;
-    const normalized: ContentDraftRecord = { ...draft, businessId: bizId };
+    const normalized = { ...draft, businessId: bizId };
     const existing = draftsMap[bizId] ?? [];
     const next = existing.some((d) => d.id === normalized.id)
       ? existing.map((d) => (d.id === normalized.id ? normalized : d))
@@ -957,9 +809,7 @@ export default function App() {
     setDraftsMap((prev) => ({ ...prev, [bizId]: next }));
     saveLocalArray(`localbiz_ai_drafts_${bizId}`, next);
     if (user && !activeProfile.isDemo) {
-      void saveContentDraftToFirestore(user.uid, bizId, normalized).catch(() => {
-        showToast('Draft saved locally — cloud sync will retry');
-      });
+      void saveContentDraftToFirestore(user.uid, bizId, normalized).catch(() => undefined);
     }
     showToast('Draft saved');
   };
@@ -971,398 +821,240 @@ export default function App() {
     setDraftsMap((prev) => ({ ...prev, [bizId]: next }));
     saveLocalArray(`localbiz_ai_drafts_${bizId}`, next);
     if (user && !activeProfile.isDemo) {
-      void deleteContentDraftFromFirestore(bizId, draftId).catch(() => {
-        showToast('Deleted locally — cloud delete will retry');
-      });
+      void deleteContentDraftFromFirestore(bizId, draftId).catch(() => undefined);
     }
     showToast('Draft deleted');
   };
 
-  // --- Business Review Cadence Handler ---
-  const handleSaveReview = (review: BusinessReviewRecord) => {
-    if (!activeProfile) return;
-    const bizId = activeProfile.id;
-    const existing = reviewsMap[bizId] ?? [];
-    const next = [review, ...existing.filter((r) => r.id !== review.id)];
-    setReviewsMap((prev) => ({ ...prev, [bizId]: next }));
-    saveLocalArray(`localbiz_ai_reviews_${bizId}`, next);
-    if (user && !activeProfile.isDemo) {
-      void saveBusinessReviewToFirestore(user.uid, bizId, review).catch(() => {
-        showToast('Review saved locally — cloud sync will retry');
-      });
-    }
-    showToast(`Saved ${review.periodType} business review`);
-  };
-
-  // --- Recommendation Decision & Consultant Deep-Link ---
+  // Recommendation decision & Assistant prefill
   const handleUpdateRecommendationDecision = (recId: string, decision: RecommendationDecision) => {
     if (!activeProfile) return;
-    const nextDecisions = {
-      ...(activeProfile.recommendationDecisions ?? {}),
-      [recId]: decision,
-    };
     persistProfileChange({
       ...activeProfile,
-      recommendationDecisions: nextDecisions,
+      recommendationDecisions: {
+        ...(activeProfile.recommendationDecisions ?? {}),
+        [recId]: decision,
+      },
     });
-    const label =
-      decision.status === 'accepted'
-        ? 'Recommendation accepted'
-        : decision.status === 'rejected'
-          ? 'Recommendation marked not applicable'
-          : 'Recommendation saved for later';
-    showToast(label);
+    showToast(
+      decision.status === 'rejected'
+        ? 'Dismissed — we will avoid suggesting this'
+        : 'Decision saved'
+    );
   };
 
   const handleAskConsultantFromRec = (rec: StrategicRecommendation) => {
     setAskPrefillPrompt(
-      `Help me clarify and tailor Recommendation "${rec.title}": ${rec.recommendedAction} (Expected impact: ${rec.expectedImpact}; Cost estimate: ${rec.estimatedCost}). What should my first low-risk validation step be?`
+      `Help me tailor "${rec.title}": ${rec.recommendedAction}. What is the lowest-risk first step I can test this week?`
     );
-    setPage('ask');
+    navigatePath('/assistant');
   };
 
-  const handleGoogleSignInFromWebsite = async () => {
+  const handleGoogleSignIn = async () => {
     const signedUser = await signInWithGoogle();
     if (signedUser) {
       showToast('Signed in to LocalBiz AI');
-      void trackProductEvent('user_signed_in', page, { userId: signedUser.uid });
-      if (savedProfilesRef.current.length > 0) {
-        setPage('dashboard');
-      } else {
-        setPage('onboarding');
-      }
+      void trackProductEvent('user_signed_in', route.kind, { userId: signedUser.uid });
+      navigatePath(savedProfilesRef.current.length > 0 ? '/home' : '/onboarding');
     }
   };
 
   const quotaBanner = gmpQuotaExceeded ? (
-    <div className="sticky top-0 z-50 bg-amber-50 border-b border-amber-300 px-4 py-2.5 text-xs text-amber-950 flex flex-wrap items-center justify-between gap-2">
-      <span>
-        Google Maps demo quota exceeded. Wait briefly, reload later, or attach your own billing key (
-        <a
-          href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
-          target="_blank"
-          rel="noreferrer"
-          className="underline font-semibold"
-        >
-          Google Maps AI Studio Quota Guide
-        </a>
-        ).
-      </span>
+    <div className="sticky top-0 z-50 bg-[#FDF6EC] border-b border-[#F3D19C] px-4 py-2 text-[12px] text-[#8A4F0B] flex flex-wrap items-center justify-between gap-2">
+      <span>Google Maps demo quota exceeded. Your saved workspace data is safe; try map search again later.</span>
       <button
         type="button"
         onClick={() => setGmpQuotaExceeded(false)}
-        className="px-2 py-0.5 rounded border border-amber-400/70 hover:bg-amber-100 font-medium cursor-pointer"
+        className="underline font-semibold cursor-pointer"
       >
         Dismiss
       </button>
     </div>
   ) : null;
 
-  if (page === 'landing') {
+  // In-app /design showcase
+  if (route.kind === 'design') {
+    return (
+      <>
+        {quotaBanner}
+        <DesignSystemPage onBack={() => navigatePath(activeProfile ? '/home' : '/')} />
+      </>
+    );
+  }
+
+  // Public landing
+  if (route.kind === 'landing') {
     return (
       <>
         {quotaBanner}
         <LandingPage
           onStartAnalysis={handleStartNewAnalysis}
-          onNavigate={(p) => setPage(p)}
+          onNavigate={navigateLegacyPage}
+          onNavigatePath={navigatePath}
           isAuthenticated={Boolean(user)}
           hasSavedProfile={Boolean(activeProfile)}
-          onOpenDashboard={() => setPage('dashboard')}
-          onOpenKpiTracker={() => setPage(activeProfile ? 'kpis' : 'onboarding')}
+          onOpenDashboard={() => navigatePath(activeProfile ? '/home' : '/onboarding')}
           onLoadSampleDemo={handleLoadSampleDemo}
         />
       </>
     );
   }
 
-  if (COMMERCIAL_SUBPAGES.has(page)) {
+  // Public info / legal / signin pages
+  if (
+    route.kind === 'pricing' ||
+    route.kind === 'contact' ||
+    route.kind === 'privacy' ||
+    route.kind === 'terms' ||
+    route.kind === 'data-sources' ||
+    route.kind === 'signin'
+  ) {
     return (
       <>
         {quotaBanner}
-        <CommercialPages
-          page={
-            page as
-              | 'product'
-              | 'solutions'
-              | 'industries'
-              | 'how-it-works'
-              | 'pricing'
-              | 'about'
-              | 'contact'
-              | 'signin'
-              | 'get-started'
-          }
-          onNavigate={(p) => setPage(p)}
+        <PublicInfoPage
+          kind={route.kind}
           isAuthenticated={Boolean(user)}
           hasSavedProfile={Boolean(activeProfile)}
           currentPlanId={plan.id}
           userEmail={user?.email}
           authError={authError}
-          onGoogleSignIn={handleGoogleSignInFromWebsite}
-          onOpenWorkspace={() => setPage(activeProfile ? 'dashboard' : 'onboarding')}
+          onGoogleSignIn={handleGoogleSignIn}
+          onNavigatePath={navigatePath}
           onStartQuickSetup={handleStartNewAnalysis}
+          onOpenWorkspace={() => navigatePath(activeProfile ? '/home' : '/onboarding')}
           onLoadSampleDemo={handleLoadSampleDemo}
         />
       </>
     );
   }
 
-  if (page === 'onboarding') {
+  // Onboarding
+  if (route.kind === 'onboarding') {
     return (
       <>
         {quotaBanner}
         <QuickOnboardingPage
           onCompleteQuickSetup={(p) =>
-            handleSubmitProfile(
-              p,
-              `Preliminary report ready for ${p.businessName} — researching local competitors`,
-              true
-            )
+            handleSubmitProfile(p, `Workspace ready for ${p.businessName}`, true)
           }
-          onOpenFullForm={handleOpenFullForm}
-          onCancel={() => setPage('landing')}
+          onCancel={() => navigatePath(activeProfile ? '/home' : '/')}
           onLoadSampleDemo={handleLoadSampleDemo}
         />
       </>
     );
   }
 
-  if (page === 'form') {
-    return (
-      <>
-        {quotaBanner}
-        <BusinessFormPage
-          initialProfile={isEditingExisting ? activeProfile : null}
-          isEditingExisting={isEditingExisting}
-          onSubmitProfile={(p) =>
-            handleSubmitProfile(
-              p,
-              'Full business analysis updated',
-              !p.discoveredResearch?.connected
-            )
-          }
-          onCancel={() => setPage(isEditingExisting && activeProfile ? 'dashboard' : 'landing')}
-        />
-      </>
-    );
-  }
-
-  // Allow Account Settings, Data Connections, or Admin Console even before creating a business profile
-  if ((page === 'account' || page === 'connections' || page === 'admin') && (!activeProfile || !analysis)) {
-    const fallbackProfile = activeProfile ?? URBAN_THREADS_DEMO;
+  // Settings & Admin work even before creating a profile
+  if ((route.kind === 'settings' || route.kind === 'admin') && (!activeProfile || !analysis)) {
     return (
       <>
         {quotaBanner}
         <WorkspaceLayout
-          activePage={page}
-          activeProfile={fallbackProfile}
+          route={route}
+          activeProfile={activeProfile}
           savedProfiles={savedProfiles}
-          isResearching={false}
           toastMessage={toastMessage}
-          onNavigate={(p) => setPage(p)}
+          onDismissToast={() => setToastMessage(null)}
+          locale={locale}
+          onToggleLocale={handleToggleLocale}
+          onNavigatePath={navigatePath}
           onSelectProfile={handleSelectProfile}
           onCreateNew={handleStartNewAnalysis}
-          onEditCurrent={handleEditCurrent}
-          onDeleteProfile={handleDeleteProfile}
-          onResetAll={handleResetAll}
         >
           <Suspense fallback={<ModuleSkeleton />}>
-            {page === 'account' && (
-              <AccountSettingsPage
+            {route.kind === 'settings' ? (
+              <SettingsSection
+                activeTab={route.tab}
+                onChangeTab={(tab) => navigatePath(`/settings/${tab}`)}
+                activeProfile={activeProfile}
                 savedProfiles={savedProfiles}
-                onNavigate={(p) => setPage(p)}
+                onSubmitProfile={(p) => handleSubmitProfile(p, 'Business profile saved', false)}
+                onRemoveSampleData={handleRemoveSampleData}
                 onResetAllData={handleResetAll}
+                onNavigate={navigateLegacyPage}
+                onNavigatePath={navigatePath}
               />
+            ) : (
+              <AdminConsolePage />
             )}
-            {page === 'connections' && <DataConnectionsPage onBack={() => setPage('account')} />}
-            {page === 'admin' && <AdminConsolePage />}
           </Suspense>
         </WorkspaceLayout>
       </>
     );
   }
 
+  // Redirect to onboarding if trying to open a workspace route without any business
   if (!activeProfile || !analysis) {
     return (
       <>
         {quotaBanner}
         <LandingPage
           onStartAnalysis={handleStartNewAnalysis}
-          onNavigate={(p) => setPage(p)}
+          onNavigate={navigateLegacyPage}
+          onNavigatePath={navigatePath}
           isAuthenticated={Boolean(user)}
           hasSavedProfile={false}
-          onOpenDashboard={() => setPage('dashboard')}
-          onOpenKpiTracker={handleStartNewAnalysis}
+          onOpenDashboard={handleStartNewAnalysis}
           onLoadSampleDemo={handleLoadSampleDemo}
         />
       </>
     );
   }
 
-  const HUB_TABS: Array<{
-    pages: AppPage[];
-    hubLabel: string;
-    tabs: Array<{ page: AppPage; label: string }>;
-  }> = [
-    {
-      pages: ['financials', 'kpis', 'swot', 'reviews'],
-      hubLabel: 'Understand My Business',
-      tabs: [
-        { page: 'financials', label: 'Finances & Ledger' },
-        { page: 'kpis', label: 'Monthly Revenue (KPIs)' },
-        { page: 'swot', label: 'SWOT Matrix' },
-        { page: 'reviews', label: 'Weekly & Monthly Reviews' },
-      ],
-    },
-    {
-      pages: ['competitors', 'opportunities', 'presence'],
-      hubLabel: 'Explore My Market',
-      tabs: [
-        { page: 'competitors', label: 'Nearby Competitors' },
-        { page: 'opportunities', label: 'Growth Opportunities' },
-        { page: 'presence', label: 'Online Listing Check' },
-      ],
-    },
-    {
-      pages: ['voice', 'customers', 'marketing'],
-      hubLabel: 'Understand My Customers',
-      tabs: [
-        { page: 'voice', label: 'Customer Feedback' },
-        { page: 'customers', label: 'Customer Segments' },
-        { page: 'marketing', label: 'Marketing Channels' },
-      ],
-    },
-    {
-      pages: ['recommendations', 'roadmap', 'simulator', 'comparison'],
-      hubLabel: 'Improve My Business',
-      tabs: [
-        { page: 'recommendations', label: 'Practical Recommendations' },
-        { page: 'roadmap', label: 'Action Plan & Tasks' },
-        { page: 'simulator', label: 'What-If Simulator' },
-        { page: 'comparison', label: 'Before vs. After' },
-      ],
-    },
-  ];
-  const activeHubGroup = HUB_TABS.find((g) => g.pages.includes(page));
+  const workspaceRouteKey = 'tab' in route ? `${route.kind}-${route.tab}` : route.kind;
 
   const workspaceContent = (
     <WorkspaceLayout
-      activePage={page}
+      route={route}
       activeProfile={activeProfile}
       savedProfiles={savedProfiles}
-      isResearching={isResearching}
+      analysis={analysis}
+      executionTasks={activeExecutionTasks}
+      feedbackRecords={activeFeedback}
       toastMessage={toastMessage}
-      onNavigate={(p) => setPage(p)}
+      onDismissToast={() => setToastMessage(null)}
+      locale={locale}
+      onToggleLocale={handleToggleLocale}
+      onNavigatePath={navigatePath}
       onSelectProfile={handleSelectProfile}
       onCreateNew={handleStartNewAnalysis}
-      onEditCurrent={handleEditCurrent}
-      onDeleteProfile={handleDeleteProfile}
-      onResetAll={handleResetAll}
     >
-      {activeHubGroup && (
-        <div className="mb-5 bg-white border border-[#E7E9EE] rounded-[12px] p-1.5 flex flex-wrap items-center gap-1 elevation-1">
-          {activeHubGroup.tabs.map((t) => {
-            const isActiveTab = page === t.page;
-            return (
-              <button
-                key={t.page}
-                type="button"
-                onClick={() => setPage(t.page)}
-                className={`px-3.5 py-2 text-xs font-semibold rounded-[8px] transition-colors whitespace-nowrap cursor-pointer ${
-                  isActiveTab
-                    ? 'bg-[#10131B] text-white'
-                    : 'text-[#727987] hover:text-[#10131B] hover:bg-[#F5F6F8]'
-                }`}
-              >
-                {t.label}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {page === 'dashboard' && (
+      <PageTransition key={workspaceRouteKey}>
+        {route.kind === 'home' && (
         <DashboardOverview
           profile={activeProfile}
           analysis={analysis}
-          isResearching={isResearching}
-          onRunResearch={(forceRefresh) =>
-            void runCompetitorResearchForProfile(activeProfile, forceRefresh)
-          }
-          onNavigate={(p) => setPage(p)}
-          onSaveProfileUpdate={handleSaveProgressiveUpdate}
+          executionTasks={activeExecutionTasks}
           executionTaskStats={executionTaskStats}
+          onNavigatePath={navigatePath}
+          onStartRecommendation={handleConvertRecommendationToTask}
+          onRemoveSampleData={activeProfile.isDemo ? handleRemoveSampleData : undefined}
         />
       )}
 
       <Suspense fallback={<ModuleSkeleton />}>
-        {(page === 'section-business' ||
-          page === 'section-market' ||
-          page === 'section-customers' ||
-          page === 'section-growth' ||
-          page === 'section-reports' ||
-          page === 'section-settings') && (
-          <SectionLandingPage
-            sectionPage={page}
+        {route.kind === 'my-business' && (
+          <MyBusinessSection
+            activeTab={route.tab}
+            onChangeTab={(tab) => navigatePath(`/my-business/${tab}`)}
             profile={activeProfile}
             analysis={analysis}
-            onNavigate={(p) => setPage(p)}
-          />
-        )}
-
-        {page === 'connections' && <DataConnectionsPage onBack={() => setPage('account')} />}
-
-        {page === 'swot' && <SwotPage profile={activeProfile} swot={analysis.swot} />}
-
-        {page === 'marketing' && (
-          <MarketingPage profile={activeProfile} strategy={analysis.marketingStrategy} />
-        )}
-
-        {page === 'financials' && (
-          <FinancialInsightsPage
-            profile={activeProfile}
-            analysis={analysis}
-            onEditFinancials={() => setPage('dashboard')}
             ledgerEntries={activeLedger}
+            onSaveProfileUpdate={handleSaveProgressiveUpdate}
+            onLogMonthlyKpi={handleLogMonthlyKpi}
             onUpsertLedgerEntry={handleUpsertLedgerEntry}
-            onAddLedgerBatch={handleAddLedgerBatch}
             onDeleteLedgerEntry={handleDeleteLedgerEntry}
-            onApplyLedgerTotals={handleApplyLedgerTotals}
+            onNavigatePath={navigatePath}
           />
         )}
 
-        {page === 'simulator' && (
-          <GrowthSimulatorPage
+        {route.kind === 'my-market' && (
+          <MyMarketSection
+            activeTab={route.tab}
+            onChangeTab={(tab) => navigatePath(`/my-market/${tab}`)}
             profile={activeProfile}
             analysis={analysis}
-            onAddExpenses={() => setPage('dashboard')}
-          />
-        )}
-
-        {page === 'comparison' && (
-          <BeforeAfterPage profile={activeProfile} analysis={analysis} />
-        )}
-
-        {page === 'customers' && (
-          <CustomerAnalysisPage
-            profile={activeProfile}
-            customerAnalysis={analysis.customerAnalysis}
-          />
-        )}
-
-        {page === 'opportunities' && (
-          <MarketOpportunitiesPage
-            profile={activeProfile}
-            analysis={analysis}
-            onNavigate={(p) => setPage(p)}
-          />
-        )}
-
-        {page === 'competitors' && (
-          <CompetitorsPage
-            profile={activeProfile}
-            analysis={analysis}
-            synthesis={analysis.competitorSynthesis}
             mapsApiKey={mapsApiKey}
             isResearching={isResearching}
             onRunResearch={(forceRefresh) =>
@@ -1370,93 +1062,67 @@ export default function App() {
             }
             onSaveResearchState={handleSaveAreaResearchState}
             onUpdateCompetitors={handleUpdateCompetitors}
-          />
-        )}
-
-        {page === 'presence' && (
-          <PresenceHubPage
-            profile={activeProfile}
-            drafts={activeDrafts}
-            onSaveProfile={handleSaveProgressiveUpdate}
-            onSaveDraft={handleSaveDraft}
-            onDeleteDraft={handleDeleteDraft}
-          />
-        )}
-
-        {page === 'voice' && (
-          <CustomerVoicePage
-            profile={activeProfile}
             feedbackRecords={activeFeedback}
             onAddFeedbackBatch={handleAddFeedbackBatch}
             onUpdateFeedback={handleUpdateFeedback}
             onDeleteFeedback={handleDeleteFeedback}
+            drafts={activeDrafts}
+            onSaveProfile={handleSaveProgressiveUpdate}
+            onSaveDraft={handleSaveDraft}
+            onDeleteDraft={handleDeleteDraft}
+            onCreateTaskFromTopic={handleCreateTaskFromTopic}
+            onNavigatePath={navigatePath}
           />
         )}
 
-        {page === 'reviews' && (
-          <BusinessReviewPage
-            profile={activeProfile}
-            analysis={analysis}
-            executionTasks={activeExecutionTasks}
-            reviews={activeReviews}
-            onSaveReview={handleSaveReview}
-            onNavigate={(p) => setPage(p)}
-          />
-        )}
-
-        {page === 'recommendations' && (
-          <StrategicRecommendationsPage
-            profile={activeProfile}
-            recommendations={analysis.topStrategicRecommendations}
-            convertedRecommendationIds={convertedRecommendationIds}
-            onConvertToTask={handleConvertRecommendationToTask}
-            onUpdateDecision={handleUpdateRecommendationDecision}
-            onAskConsultant={handleAskConsultantFromRec}
-          />
-        )}
-
-        {page === 'roadmap' && (
-          <RoadmapPage
-            profile={activeProfile}
-            roadmapTasks={analysis.roadmap}
-            executionTasks={activeExecutionTasks}
-            onUpsertTask={handleUpsertExecutionTask}
-            onDeleteTask={handleDeleteExecutionTask}
-            onToggleBaselineTask={handleToggleRoadmapTask}
-          />
-        )}
-
-        {page === 'kpis' && (
-          <KpiTrackingPage
-            profile={activeProfile}
-            analysis={analysis}
-            onUpdateKpiHistory={handleUpdateKpiHistory}
-          />
-        )}
-
-        {page === 'ask' && (
+        {route.kind === 'assistant' && (
           <AskLocalBizPage
             profile={activeProfile}
             analysis={analysis}
             executionTasks={activeExecutionTasks}
+            feedbackRecords={activeFeedback}
             onConvertAdviceToTask={handleConvertAdviceToTask}
+            onClearBusinessMemory={handleClearBusinessMemory}
             initialPrefillPrompt={askPrefillPrompt}
             onClearPrefill={() => setAskPrefillPrompt(null)}
+            onNavigatePath={navigatePath}
           />
         )}
 
-        {page === 'report' && <ReportPreviewPage profile={activeProfile} analysis={analysis} />}
+        {route.kind === 'actions' && (
+          <ActionsPage
+            profile={activeProfile}
+            analysis={analysis}
+            executionTasks={activeExecutionTasks}
+            convertedRecommendationIds={convertedRecommendationIds}
+            onConvertToTask={handleConvertRecommendationToTask}
+            onUpdateDecision={handleUpdateRecommendationDecision}
+            onAskConsultant={handleAskConsultantFromRec}
+            onUpsertTask={handleUpsertExecutionTask}
+            onDeleteTask={handleDeleteExecutionTask}
+            onNavigatePath={navigatePath}
+          />
+        )}
 
-        {page === 'account' && (
-          <AccountSettingsPage
+        {route.kind === 'settings' && (
+          <SettingsSection
+            activeTab={route.tab}
+            onChangeTab={(tab) => navigatePath(`/settings/${tab}`)}
+            activeProfile={activeProfile}
             savedProfiles={savedProfiles}
-            onNavigate={(p) => setPage(p)}
+            onSubmitProfile={(p) =>
+              handleSubmitProfile(p, 'Business profile updated', !p.discoveredResearch?.connected)
+            }
+            onRemoveSampleData={handleRemoveSampleData}
             onResetAllData={handleResetAll}
+            onNavigate={navigateLegacyPage}
+            onNavigatePath={navigatePath}
           />
         )}
 
-        {page === 'admin' && <AdminConsolePage />}
-      </Suspense>
+        {route.kind === 'admin' && <AdminConsolePage />}
+        </Suspense>
+      </PageTransition>
     </WorkspaceLayout>
   );
 
@@ -1471,5 +1137,13 @@ export default function App() {
         workspaceContent
       )}
     </>
+  );
+}
+
+export default function App() {
+  return (
+    <MotionConfig reducedMotion="user">
+      <AppInner />
+    </MotionConfig>
   );
 }

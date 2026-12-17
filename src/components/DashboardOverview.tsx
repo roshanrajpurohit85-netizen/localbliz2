@@ -1,647 +1,758 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { ArrowRight, CheckCircle2, Trash2 } from 'lucide-react';
 import {
-  AlertTriangle,
-  ArrowRight,
-  Award,
-  CheckCircle2,
-  CheckSquare,
-  ChevronDown,
-  Info,
-  MapPin,
-  Search,
-  ShieldCheck,
-  XCircle,
-} from 'lucide-react';
-import { AnalysisResult, AppPage, BusinessProfile, DataTrustCategory } from '../types/business';
-import { formatCurrency, formatNumber, formatPercent } from '../utils/formatters';
-import { HealthScoreGauge } from './HealthScoreGauge';
-import { HypothesisEvidenceDiagram } from './graphics/LocalBizVisuals';
-import { ProgressiveEnrichmentPanel } from './ProgressiveEnrichmentPanel';
-import { Button, MetricSparkCard, StatusLabel } from './ui/DesignSystem';
+  Area,
+  CartesianGrid,
+  ComposedChart,
+  Line,
+  ResponsiveContainer,
+  Tooltip as RechartsTooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import { computeFirstRunProgress } from '../routing/routes';
+import type {
+  AnalysisResult,
+  BusinessProfile,
+  ExecutionTask,
+  StrategicRecommendation,
+} from '../types/business';
+import {
+  formatCurrency,
+  formatDeltaPct,
+  formatPercent,
+  formatSignedCurrency,
+} from '../utils/formatters';
+import {
+  Button,
+  Card,
+  ChartWrapper,
+  EmptyState,
+  MetricTile,
+  SegmentedControl,
+  Stepper,
+  Tooltip,
+} from './ds';
+import {
+  EmptyStateArtwork,
+  FinancialCompositionGraphic,
+} from './graphics/LocalBizVisuals';
 
 interface DashboardOverviewProps {
   profile: BusinessProfile;
   analysis: AnalysisResult;
-  onNavigate: (page: AppPage) => void;
-  onSaveProfileUpdate: (updated: BusinessProfile, toastMsg: string) => void;
-  onRunResearch?: (forceRefresh?: boolean) => void;
-  isResearching?: boolean;
+  executionTasks: ExecutionTask[];
   executionTaskStats?: {
     total: number;
     completed: number;
     inProgress: number;
     delayed: number;
   };
+  onNavigatePath: (path: string) => void;
+  onStartRecommendation: (rec: StrategicRecommendation) => void;
+  onRemoveSampleData?: () => void;
 }
 
-function provenanceTone(
-  category: DataTrustCategory
-): 'positive' | 'warning' | 'critical' | 'ai' | 'neutral' {
-  switch (category) {
-    case 'Verified Information':
-      return 'positive';
-    case 'Estimated':
-      return 'warning';
-    case 'AI Interpretation':
-      return 'ai';
-    case 'Unavailable':
-      return 'neutral';
-    default:
-      return 'neutral';
-  }
-}
-
-function getGreeting(): string {
-  const hour = new Date().getHours();
-  if (hour < 12) return 'Good morning';
-  if (hour < 17) return 'Good afternoon';
-  return 'Good evening';
-}
+type PeriodFilter = '3M' | '6M' | '12M' | 'ALL';
 
 export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
   profile,
   analysis,
-  onNavigate,
-  onSaveProfileUpdate,
-  onRunResearch,
-  isResearching = false,
+  executionTasks,
   executionTaskStats,
+  onNavigatePath,
+  onStartRecommendation,
+  onRemoveSampleData,
 }) => {
-  const {
-    executive,
-    consultantDiagnosis,
-    intelligenceV2,
-    financials,
-    financialAlerts,
-    healthScore,
-    consultantSummary,
-    roadmap,
-    topStrategicRecommendations,
-  } = analysis;
+  const [period, setPeriod] = useState<PeriodFilter>('ALL');
+  const currency = profile.currencyCode || 'INR';
+  const { financials, healthScore, intelligenceV2, topStrategicRecommendations } = analysis;
+  const kpis = profile.kpiHistory || [];
 
-  const [showLedger, setShowLedger] = useState(false);
+  const filteredKpis = useMemo(() => {
+    if (period === '3M') return kpis.slice(-3);
+    if (period === '6M') return kpis.slice(-6);
+    if (period === '12M') return kpis.slice(-12);
+    return kpis;
+  }, [kpis, period]);
 
-  const completedCount =
-    executionTaskStats?.completed ??
-    roadmap.filter((t) => profile.completedTaskIds.includes(t.id)).length;
-  const totalTaskCount = executionTaskStats?.total ?? roadmap.length;
-  const { preliminaryOverview } = executive;
-  const currency = profile.currencyCode ?? 'INR';
-  const discoveredCount = profile.discoveredResearch?.connected
-    ? profile.discoveredResearch.competitors.length
-    : 0;
-  const offlineReport = profile.discoveredResearch?.offlineIntelligence ?? null;
-  const topRecommendation = topStrategicRecommendations[0] ?? null;
+  const latestKpi = filteredKpis.length >= 1 ? filteredKpis[filteredKpis.length - 1] : null;
+  const prevKpi = filteredKpis.length >= 2 ? filteredKpis[filteredKpis.length - 2] : null;
 
-  // Sparkline series strictly from verified KPI history (>= 2 recorded months)
-  const kpiSorted = profile.kpiHistory || [];
-  const revSpark = kpiSorted.length >= 2 ? kpiSorted.map((k) => k.revenue) : undefined;
-  const surplusSpark =
-    kpiSorted.length >= 2 ? kpiSorted.map((k) => k.revenue - k.expenses) : undefined;
-  const custSparkValues = kpiSorted
-    .map((k) => k.customers)
-    .filter((c): c is number => typeof c === 'number');
-  const custSpark = custSparkValues.length >= 2 ? custSparkValues : undefined;
+  const revDelta = useMemo(
+    () => (latestKpi && prevKpi ? formatDeltaPct(latestKpi.revenue, prevKpi.revenue) : null),
+    [latestKpi, prevKpi]
+  );
+  const profitDelta = useMemo(() => {
+    if (!latestKpi || !prevKpi) return null;
+    return formatDeltaPct(latestKpi.revenue - latestKpi.expenses, prevKpi.revenue - prevKpi.expenses);
+  }, [latestKpi, prevKpi]);
+
+  const marginDelta = useMemo(() => {
+    if (!latestKpi || !prevKpi || latestKpi.revenue === 0 || prevKpi.revenue === 0) return null;
+    const currM = ((latestKpi.revenue - latestKpi.expenses) / latestKpi.revenue) * 100;
+    const prevM = ((prevKpi.revenue - prevKpi.expenses) / prevKpi.revenue) * 100;
+    const diff = Math.round((currM - prevM) * 10) / 10;
+    const sign = diff > 0 ? '+' : '';
+    return {
+      label: `${sign}${diff} pts`,
+      direction: (diff > 0 ? 'up' : diff < 0 ? 'down' : 'flat') as 'up' | 'down' | 'flat',
+    };
+  }, [latestKpi, prevKpi]);
+
+  const chartData = useMemo(
+    () =>
+      filteredKpis.map((row) => ({
+        month: row.monthLabel,
+        revenue: row.revenue,
+        expenses: row.expenses,
+        profit: row.revenue - row.expenses,
+      })),
+    [filteredKpis]
+  );
+
+  const revSpark = useMemo(() => chartData.map((d) => d.revenue), [chartData]);
+  const profitSpark = useMemo(() => chartData.map((d) => d.profit), [chartData]);
+  const marginSpark = useMemo(
+    () => chartData.map((d) => (d.revenue > 0 ? ((d.revenue - d.expenses) / d.revenue) * 100 : 0)),
+    [chartData]
+  );
+
+  const chartFindingTitle = useMemo(() => {
+    if (chartData.length < 2) return 'Monthly financial breakdown';
+    const first = chartData[0];
+    const last = chartData[chartData.length - 1];
+    const profDiff = last.profit - first.profit;
+    const verb = profDiff >= 0 ? 'rose' : 'fell';
+    return `Profit ${verb} ${formatCurrency(Math.abs(profDiff), currency)} from ${first.month} to ${last.month}`;
+  }, [chartData, currency]);
+
+  const progress = useMemo(
+    () => computeFirstRunProgress(profile, executionTasks),
+    [profile, executionTasks]
+  );
+
+  // Single concise Key Insight
+  const keyInsight = useMemo(() => {
+    if (latestKpi && prevKpi) {
+      const revDiff = latestKpi.revenue - prevKpi.revenue;
+      const expDiff = latestKpi.expenses - prevKpi.expenses;
+      const profDiff = revDiff - expDiff;
+      if (revDiff > 0 && profDiff < 0) {
+        return {
+          title: `Sales up ${formatCurrency(revDiff, currency)}, profit down ${formatCurrency(Math.abs(profDiff), currency)}`,
+          body: `Expenses grew ${formatCurrency(expDiff, currency)} between ${prevKpi.monthLabel} and ${latestKpi.monthLabel}. Inspect cost lines before raising spend.`,
+          linkLabel: 'Inspect expenses',
+          path: '/my-business/expenses',
+          tone: 'text-[#8A4F0B]',
+        };
+      }
+      return {
+        title: `Profit moved ${formatSignedCurrency(profDiff, currency)}`,
+        body: `Sales shifted ${formatSignedCurrency(revDiff, currency)} and expenses ${formatSignedCurrency(expDiff, currency)} vs ${prevKpi.monthLabel}.`,
+        linkLabel: 'Open revenue tab',
+        path: '/my-business/revenue',
+        tone: profDiff < 0 ? 'text-[#8A4F0B]' : 'text-[#0B7A6F]',
+      };
+    }
+
+    const rel = intelligenceV2?.relationships?.[0];
+    if (rel) {
+      return {
+        title: rel.patternTitle,
+        body: rel.diagnosis,
+        linkLabel: 'See diagnosis',
+        path: '/my-business/profitability',
+        tone: 'text-[#0B7A6F]',
+      };
+    }
+
+    const hyp = intelligenceV2?.hypotheses?.[0];
+    if (hyp) {
+      return {
+        title: hyp.issueTitle,
+        body: hyp.statement,
+        linkLabel: 'Review evidence',
+        path: '/my-business/profitability',
+        tone: 'text-[#0B7A6F]',
+      };
+    }
+
+    return null;
+  }, [latestKpi, prevKpi, currency, intelligenceV2]);
+
+  // Single concise Top Opportunity
+  const topOpportunity = useMemo(() => {
+    const opp = analysis.marketOpportunities?.[0];
+    if (opp) {
+      return {
+        title: opp.title,
+        body: opp.actionSummary,
+        linkLabel: 'Open market report',
+        path: '/my-market/market-analysis',
+      };
+    }
+    const altRec = topStrategicRecommendations[1] ?? topStrategicRecommendations[0];
+    if (altRec) {
+      return {
+        title: altRec.title,
+        body: altRec.expectedImpact || altRec.recommendedAction,
+        linkLabel: 'View actions',
+        path: '/actions',
+      };
+    }
+    if (analysis.executive?.biggestOpportunity) {
+      return {
+        title: 'Growth focus',
+        body: analysis.executive.biggestOpportunity,
+        linkLabel: 'Explore options',
+        path: '/actions',
+      };
+    }
+    return null;
+  }, [analysis.marketOpportunities, analysis.executive, topStrategicRecommendations]);
+
+  const topRec = useMemo(() => {
+    const active = topStrategicRecommendations.filter(
+      (r) => profile.recommendationDecisions?.[r.id]?.status !== 'rejected'
+    );
+    return active[0] ?? topStrategicRecommendations[0] ?? null;
+  }, [topStrategicRecommendations, profile.recommendationDecisions]);
+
+  const openTasks = useMemo(
+    () => executionTasks.filter((t) => t.status !== 'Completed' && t.status !== 'Archived'),
+    [executionTasks]
+  );
+
+  const scorePct = Math.max(0, Math.min(100, healthScore.overallScore));
+  const healthExplanation = useMemo(() => {
+    if (!financials.hasCoreFinancials) {
+      return 'Add sales and expenses to compute your margin-weighted score.';
+    }
+    return `Strongest in ${healthScore.strongestArea.toLowerCase()}; held back most by ${healthScore.weakestArea.toLowerCase()}.`;
+  }, [financials.hasCoreFinancials, healthScore]);
+
+  const totalTasks = executionTaskStats?.total ?? executionTasks.length;
+  const completedTasks = executionTaskStats?.completed ?? 0;
+  const taskPct = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+
+  const hasNumbers = financials.hasCoreFinancials || kpis.length > 0;
+  const fixedCosts = financials.estimatedFixedCosts ?? (financials.monthlyRent ?? 0) + (financials.employeeExpenses ?? 0);
+  const variableCosts =
+    financials.estimatedVariableCosts ??
+    Math.max(0, (financials.monthlyOperatingExpenses ?? 0) - fixedCosts);
+
+  // Honest 4th KPI tile: customer count -> logged remarks -> health score
+  const feedbackCount = profile.customerFeedback?.length ?? 0;
+  const monthlyCustomers = financials.estimatedMonthlyCustomers ?? latestKpi?.customers ?? null;
+  const customerSpark = useMemo(
+    () => filteredKpis.map((r) => r.customers).filter((v): v is number => typeof v === 'number'),
+    [filteredKpis]
+  );
+
+  const fourthKpi = useMemo(() => {
+    if (monthlyCustomers !== null) {
+      return {
+        label: 'Customer activity',
+        value: monthlyCustomers.toLocaleString('en-IN'),
+        numericValue: monthlyCustomers,
+        formatValue: (n: number) => Math.round(n).toLocaleString('en-IN'),
+        sub: latestKpi?.customers !== null && latestKpi?.customers !== undefined ? latestKpi.monthLabel : 'Est. monthly',
+        prov: profile.isDemo ? 'Sample data' : 'Entered by you',
+        spark: customerSpark.length >= 2 ? customerSpark : undefined,
+        path: '/my-market/customers',
+      };
+    }
+    if (feedbackCount > 0) {
+      return {
+        label: 'Customer activity',
+        value: String(feedbackCount),
+        numericValue: feedbackCount,
+        formatValue: (n: number) => String(Math.round(n)),
+        sub: 'Logged remarks',
+        prov: 'Entered by you',
+        spark: undefined,
+        path: '/my-market/customers',
+      };
+    }
+    return {
+      label: 'Health score',
+      value: `${scorePct}/100`,
+      numericValue: scorePct,
+      formatValue: (n: number) => `${Math.round(n)}/100`,
+      sub: healthScore.bandLabel,
+      prov: profile.isDemo ? 'Sample data' : 'Calculated',
+      spark: undefined,
+      path: '/my-business/health-swot',
+    };
+  }, [monthlyCustomers, latestKpi, profile.isDemo, customerSpark, feedbackCount, scorePct, healthScore.bandLabel]);
 
   return (
     <div className="space-y-6">
-      {/* 1. Calm Welcome & Plain-English Business Summary */}
-      <section className="bg-white border border-[#E7E9EE] rounded-[16px] p-6 elevation-1 space-y-4">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="text-xs font-semibold text-[#0F766E]">
-              {executive.industry} · {executive.location}
-              {profile.isDemo ? ' · Illustrative Demo Store' : ''}
-            </div>
-            <h2 className="type-page-heading text-[#10131B]">
-              {getGreeting()} — {executive.businessName}
-            </h2>
-            <p className="text-sm text-[#727987]">
-              Here is a plain summary of how your business is doing, what needs attention, and the
-              best next step to focus on.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <Button variant="secondary" size="sm" onClick={() => onNavigate('kpis')}>
-              Compare Monthly Revenue
+      {/* Quiet sample-data strip with 1-click removal */}
+      {profile.isDemo && (
+        <div className="rounded-[10px] border border-[#F3D19C] bg-[#FDF6EC] px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <p className="text-[13px] text-[#171B24] text-left">
+            <span className="font-semibold text-[#8A4F0B]">Sample data · </span>
+            Viewing fictional shop <strong>{profile.businessName}</strong>.
+          </p>
+          <div className="flex items-center gap-2 shrink-0">
+            <Button variant="secondary" size="sm" onClick={() => onNavigatePath('/onboarding')}>
+              Add my shop
             </Button>
-            <Button variant="primary" size="sm" onClick={() => onNavigate('ask')}>
-              Ask AI Assistant
-            </Button>
-          </div>
-        </div>
-
-        <div className="p-4 rounded-[12px] bg-[#F5F6F8] border border-[#E7E9EE] text-sm text-[#171B24] leading-relaxed space-y-1.5">
-          <p className="font-medium text-[#10131B]">{consultantDiagnosis.whatIsHappening}</p>
-          {executive.narrative[0] && (
-            <p className="text-xs text-[#727987]">{executive.narrative[0]}</p>
-          )}
-        </div>
-      </section>
-
-      {/* Preliminary Guided Prompt when key numbers or local scan are still missing */}
-      {preliminaryOverview.isPreliminary && (
-        <section className="bg-[#E7A85C]/10 border border-[#E7A85C]/40 rounded-[16px] p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="text-xs font-semibold text-amber-900">
-              Early Summary · Add a few more details for deeper advice
-            </div>
-            <p className="text-sm text-[#171B24]">
-              You started fast with basic shop info. Add your monthly sales and expenses below, or
-              run a nearby competitor check so every recommendation reflects your real numbers.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2 shrink-0">
-            {onRunResearch && !discoveredCount && !isResearching && (
-              <Button variant="primary" size="sm" onClick={() => onRunResearch(false)}>
-                Find Nearby Competitors
+            {onRemoveSampleData && (
+              <Button variant="ghost" size="sm" onClick={onRemoveSampleData}>
+                <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                <span>Remove</span>
               </Button>
             )}
-            <Button variant="secondary" size="sm" onClick={() => onNavigate('financials')}>
-              Add Sales &amp; Costs
-            </Button>
           </div>
-        </section>
+        </div>
       )}
 
-      {/* 2. Question 1: How is my business performing? (4 Clear Key Metrics) */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-[#727987]">
-            How Your Business Is Performing
-          </h3>
-          <button
-            type="button"
-            onClick={() => onNavigate('financials')}
-            className="text-xs font-semibold text-[#0F766E] hover:text-[#10131B] cursor-pointer"
+      {/* Header + Period Filter */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div className="text-left space-y-1">
+          <h1 className="type-page text-[#10131B]">Business Overview</h1>
+          <p className="text-[14px] text-[#575E6B]">
+            Your business at a glance · {profile.businessName}
+            {profile.location ? `, ${profile.location}` : ''}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {kpis.length >= 2 && (
+            <SegmentedControl<PeriodFilter>
+              ariaLabel="Filter chart period"
+              activeId={period}
+              onChange={setPeriod}
+              items={[
+                { id: '3M', label: '3M' },
+                { id: '6M', label: '6M' },
+                { id: '12M', label: '12M' },
+                { id: 'ALL', label: 'All' },
+              ]}
+            />
+          )}
+          <Button
+            variant={!hasNumbers ? 'primary' : 'secondary'}
+            size="sm"
+            onClick={() => onNavigatePath('/my-business/overview')}
           >
-            View full finances →
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <MetricSparkCard
-            label="Monthly Sales"
-            value={formatCurrency(financials.monthlyRevenue, currency, 'Not entered yet')}
-            sublabel={
-              financials.monthlyRevenue !== null
-                ? `Goal (+${financials.targetGrowthPercentage}%): ${formatCurrency(
-                    financials.monthlyRevenueTarget,
-                    currency
-                  )}`
-                : 'Add sales in the checklist below'
-            }
-            tone="neutral"
-            sparkValues={revSpark}
-          />
-          <MetricSparkCard
-            label="Estimated Monthly Profit"
-            value={formatCurrency(
-              financials.grossOperatingSurplus,
-              currency,
-              'Add expenses to see'
-            )}
-            sublabel={`Profit Margin: ${formatPercent(
-              financials.operatingMarginPct,
-              1,
-              'Not entered yet'
-            )}`}
-            tone={
-              financials.grossOperatingSurplus === null
-                ? 'neutral'
-                : financials.grossOperatingSurplus >= 0
-                  ? 'positive'
-                  : 'negative'
-            }
-            sparkValues={surplusSpark}
-          />
-          <MetricSparkCard
-            label="Costs vs. Sales"
-            value={formatPercent(financials.expenseRatioPct, 1, 'Add expenses to see')}
-            sublabel={`Break-even sales: ${formatCurrency(
-              financials.estimatedBreakEvenRevenue,
-              currency,
-              'Not entered yet'
-            )}`}
-            tone="neutral"
-          />
-          <MetricSparkCard
-            label="Monthly Customers"
-            value={formatNumber(financials.estimatedMonthlyCustomers, 'Not entered yet')}
-            sublabel={`Average bill: ${formatCurrency(
-              financials.calculatedAvgTransactionValue ?? financials.reportedAvgTransactionValue,
-              currency,
-              'Not entered yet'
-            )}`}
-            tone="teal"
-            sparkValues={custSpark}
-          />
-        </div>
-      </section>
-
-      {/* 3. Question 3: Your Next Best Action (One Clear Focal Card) + Local Market & Action Summary */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        {topRecommendation && (
-          <div className="lg:col-span-6 bg-[#10131B] text-white rounded-[16px] p-6 border border-white/10 flex flex-col justify-between gap-4">
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="inline-flex items-center gap-1.5 font-semibold text-[#13B8A6]">
-                  <Award className="w-4 h-4" />
-                  <span>Your Next Best Action</span>
-                </span>
-                <span className="font-mono-num text-slate-400">
-                  {topRecommendation.priority} Priority · Cost {topRecommendation.estimatedCost}
-                </span>
-              </div>
-              <h3 className="font-display font-bold text-lg sm:text-xl text-white leading-snug">
-                {topRecommendation.title}
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                {topRecommendation.recommendedAction}
-              </p>
-              <div className="text-xs text-slate-400 pt-1 space-y-1.5">
-                <div>
-                  <strong className="text-slate-200">Why it helps: </strong>
-                  {topRecommendation.expectedImpact}
-                </div>
-                {topRecommendation.whyPrioritizedOverAlternatives && (
-                  <div className="text-[#5EEAD4]">
-                    <strong>Why #1 now: </strong>
-                    {topRecommendation.whyPrioritizedOverAlternatives}
-                  </div>
-                )}
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-2.5 pt-3 border-t border-white/10">
-              <Button variant="teal" size="sm" onClick={() => onNavigate('roadmap')}>
-                Create an Action Plan
-              </Button>
-              <button
-                type="button"
-                onClick={() => onNavigate('recommendations')}
-                className="h-9 px-3.5 text-xs font-semibold text-white border border-white/20 hover:bg-white/10 rounded-[8px] transition-colors cursor-pointer"
-              >
-                See All Recommendations
-              </button>
-            </div>
-          </div>
-        )}
-
-        <div className="lg:col-span-3 bg-white border border-[#E7E9EE] rounded-[16px] p-5 elevation-1 flex flex-col justify-between gap-4">
-          <div className="space-y-2">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0F766E]">
-              <MapPin className="w-3.5 h-3.5" />
-              <span>Local Market &amp; Coverage</span>
-            </div>
-            <div className="font-mono-num text-2xl font-bold text-[#171B24]">
-              {discoveredCount > 0 ? `${discoveredCount} Online Peers` : 'Not Scanned'}
-            </div>
-            <p className="text-xs text-[#727987] leading-relaxed">
-              {discoveredCount > 0
-                ? `Online-listed businesses mapped around ${executive.location}.`
-                : 'Automatically find competing shops within 500 m to 10 km.'}
-            </p>
-            {offlineReport ? (
-              <div className="pt-2 border-t border-[#E7E9EE] space-y-1 text-[11px]">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[#727987]">Physical Activity</span>
-                  <span className="font-semibold text-[#10131B]">
-                    {offlineReport.overallCommercialPotential} Potential
-                  </span>
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[#727987]">Map Coverage</span>
-                  <span className="font-medium text-[#0F766E]">
-                    {offlineReport.dataCoverageStatus}
-                  </span>
-                </div>
-                {offlineReport.offlineGapEstimate.status === 'validated_estimate' &&
-                  offlineReport.offlineGapEstimate.estimatedTotalPhysicalMin !== null && (
-                    <div className="font-mono-num text-[#10131B] font-semibold pt-0.5">
-                      Est. Physical Market:{' '}
-                      {offlineReport.offlineGapEstimate.estimatedTotalPhysicalMin}–
-                      {offlineReport.offlineGapEstimate.estimatedTotalPhysicalMax} shops (Survey)
-                    </div>
-                  )}
-              </div>
-            ) : (
-              discoveredCount > 0 && (
-                <div className="pt-1 text-[11px] text-[#727987]">
-                  Open-map offline activity scan not run yet.
-                </div>
-              )
-            )}
-          </div>
-          <Button variant="secondary" size="sm" onClick={() => onNavigate('competitors')}>
-            <Search className="w-3.5 h-3.5 text-[#0F766E]" />
-            <span>{discoveredCount > 0 ? 'Explore Market Map' : 'Find Nearby Competitors'}</span>
+            {hasNumbers ? 'Update numbers' : 'Add your numbers'}
           </Button>
-        </div>
-
-        <div className="lg:col-span-3 bg-white border border-[#E7E9EE] rounded-[16px] p-5 elevation-1 flex flex-col justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0F766E]">
-              <CheckSquare className="w-3.5 h-3.5" />
-              <span>Your Action Progress</span>
-            </div>
-            <div className="font-mono-num text-2xl font-bold text-[#171B24]">
-              {completedCount} of {totalTaskCount} Done
-            </div>
-            <p className="text-xs text-[#727987] leading-relaxed">
-              {executionTaskStats && executionTaskStats.inProgress > 0
-                ? `${executionTaskStats.inProgress} task(s) currently in progress.`
-                : 'Turn recommendations into clear weekly tasks.'}
-            </p>
-          </div>
-          <Button variant="secondary" size="sm" onClick={() => onNavigate('roadmap')}>
-            Open Action Plan
-          </Button>
-        </div>
-      </section>
-
-      {/* 4. Business Health Score Explained Plainly */}
-      <HealthScoreGauge healthScore={healthScore} />
-
-      {/* 5. What Needs Attention & Practical Next Steps */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-7 bg-white border border-[#E7E9EE] rounded-[16px] p-6 elevation-1 space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <h3 className="font-display font-bold text-lg text-[#171B24]">
-                What Needs Your Attention
-              </h3>
-              <p className="text-xs text-[#727987]">
-                Top concerns based only on the numbers and local data we have so far
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('financials')}
-              className="text-xs font-semibold text-[#0F766E] hover:text-[#10131B] cursor-pointer"
-            >
-              Inspect Numbers →
-            </button>
-          </div>
-
-          <div className="space-y-3">
-            {consultantDiagnosis.unnoticedProblems.slice(0, 2).map((prob, i) => (
-              <div
-                key={`prob-${i}`}
-                className="p-4 rounded-[12px] border border-[#E7E9EE] bg-[#F5F6F8]/60 text-xs space-y-1.5"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-sm text-[#171B24]">{prob.title}</span>
-                  <StatusLabel
-                    tone={prob.severity === 'Critical' ? 'critical' : 'warning'}
-                    label={prob.severity}
-                  />
-                </div>
-                <p className="text-[#171B24] leading-relaxed">{prob.explanation}</p>
-                <div className="text-[#727987]">
-                  <strong className="text-[#171B24]">Why it matters:</strong> {prob.ifIgnored}
-                </div>
-              </div>
-            ))}
-
-            {financialAlerts.slice(0, 2).map((alert) => {
-              const Icon =
-                alert.severity === 'positive'
-                  ? CheckCircle2
-                  : alert.severity === 'critical'
-                    ? XCircle
-                    : alert.severity === 'warning'
-                      ? AlertTriangle
-                      : Info;
-              const style =
-                alert.severity === 'positive'
-                  ? 'border-emerald-200 bg-emerald-50/60 text-emerald-950'
-                  : alert.severity === 'critical'
-                    ? 'border-red-200 bg-red-50/60 text-red-950'
-                    : alert.severity === 'warning'
-                      ? 'border-[#E7A85C]/50 bg-[#E7A85C]/10 text-amber-950'
-                      : 'border-[#E7E9EE] bg-[#F5F6F8] text-[#171B24]';
-
-              return (
-                <div key={alert.id} className={`border rounded-[12px] p-3.5 ${style}`}>
-                  <div className="flex items-start gap-2.5">
-                    <Icon className="w-4 h-4 mt-0.5 shrink-0" />
-                    <div className="min-w-0">
-                      <div className="text-sm font-semibold">{alert.title}</div>
-                      <p className="mt-0.5 text-xs opacity-90 leading-relaxed">{alert.detail}</p>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="lg:col-span-5 bg-white border border-[#E7E9EE] rounded-[16px] p-6 elevation-1 flex flex-col justify-between space-y-4">
-          <div className="space-y-3">
-            <div className="text-xs text-[#0F766E] font-semibold">30-to-90-Day Direction</div>
-            <h3 className="font-display font-bold text-lg text-[#171B24]">
-              Focus Plan for {executive.businessName}
-            </h3>
-            <p className="text-sm text-[#171B24] leading-relaxed">
-              {consultantSummary.consultantConclusion}
-            </p>
-            <div className="pt-3 border-t border-[#E7E9EE] space-y-2.5 text-xs text-[#727987]">
-              <div>
-                <span className="font-semibold text-[#171B24]">Next 30 Days: </span>
-                {consultantSummary.shortTermPriorities}
-              </div>
-              <div>
-                <span className="font-semibold text-[#171B24]">Next 60–90 Days: </span>
-                {consultantSummary.longTermStrategy}
-              </div>
-            </div>
-          </div>
-
-          <div className="pt-3 border-t border-[#E7E9EE] flex flex-wrap gap-2">
-            <Button variant="primary" size="sm" onClick={() => onNavigate('voice')}>
-              View Customer Feedback
-            </Button>
-            <Button variant="secondary" size="sm" onClick={() => onNavigate('report')}>
-              Generate Business Report
-            </Button>
-          </div>
         </div>
       </div>
 
-      {/* 5b. Intelligence Engine 2.0 — Cross-Metric Signals, Hypotheses & Guardrails */}
-      {intelligenceV2 && (
-        <section className="bg-white border border-[#E7E9EE] rounded-[16px] p-6 elevation-1 space-y-5">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <div className="text-xs font-semibold text-[#0F766E]">
-                Intelligence Engine 2.0 · {intelligenceV2.industryFrameworkApplied}
+      {/* 4 Clickable KPI Tiles with once-per-session count-up & real-data sparklines */}
+      <section aria-label="Key monthly figures" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <MetricTile
+          label="Total revenue"
+          glossaryKey="revenue"
+          value={formatCurrency(financials.monthlyRevenue, currency)}
+          numericValue={financials.monthlyRevenue}
+          formatValue={(n) => formatCurrency(Math.round(n), currency)}
+          animateKey={`${profile.id}-kpi-rev-${period}`}
+          sparkline={revSpark}
+          delta={revDelta ? { label: revDelta.label, direction: revDelta.direction } : null}
+          subtext={prevKpi ? `vs ${prevKpi.monthLabel}` : undefined}
+          deltaFallback="No previous month"
+          provenance={{ variant: profile.isDemo ? 'sample' : 'entered' }}
+          onClick={() => onNavigatePath('/my-business/revenue')}
+        />
+        <MetricTile
+          label="Profit"
+          glossaryKey="profit"
+          value={formatCurrency(financials.grossOperatingSurplus, currency)}
+          numericValue={financials.grossOperatingSurplus}
+          formatValue={(n) => formatCurrency(Math.round(n), currency)}
+          animateKey={`${profile.id}-kpi-prof-${period}`}
+          sparkline={profitSpark}
+          valueTone={
+            financials.grossOperatingSurplus === null
+              ? 'default'
+              : financials.isDeficit
+                ? 'negative'
+                : 'positive'
+          }
+          delta={profitDelta ? { label: profitDelta.label, direction: profitDelta.direction } : null}
+          subtext={prevKpi ? `vs ${prevKpi.monthLabel}` : undefined}
+          deltaFallback="No previous month"
+          provenance={{ variant: profile.isDemo ? 'sample' : 'calculated' }}
+          onClick={() => onNavigatePath('/my-business/profitability')}
+        />
+        <MetricTile
+          label="Profit margin"
+          glossaryKey="profitMargin"
+          value={formatPercent(financials.operatingMarginPct)}
+          numericValue={financials.operatingMarginPct}
+          formatValue={(n) => formatPercent(Math.round(n * 10) / 10)}
+          animateKey={`${profile.id}-kpi-margin-${period}`}
+          sparkline={marginSpark}
+          valueTone={
+            financials.operatingMarginPct === null
+              ? 'default'
+              : financials.operatingMarginPct < 10
+                ? 'negative'
+                : financials.operatingMarginPct < 18
+                  ? 'warning'
+                  : 'positive'
+          }
+          delta={marginDelta}
+          subtext={prevKpi ? `vs ${prevKpi.monthLabel}` : undefined}
+          deltaFallback="No previous month"
+          provenance={{ variant: profile.isDemo ? 'sample' : 'calculated' }}
+          onClick={() => onNavigatePath('/my-business/profitability')}
+        />
+        <MetricTile
+          label={fourthKpi.label}
+          value={fourthKpi.value}
+          numericValue={fourthKpi.numericValue}
+          formatValue={fourthKpi.formatValue}
+          animateKey={`${profile.id}-kpi-4-${fourthKpi.label}`}
+          sparkline={fourthKpi.spark}
+          deltaFallback={fourthKpi.sub}
+          provenance={{ variant: profile.isDemo ? 'sample' : 'calculated', label: fourthKpi.prov }}
+          onClick={() => onNavigatePath(fourthKpi.path)}
+        />
+      </section>
+
+      {/* Asymmetric Command Row: Trend Chart (8) + Key Insight & Top Opportunity (4) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <div className="lg:col-span-8">
+          {chartData.length >= 2 ? (
+            <ChartWrapper
+              findingTitle={chartFindingTitle}
+              period={`${chartData.length} logged months · Revenue, expenses & profit`}
+              source={profile.isDemo ? 'Sample data' : 'Entered by you'}
+              provenanceVariant={profile.isDemo ? 'sample' : 'entered'}
+              className="h-full"
+            >
+              <div className="h-[268px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <ComposedChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="dashRevGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#18243A" stopOpacity={0.14} />
+                        <stop offset="100%" stopColor="#18243A" stopOpacity={0.01} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid stroke="#E7E9EE" strokeDasharray="3 3" vertical={false} />
+                    <XAxis
+                      dataKey="month"
+                      tick={{ fontSize: 11, fill: '#575E6B' }}
+                      axisLine={{ stroke: '#E7E9EE' }}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      tick={{ fontSize: 11, fill: '#575E6B' }}
+                      axisLine={false}
+                      tickLine={false}
+                      width={58}
+                      tickFormatter={(v: number) => {
+                        if (Math.abs(v) >= 100000) return `${(v / 100000).toFixed(1)}L`;
+                        if (Math.abs(v) >= 1000) return `${Math.round(v / 1000)}k`;
+                        return String(v);
+                      }}
+                    />
+                    <RechartsTooltip
+                      contentStyle={{
+                        backgroundColor: '#10131B',
+                        border: '1px solid #242A35',
+                        borderRadius: '8px',
+                        color: '#FFFFFF',
+                        fontSize: '12px',
+                      }}
+                      labelStyle={{ color: '#A8B0BE', marginBottom: '4px' }}
+                      formatter={(value: unknown, name: unknown) => [
+                        formatCurrency(Number(value), currency),
+                        String(name),
+                      ]}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="revenue"
+                      name="Revenue"
+                      stroke="#18243A"
+                      strokeWidth={2}
+                      fill="url(#dashRevGrad)"
+                      isAnimationActive
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="expenses"
+                      name="Expenses"
+                      stroke="#D97706"
+                      strokeWidth={1.75}
+                      dot={false}
+                      strokeDasharray="4 4"
+                      isAnimationActive
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="profit"
+                      name="Profit"
+                      stroke="#13B8A6"
+                      strokeWidth={2.25}
+                      dot={{ r: 3, fill: '#13B8A6', strokeWidth: 0 }}
+                      activeDot={{ r: 5 }}
+                      isAnimationActive
+                    />
+                  </ComposedChart>
+                </ResponsiveContainer>
               </div>
-              <h3 className="font-display font-bold text-lg text-[#10131B] mt-0.5">
-                Root-Cause Hypotheses, Cross-Metric Signals &amp; Guardrails
-              </h3>
-              <p className="text-xs text-[#727987] mt-0.5">
-                {intelligenceV2.adaptiveConstraintSummary}
-              </p>
+              <div className="flex flex-wrap items-center gap-5 pt-3 text-[12px] text-[#575E6B]">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-3 h-[2px] bg-[#18243A] inline-block" aria-hidden="true" />
+                  Revenue
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-3 h-[2px] bg-[#D97706] inline-block" aria-hidden="true" />
+                  Expenses
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-3 h-[2px] bg-[#13B8A6] inline-block" aria-hidden="true" />
+                  Profit
+                </span>
+              </div>
+            </ChartWrapper>
+          ) : hasNumbers && (financials.monthlyRevenue ?? 0) > 0 ? (
+            <ChartWrapper
+              findingTitle="Monthly sales composition"
+              period="Add a second month to display trend lines"
+              action={
+                <Button variant="secondary" size="sm" onClick={() => onNavigatePath('/my-business/overview')}>
+                  Log a month
+                </Button>
+              }
+              className="h-full"
+            >
+              <FinancialCompositionGraphic
+                revenue={financials.monthlyRevenue ?? 0}
+                fixedCosts={fixedCosts}
+                variableCosts={variableCosts}
+                surplus={financials.grossOperatingSurplus ?? 0}
+              />
+            </ChartWrapper>
+          ) : (
+            <EmptyState
+              illustration={<EmptyStateArtwork />}
+              title="No monthly figures yet"
+              description="Add last month’s sales and expenses to see revenue trends, margin breakdown, and tailored insights."
+              actionLabel="Log a month"
+              onAction={() => onNavigatePath('/my-business/overview')}
+            />
+          )}
+        </div>
+
+        <div className="lg:col-span-4 flex flex-col gap-5">
+          {/* Key Insight */}
+          <Card padding="md" className="flex-1 flex flex-col justify-between gap-3">
+            <div className="space-y-1.5">
+              <p className={`ds-label ${keyInsight?.tone ?? 'text-[#0B7A6F]'}`}>Key insight</p>
+              {keyInsight ? (
+                <>
+                  <h2 className="type-card text-[#10131B]">{keyInsight.title}</h2>
+                  <p className="text-[13.5px] text-[#575E6B] leading-[1.5] line-clamp-3">
+                    {keyInsight.body}
+                  </p>
+                </>
+              ) : (
+                <p className="text-[13.5px] text-[#575E6B]">
+                  Add two months of numbers to highlight what drove your profit shift.
+                </p>
+              )}
             </div>
-            <div className="w-full md:w-64 shrink-0">
-              <HypothesisEvidenceDiagram
-                hypothesesCount={intelligenceV2.hypotheses.length}
-                contradictionCount={intelligenceV2.conflictingInputs.length}
-                confidenceLabel={executive.confidenceLevel}
+            {keyInsight && (
+              <button
+                type="button"
+                onClick={() => onNavigatePath(keyInsight.path)}
+                className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#0B7A6F] hover:underline cursor-pointer w-fit"
+              >
+                <span>{keyInsight.linkLabel}</span>
+                <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            )}
+          </Card>
+
+          {/* Top Opportunity */}
+          <Card padding="md" className="flex-1 flex flex-col justify-between gap-3">
+            <div className="space-y-1.5">
+              <p className="ds-label text-[#8A4F0B]">Top opportunity</p>
+              {topOpportunity ? (
+                <>
+                  <h2 className="type-card text-[#10131B]">{topOpportunity.title}</h2>
+                  <p className="text-[13.5px] text-[#575E6B] leading-[1.5] line-clamp-3">
+                    {topOpportunity.body}
+                  </p>
+                </>
+              ) : (
+                <p className="text-[13.5px] text-[#575E6B]">
+                  Run a competitor lookup or add monthly figures to surface opportunities.
+                </p>
+              )}
+            </div>
+            {topOpportunity && (
+              <button
+                type="button"
+                onClick={() => onNavigatePath(topOpportunity.path)}
+                className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#8A4F0B] hover:underline cursor-pointer w-fit"
+              >
+                <span>{topOpportunity.linkLabel}</span>
+                <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            )}
+          </Card>
+        </div>
+      </div>
+
+      {/* Bottom Row: Next Action + Business Health (7) | Open Tasks + Setup (5) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="lg:col-span-7 space-y-5">
+          {topRec ? (
+            <div className="rounded-[12px] ds-stage-midnight border border-[#242A35] p-6 text-white space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="ds-label text-[#5EEAD4]">Next action</span>
+                <span className="text-[12px] text-[#A8B0BE]">
+                  {topRec.difficulty} effort · {topRec.timeRequired} · {topRec.estimatedCost}
+                </span>
+              </div>
+              <div className="space-y-1.5">
+                <h2 className="type-subsection text-white">{topRec.title}</h2>
+                <p className="text-[14px] text-[#A8B0BE] leading-[1.55] max-w-2xl">
+                  {topRec.recommendedAction}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                {/* SINGLE PRIMARY TEAL CTA WHEN NUMBERS EXIST */}
+                <Button
+                  variant={hasNumbers ? 'primary' : 'secondary'}
+                  onClick={() => {
+                    onStartRecommendation(topRec);
+                    onNavigatePath('/actions');
+                  }}
+                >
+                  <span>Start action</span>
+                  <ArrowRight className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                </Button>
+                <Button variant="outline-light" onClick={() => onNavigatePath('/actions')}>
+                  All actions
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <EmptyState
+              illustration={<EmptyStateArtwork />}
+              title="No recommendation yet"
+              description="Enter monthly numbers to generate your top priority step."
+            />
+          )}
+
+          {/* Compact Business Health horizontal bar */}
+          <Card padding="md" className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="inline-flex items-center gap-2">
+                <span className="type-card text-[#10131B]">Business health</span>
+                <Tooltip
+                  text="0–100 score across finances, marketing, customers, online presence, and planning. Missing areas are omitted."
+                  label="Explain health score"
+                />
+                <span className="text-[12.5px] font-semibold ds-num text-[#10131B]">
+                  {scorePct}/100
+                </span>
+                <span className="text-[12px] text-[#575E6B]">· {healthScore.bandLabel}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigatePath('/my-business/health-swot')}
+                className="text-[12.5px] font-semibold text-[#0B7A6F] hover:underline cursor-pointer"
+              >
+                See breakdown
+              </button>
+            </div>
+            <div className="h-2 rounded-[4px] bg-[#E7E9EE] overflow-hidden">
+              <div
+                className="h-full bg-[#13B8A6] transition-[width] duration-300"
+                style={{ width: `${scorePct}%` }}
               />
             </div>
-          </div>
+            <p className="text-[13px] text-[#575E6B]">{healthExplanation}</p>
+          </Card>
+        </div>
 
-          {intelligenceV2.conflictingInputs.length > 0 && (
-            <div className="p-4 rounded-[12px] bg-amber-50 border border-amber-200 space-y-2">
-              <div className="text-xs font-bold text-amber-900 flex items-center gap-1.5">
-                <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
-                <span>Input Contradictions Detected — Verify Before Acting</span>
+        <div className="lg:col-span-5 space-y-5">
+          {/* Open Tasks */}
+          <Card padding="md" className="space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="type-card text-[#10131B]">Open tasks</h2>
+              <button
+                type="button"
+                onClick={() => onNavigatePath('/actions')}
+                className="text-[12.5px] font-semibold text-[#0B7A6F] hover:underline cursor-pointer"
+              >
+                View all
+              </button>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-[12px] text-[#575E6B]">
+                <span>Progress</span>
+                <span className="ds-num font-semibold text-[#10131B]">
+                  {completedTasks}/{totalTasks} done ({taskPct}%)
+                </span>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
-                {intelligenceV2.conflictingInputs.map((c) => (
-                  <div key={c.id} className="bg-white/80 rounded-[8px] p-3 border border-amber-200/80">
-                    <div className="font-semibold text-amber-950">{c.title}</div>
-                    <p className="text-amber-900 mt-0.5">{c.conflictDescription}</p>
-                    <p className="text-[11px] text-amber-800 mt-1 font-medium">
-                      Check: {c.whatToVerify}
-                    </p>
-                  </div>
-                ))}
+              <div className="h-1.5 rounded-[4px] bg-[#E7E9EE] overflow-hidden">
+                <div
+                  className="h-full bg-[#18243A] transition-[width] duration-200"
+                  style={{ width: `${taskPct}%` }}
+                />
               </div>
             </div>
-          )}
 
-          {intelligenceV2.relationships.length > 0 && (
-            <div className="space-y-2">
-              <div className="text-xs font-semibold text-[#10131B]">
-                Cross-Metric Signals Found
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                {intelligenceV2.relationships.map((rel) => (
-                  <div
-                    key={rel.id}
-                    className="p-3.5 rounded-[12px] bg-[#F5F6F8] border border-[#E7E9EE] space-y-1"
-                  >
-                    <div className="font-semibold text-[#10131B]">{rel.patternTitle}</div>
-                    <div className="text-[11px] font-mono-num text-[#0F766E]">
-                      {rel.metricsCompared}
+            {openTasks.length === 0 ? (
+              <p className="text-[13.5px] text-[#575E6B]">
+                No active tasks. Select <strong>Start action</strong> to track one here.
+              </p>
+            ) : (
+              <ul className="divide-y divide-[#E7E9EE]">
+                {openTasks.slice(0, 3).map((task) => (
+                  <li key={task.id} className="py-2.5 flex items-start justify-between gap-3">
+                    <div className="flex items-start gap-2 min-w-0">
+                      <CheckCircle2
+                        className="w-4 h-4 text-[#575E6B] shrink-0 mt-0.5"
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                      <div className="min-w-0">
+                        <div className="text-[13.5px] font-medium text-[#171B24] truncate">
+                          {task.title}
+                        </div>
+                        <div className="text-[11.5px] text-[#575E6B]">{task.status}</div>
+                      </div>
                     </div>
-                    <p className="text-[#171B24] leading-relaxed">{rel.diagnosis}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <div className="lg:col-span-8 space-y-2.5">
-              <div className="text-xs font-semibold text-[#10131B]">
-                Ranked Diagnostic Hypotheses (Why This Might Be Happening)
-              </div>
-              <div className="space-y-2.5">
-                {intelligenceV2.hypotheses.slice(0, 3).map((hyp, i) => (
-                  <div
-                    key={hyp.id}
-                    className="p-3.5 rounded-[12px] border border-[#E7E9EE] bg-white text-xs space-y-1.5"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-semibold text-[#10131B]">
-                        #{i + 1} · {hyp.issueTitle}
+                    {task.deadline && (
+                      <span className="text-[11.5px] ds-num text-[#575E6B] shrink-0">
+                        {task.deadline}
                       </span>
-                      <span className="font-mono-num text-[11px] text-[#0F766E] font-semibold">
-                        Confidence: {hyp.confidence} ({hyp.evidenceScore}/100)
-                      </span>
-                    </div>
-                    <p className="text-[#242A35] leading-relaxed">{hyp.statement}</p>
-                    <div className="text-[11px] text-[#727987]">
-                      <span className="font-semibold text-[#10131B]">How to verify:</span>{' '}
-                      {hyp.howToTest}
-                    </div>
-                  </div>
+                    )}
+                  </li>
                 ))}
-              </div>
-            </div>
+              </ul>
+            )}
+          </Card>
+        </div>
+      </div>
 
-            <div className="lg:col-span-4 space-y-2.5">
-              <div className="text-xs font-semibold text-[#10131B]">
-                What NOT To Do Right Now
-              </div>
-              <div className="space-y-2 text-xs">
-                {intelligenceV2.whatNotToDo.slice(0, 3).map((w, idx) => (
-                  <div
-                    key={idx}
-                    className="p-3 rounded-[12px] bg-red-50/70 border border-red-200/80 space-y-1"
-                  >
-                    <div className="font-semibold text-red-900">Avoid: {w.option}</div>
-                    <p className="text-red-800/90 leading-relaxed">{w.whyAvoid}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
+      {/* Compact 5-step setup card while setting up a real profile */}
+      {!profile.isDemo && !progress.allComplete && (
+        <Card padding="md" className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="type-card text-[#10131B]">
+              Setup ({progress.completedCount} of 5 done)
+            </span>
           </div>
-        </section>
+          <Stepper steps={progress.buildSteps(onNavigatePath)} />
+        </Card>
       )}
-
-      {/* 6. Quick Profile Enrichment (Add Missing Sales, Costs, or Customer Info Anytime) */}
-      <ProgressiveEnrichmentPanel
-        profile={profile}
-        onSaveProfileUpdate={onSaveProfileUpdate}
-        onNavigate={onNavigate}
-      />
-
-      {/* 7. Expandable Data Sources & Completeness Check (Tucked neatly below so the main page stays calm) */}
-      <section className="bg-white border border-[#E7E9EE] rounded-[16px] elevation-1 overflow-hidden">
-        <button
-          type="button"
-          onClick={() => setShowLedger((v) => !v)}
-          className="w-full px-6 py-4 flex items-center justify-between gap-4 text-left hover:bg-[#F5F6F8]/60 transition-colors cursor-pointer"
-        >
-          <div className="flex items-center gap-2.5">
-            <ShieldCheck className="w-4 h-4 text-[#0F766E] shrink-0" />
-            <div>
-              <span className="font-display font-bold text-sm text-[#171B24]">
-                Where Your Numbers Come From
-              </span>
-              <span className="block text-xs text-[#727987]">
-                Check which figures came from your inputs, verified maps data, or remain missing
-              </span>
-            </div>
-          </div>
-          <ChevronDown
-            className={`w-4 h-4 text-[#727987] shrink-0 transition-transform ${
-              showLedger ? 'rotate-180' : ''
-            }`}
-          />
-        </button>
-
-        {showLedger && (
-          <div className="px-6 pb-6 pt-2 border-t border-[#E7E9EE] overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="border-b border-[#E7E9EE] text-[#727987]">
-                  <th className="py-2.5 pr-4 font-semibold">Area</th>
-                  <th className="py-2.5 pr-4 font-semibold">Current Value</th>
-                  <th className="py-2.5 pr-4 font-semibold">Source Type</th>
-                  <th className="py-2.5 font-semibold">Notes</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E7E9EE]">
-                {consultantDiagnosis.provenanceLedger.map((row, i) => (
-                  <tr key={i} className="hover:bg-[#F5F6F8]/60 transition-colors">
-                    <td className="py-3 pr-4 font-semibold text-[#171B24]">{row.item}</td>
-                    <td className="py-3 pr-4 font-mono-num text-[#171B24]">{row.valueSummary}</td>
-                    <td className="py-3 pr-4">
-                      <StatusLabel tone={provenanceTone(row.category)} label={row.category} />
-                    </td>
-                    <td className="py-3 text-[#727987]">{row.basis}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
     </div>
   );
 };
