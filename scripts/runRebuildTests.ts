@@ -5,6 +5,18 @@ import { runBusinessAnalysis } from '../src/engine/businessAnalysisEngine';
 import { analyzeCustomerVoice } from '../src/engine/customerVoiceEngine';
 import { calculateFinancialMetrics } from '../src/engine/financialCalculations';
 import { calculateHealthScore } from '../src/engine/healthScoreEngine';
+import {
+  ADDRESS_NOT_LISTED,
+  buildPlacesCacheKey,
+  checkAddressConsistency,
+  filterPlacesByLocation,
+  formatAreaSummaryLine,
+  getSuburbDisambiguationQueries,
+  haversineKm,
+  isPointInBounds,
+  pinCodeToCanonicalCity,
+  type ResolvedLocation,
+} from '../src/engine/locationBoundary';
 import { URBAN_THREADS_DEMO } from '../src/data/demoBusiness';
 import {
   appPageToPath,
@@ -104,11 +116,11 @@ function makeMonths(count: number, startRev = 150000, startExp = 120000): Monthl
    ============================================================================ */
 test('formatCurrency uses Indian grouping & handles negatives/nulls', () => {
   assert.equal(formatCurrency(125000, 'INR'), '₹1,25,000');
-  assert.equal(formatCurrency(-45000, 'INR'), '-₹45,000');
+  assert.equal(formatCurrency(-45000, 'INR'), '−₹45,000');
   assert.equal(formatCurrency(0, 'INR'), '₹0');
   assert.equal(formatCurrency(null, 'INR'), 'Not entered');
   assert.equal(formatSignedCurrency(1200, 'INR'), '+₹1,200');
-  assert.equal(formatSignedCurrency(-1200, 'INR'), '-₹1,200');
+  assert.equal(formatSignedCurrency(-1200, 'INR'), '−₹1,200');
 });
 
 test('formatCurrencyCompact outputs ₹1.25L, ₹2.4Cr without stray spaces', () => {
@@ -125,7 +137,7 @@ test('formatDeltaPct & safeNumber edge cases', () => {
   assert.equal(up?.label, '+10%');
   assert.equal(up?.direction, 'up');
   const down = formatDeltaPct(180, 200);
-  assert.equal(down?.label, '-10%');
+  assert.equal(down?.label, '−10%');
   assert.equal(formatDeltaPct(100, 0), null);
   assert.equal(safeNumber(-5), null);
   assert.equal(safeNumber(''), null);
@@ -466,14 +478,242 @@ test('routing: parsePathname, aliases, deep links, and fallback', () => {
   assert.equal(appPageToPath('roadmap'), '/actions');
 });
 
-test('regression: zero banned buzzwords (unlock/leverage) in rebuilt UI & engine', () => {
+const NAVI_MUMBAI_TARGET: ResolvedLocation = {
+  placeId: 'ChIJ_navi_mumbai',
+  name: 'Navi Mumbai',
+  displayName: 'Navi Mumbai, Maharashtra, India',
+  type: 'city',
+  center: { lat: 19.033, lng: 73.0297 },
+  bounds: { south: 18.96, west: 72.97, north: 19.19, east: 73.1 },
+  pinCodes: [],
+  parentRegion: 'Maharashtra',
+  locality: 'Navi Mumbai',
+  sublocality: null,
+  adminArea2: 'Thane',
+  state: 'Maharashtra',
+  country: 'India',
+  recommendedRadiusMeters: 6000,
+  provider: 'google-geocoding',
+};
+
+test('locationBoundary: haversineKm & isPointInBounds have zero hidden buffer', () => {
+  assert.equal(haversineKm(19.033, 73.0297, 19.033, 73.0297), 0);
+  const vashiToBandra = haversineKm(19.0771, 72.9986, 19.0596, 72.8295);
+  assert.ok(vashiToBandra > 15 && vashiToBandra < 20, `expected ~17.9 km, got ${vashiToBandra}`);
+  assert.equal(isPointInBounds(19.0771, 72.9986, NAVI_MUMBAI_TARGET.bounds), true);
+  assert.equal(isPointInBounds(19.0596, 72.8295, NAVI_MUMBAI_TARGET.bounds), false);
+});
+
+test('locationBoundary: pinCodeToCanonicalCity maps 400614 CBD Belapur to navi mumbai', () => {
+  assert.equal(pinCodeToCanonicalCity('400614'), 'navi mumbai');
+  assert.equal(pinCodeToCanonicalCity('400703'), 'navi mumbai');
+  assert.equal(pinCodeToCanonicalCity('400050'), 'mumbai');
+  assert.equal(pinCodeToCanonicalCity('400601'), 'thane');
+});
+
+test('locationBoundary: checkAddressConsistency rejects Mumbai inside Navi Mumbai', () => {
+  const mumbaiRes = checkAddressConsistency(NAVI_MUMBAI_TARGET, {
+    formattedAddress: '12 Hill Road, Bandra West, Mumbai, Maharashtra 400050',
+    locality: 'Mumbai',
+    postalCode: '400050',
+  });
+  assert.equal(mumbaiRes.consistent, false);
+  assert.ok(mumbaiRes.reason === 'address_mismatch' || mumbaiRes.reason === 'pin_mismatch');
+
+  const vashiRes = checkAddressConsistency(NAVI_MUMBAI_TARGET, {
+    formattedAddress: 'Sector 17, Vashi, Navi Mumbai, Maharashtra 400703',
+    locality: 'Navi Mumbai',
+    sublocality: 'Vashi',
+    postalCode: '400703',
+  });
+  assert.equal(vashiRes.consistent, true);
+});
+
+test('locationBoundary: highway segment Mumbai-Pune Hwy does not misclassify Navi Mumbai', () => {
+  const hwyRes = checkAddressConsistency(NAVI_MUMBAI_TARGET, {
+    formattedAddress: 'Plot 4, Sion Panvel / Mumbai-Pune Hwy, Kharghar, Navi Mumbai 410210',
+    locality: 'Navi Mumbai',
+    postalCode: '410210',
+  });
+  assert.equal(hwyRes.consistent, true);
+});
+
+test('locationBoundary: Panvel nested under Navi Mumbai locality accepts 410206 and rejects Vashi/Mumbai', () => {
+  const panvelTarget: ResolvedLocation = {
+    placeId: 'ChIJ_panvel',
+    name: 'Panvel',
+    displayName: 'Panvel, Navi Mumbai, Maharashtra, India',
+    type: 'suburb',
+    center: { lat: 18.9894, lng: 73.1175 },
+    bounds: { south: 18.95, west: 73.08, north: 19.02, east: 73.15 },
+    pinCodes: [],
+    parentRegion: 'Navi Mumbai',
+    locality: 'Navi Mumbai',
+    sublocality: 'Panvel',
+    adminArea2: 'Raigad',
+    state: 'Maharashtra',
+    country: 'India',
+    recommendedRadiusMeters: 4000,
+    provider: 'google-geocoding',
+  };
+  const okPanvel = checkAddressConsistency(panvelTarget, {
+    formattedAddress: 'Old Panvel, Panvel, Navi Mumbai, Maharashtra 410206',
+    locality: 'Navi Mumbai',
+    sublocality: 'Panvel',
+    postalCode: '410206',
+  });
+  assert.equal(okPanvel.consistent, true);
+
+  const rejectVashi = checkAddressConsistency(panvelTarget, {
+    formattedAddress: 'Sector 17, Vashi, Navi Mumbai, Maharashtra 400703',
+    locality: 'Navi Mumbai',
+    sublocality: 'Vashi',
+    postalCode: '400703',
+  });
+  assert.equal(rejectVashi.consistent, false);
+  assert.equal(rejectVashi.reason, 'pin_mismatch');
+
+  const rejectMumbai = checkAddressConsistency(panvelTarget, {
+    formattedAddress: 'Hill Road, Bandra West, Mumbai, Maharashtra 400050',
+    locality: 'Mumbai',
+    postalCode: '400050',
+  });
+  assert.equal(rejectMumbai.consistent, false);
+});
+
+test('locationBoundary: Seawoods 400706 with noisy Mumbai locality accepted for Navi Mumbai, real 400050 rejected', () => {
+  const seawoods = checkAddressConsistency(NAVI_MUMBAI_TARGET, {
+    formattedAddress: 'Grand Central Mall, Seawoods, Mumbai, Navi Mumbai, Maharashtra 400706',
+    locality: 'Mumbai',
+    sublocality: 'Seawoods',
+    postalCode: '400706',
+  });
+  assert.equal(seawoods.consistent, true);
+
+  const fakeMumbai = checkAddressConsistency(NAVI_MUMBAI_TARGET, {
+    formattedAddress: 'Near Navi Mumbai Ferry, Bandra, Mumbai, Maharashtra 400050',
+    locality: 'Mumbai',
+    postalCode: '400050',
+  });
+  assert.equal(fakeMumbai.consistent, false);
+});
+
+test('locationBoundary: getSuburbDisambiguationQueries qualifies bare metro suburbs only', () => {
+  assert.deepEqual(getSuburbDisambiguationQueries('Vashi'), ['Vashi, Navi Mumbai']);
+  assert.deepEqual(getSuburbDisambiguationQueries('andheri'), ['Andheri West, Mumbai', 'Andheri East, Mumbai']);
+  assert.deepEqual(getSuburbDisambiguationQueries('Vashi, Navi Mumbai'), []);
+  assert.deepEqual(getSuburbDisambiguationQueries('Navi Mumbai'), []);
+});
+
+test('locationBoundary: filterPlacesByLocation separates inArea and outsideArea with reasons', () => {
+  const res = filterPlacesByLocation(
+    NAVI_MUMBAI_TARGET,
+    [
+      {
+        id: 'p1',
+        name: 'Vashi Spice',
+        lat: 19.0771,
+        lng: 72.9986,
+        formattedAddress: 'Sector 17, Vashi, Navi Mumbai 400703',
+        locality: 'Navi Mumbai',
+        postalCode: '400703',
+      },
+      {
+        id: 'p2',
+        name: 'Chembur Cafe',
+        lat: 19.06,
+        lng: 72.98, // deliberately inside western edge of bounds but Mumbai address
+        formattedAddress: 'Trombay Rd, Chembur, Mumbai 400071',
+        locality: 'Mumbai',
+        postalCode: '400071',
+      },
+      {
+        id: 'p3',
+        name: 'Bandra Bistro',
+        lat: 19.0596,
+        lng: 72.8295,
+        formattedAddress: 'Pali Hill, Bandra, Mumbai 400050',
+        locality: 'Mumbai',
+        postalCode: '400050',
+      },
+      {
+        id: 'p4',
+        name: 'My Own Shop',
+        lat: 19.035,
+        lng: 73.03,
+        formattedAddress: 'CBD Belapur, Navi Mumbai 400614',
+      },
+      {
+        id: 'p5',
+        name: 'No Coords Place',
+        lat: null,
+        lng: null,
+        formattedAddress: ADDRESS_NOT_LISTED,
+      },
+      {
+        id: 'p6',
+        name: 'Far North Outpost',
+        lat: 19.25,
+        lng: 73.03, // north of bounds.north (19.19) with neutral unlisted address
+        formattedAddress: ADDRESS_NOT_LISTED,
+      },
+    ],
+    { scopeMode: 'bounds', ownerName: 'My Own Shop' }
+  );
+  assert.equal(res.inArea.length, 1);
+  assert.equal(res.inArea[0].item.name, 'Vashi Spice');
+  assert.equal(res.report.keptCount, 1);
+  assert.equal(res.report.droppedByReason.owner_self, 1);
+  assert.equal(res.report.droppedByReason.missing_coords, 1);
+  assert.equal(res.report.droppedByReason.outside_bounds, 1);
+  assert.equal(
+    res.report.droppedByReason.address_mismatch + res.report.droppedByReason.pin_mismatch,
+    2
+  );
+  assert.ok(res.outsideArea.some((o) => o.item.name === 'Bandra Bistro'));
+  assert.ok(res.outsideArea.some((o) => o.item.name === 'Chembur Cafe'));
+  assert.ok(res.outsideArea.some((o) => o.item.name === 'Far North Outpost'));
+});
+
+test('locationBoundary: buildPlacesCacheKey and formatAreaSummaryLine', () => {
+  const k1 = buildPlacesCacheKey({
+    placeId: 'ChIJ_nm',
+    category: 'Restaurant and cafe',
+    scopeMode: 'bounds',
+    radiusMeters: 6000,
+  });
+  const k2 = buildPlacesCacheKey({
+    placeId: 'ChIJ_nm',
+    category: 'Restaurant and cafe',
+    scopeMode: 'radius',
+    radiusMeters: 3000,
+  });
+  assert.notEqual(k1, k2);
+  assert.ok(k1.includes('ChIJ_nm') && k1.includes('bounds'));
+  assert.ok(k2.includes('3000m'));
+
+  const line = formatAreaSummaryLine({
+    count: 14,
+    category: 'Restaurant and cafe',
+    areaName: 'Navi Mumbai',
+    updatedAtIso: '2026-12-17T10:00:00.000Z',
+    providerLabel: 'Google Places',
+  });
+  assert.ok(line.startsWith('14 restaurants & cafes in Navi Mumbai · updated '));
+  assert.ok(line.endsWith(' · source: Google Places'));
+});
+
+test('regression: zero banned buzzwords in active UI & engine', () => {
   const filesToScan = [
     'src/components/LandingPage.tsx',
     'src/components/DashboardOverview.tsx',
     'src/components/QuickOnboardingPage.tsx',
     'src/components/MyBusinessSection.tsx',
+    'src/components/GrowthSimulatorPage.tsx',
     'src/components/MyMarketSection.tsx',
+    'src/components/CompetitorsPage.tsx',
     'src/components/MarketAnalysisReport.tsx',
+    'src/components/ReportPreviewPage.tsx',
     'src/components/AskLocalBizPage.tsx',
     'src/components/ActionsPage.tsx',
     'src/components/SettingsSection.tsx',
@@ -492,9 +732,14 @@ test('regression: zero banned buzzwords (unlock/leverage) in rebuilt UI & engine
   const hits: string[] = [];
   for (const rel of filesToScan) {
     const content = fs.readFileSync(rel, 'utf8');
-    // Strip JS line/block comments before checking user-facing copy
-    const stripped = content.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*/g, '');
-    const m = stripped.match(/\b(unlock|unlocks|unlocked|unlocking|leverage|leverages|leveraging)\b/gi);
+    // Strip JS line/block comments and Card `elevated` boolean prop before checking user-facing copy
+    const stripped = content
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/\/\/.*/g, '')
+      .replace(/\belevated\??\s*[:=?]/g, 'prop_');
+    const m = stripped.match(
+      /\b(unlock|unlocks|unlocked|unlocking|supercharge|supercharges|supercharged|seamless|seamlessly|powerful|revolutionary|leverage|leverages|leveraging|empower|empowers|empowering|elevate|elevates|elevated|elevating)\b/gi
+    );
     if (m) hits.push(`${rel}: ${m.join(', ')}`);
   }
   assert.deepEqual(hits, [], `Found banned buzzwords: ${hits.join('; ')}`);

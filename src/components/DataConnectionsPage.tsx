@@ -81,9 +81,9 @@ export const DataConnectionsPage: React.FC<DataConnectionsPageProps> = ({
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div className="space-y-1 max-w-2xl text-left">
-          {!embedded && <p className="ds-label text-[#0B7A6F]">Settings · Data connections</p>}
-          <h2 className="ds-section-title text-[#10131B]">Connected services &amp; data freshness</h2>
-          <p className="text-[14px] text-[#575E6B]">
+          {!embedded && <p className="ds-label text-[#0C7A6E]">Settings · Data connections</p>}
+          <h2 className="ds-section-title text-[#0C1420]">Connected services &amp; data freshness</h2>
+          <p className="text-[14px] text-[#566374]">
             See which external services are working and when data was last refreshed. If a service
             is unavailable, LocalBiz AI uses your saved numbers and clearly notes what is missing
             instead of inventing figures.
@@ -152,39 +152,39 @@ export const DataConnectionsPage: React.FC<DataConnectionsPageProps> = ({
               >
                 <div className="space-y-1.5 flex-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-[16px] font-semibold text-[#10131B]">{item.name}</h3>
+                    <h3 className="text-[16px] font-semibold text-[#0C1420]">{item.name}</h3>
                     <Badge variant={st.variant}>{st.label}</Badge>
                     {isStale && <Badge variant="warning">May be outdated</Badge>}
-                    <span className="text-[12px] text-[#575E6B]">{item.provider}</span>
+                    <span className="text-[12px] text-[#566374]">{item.provider}</span>
                   </div>
 
-                  <p className="text-[14px] text-[#171B24]">
+                  <p className="text-[14px] text-[#17222D]">
                     <span className="font-medium">Used in:</span>{' '}
-                    <span className="text-[#575E6B]">{item.affectedFeatures.join(', ')}</span>
+                    <span className="text-[#566374]">{item.affectedFeatures.join(', ')}</span>
                   </p>
 
                   {item.lastError ? (
-                    <p className="text-[12px] text-[#B42318] font-medium">
+                    <p className="text-[12px] text-[#9F3C38] font-medium">
                       Last error: {item.lastError}
                       {item.rateLimited ? ' (Temporarily rate-limited — try again shortly.)' : ''}
                     </p>
                   ) : item.recommendedAction ? (
-                    <p className="text-[12px] text-[#575E6B]">{item.recommendedAction}</p>
+                    <p className="text-[12px] text-[#566374]">{item.recommendedAction}</p>
                   ) : null}
                 </div>
 
-                <div className="grid grid-cols-2 gap-4 lg:w-64 shrink-0 pt-3 lg:pt-0 border-t lg:border-t-0 lg:border-l border-[#E7E9EE] lg:pl-5">
+                <div className="grid grid-cols-2 gap-4 lg:w-64 shrink-0 pt-3 lg:pt-0 border-t lg:border-t-0 lg:border-l border-[#E3E8E3] lg:pl-5">
                   <div>
-                    <p className="text-[12px] text-[#575E6B]">Freshness</p>
-                    <p className="text-[14px] font-medium text-[#10131B] mt-0.5">
+                    <p className="text-[12px] text-[#566374]">Freshness</p>
+                    <p className="text-[14px] font-medium text-[#0C1420] mt-0.5">
                       {item.freshnessLabel || 'Not run yet'}
                     </p>
                   </div>
                   <div>
-                    <p className="text-[12px] text-[#575E6B]">Recent errors</p>
+                    <p className="text-[12px] text-[#566374]">Recent errors</p>
                     <p
                       className={`text-[14px] font-semibold ds-num mt-0.5 ${
-                        item.errorCount > 0 ? 'text-[#8A4F0B]' : 'text-[#067647]'
+                        item.errorCount > 0 ? 'text-[#8F5A16]' : 'text-[#168B72]'
                       }`}
                     >
                       {item.errorCount}
@@ -198,10 +198,10 @@ export const DataConnectionsPage: React.FC<DataConnectionsPageProps> = ({
       )}
 
       <Card tone="midnight" padding="md" className="flex items-start gap-3">
-        <Shield className="w-5 h-5 text-[#13B8A6] shrink-0 mt-0.5" strokeWidth={1.75} aria-hidden="true" />
+        <Shield className="w-5 h-5 text-[#16B8A6] shrink-0 mt-0.5" strokeWidth={1.75} aria-hidden="true" />
         <div className="space-y-1">
           <p className="text-[14px] font-semibold text-white">How your data and Google reviews stay protected</p>
-          <p className="text-[14px] text-[#A8B0BE]">
+          <p className="text-[14px] text-[#AEBBC8]">
             Private keys remain on the server and are never sent to your browser. Google Maps
             review text is shown only during your active session and is never stored in your
             database or sent to the AI assistant.

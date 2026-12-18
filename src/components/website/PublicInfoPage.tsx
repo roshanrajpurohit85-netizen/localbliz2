@@ -68,7 +68,7 @@ export const PublicInfoPage: React.FC<PublicInfoPageProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F6F8] text-[#171B24] flex flex-col">
+    <div className="min-h-screen bg-[#F5F6F2] text-[#17222D] flex flex-col">
       <PublicHeader
         isAuthenticated={isAuthenticated}
         hasSavedProfile={hasSavedProfile}
@@ -82,9 +82,9 @@ export const PublicInfoPage: React.FC<PublicInfoPageProps> = ({
           <div className="max-w-md mx-auto">
             <Card padding="lg" className="space-y-5">
               <div className="space-y-1.5">
-                <p className="ds-label text-[#0B7A6F]">Account</p>
-                <h1 className="ds-page-title text-[#10131B]">Sign in to LocalBiz AI</h1>
-                <p className="text-[14px] text-[#575E6B]">
+                <p className="ds-label text-[#0C7A6E]">Account</p>
+                <h1 className="ds-page-title text-[#0C1420]">Sign in to LocalBiz AI</h1>
+                <p className="text-[14px] text-[#566374]">
                   Sign in with Google to save your shop’s numbers safely across devices, run AI
                   explanations, and sync monthly records.
                 </p>
@@ -94,7 +94,7 @@ export const PublicInfoPage: React.FC<PublicInfoPageProps> = ({
 
               {isAuthenticated ? (
                 <div className="space-y-3">
-                  <p className="text-[14px] text-[#067647] font-medium">
+                  <p className="text-[14px] text-[#168B72] font-medium">
                     Signed in as {userEmail || 'your Google account'}.
                   </p>
                   <Button variant="primary" fullWidth onClick={onOpenWorkspace}>
@@ -129,13 +129,13 @@ export const PublicInfoPage: React.FC<PublicInfoPageProps> = ({
                 </div>
               )}
 
-              <p className="text-[12px] text-[#575E6B] pt-2 border-t border-[#E7E9EE]">
+              <p className="text-[12px] text-[#566374] pt-2 border-t border-[#E3E8E3]">
                 Guest workspaces stay in this browser until you sign in. By continuing, you agree to
                 our{' '}
                 <button
                   type="button"
                   onClick={() => onNavigatePath('/terms')}
-                  className="text-[#0B7A6F] underline cursor-pointer"
+                  className="text-[#0C7A6E] underline cursor-pointer"
                 >
                   terms
                 </button>{' '}
@@ -143,7 +143,7 @@ export const PublicInfoPage: React.FC<PublicInfoPageProps> = ({
                 <button
                   type="button"
                   onClick={() => onNavigatePath('/privacy')}
-                  className="text-[#0B7A6F] underline cursor-pointer"
+                  className="text-[#0C7A6E] underline cursor-pointer"
                 >
                   privacy policy
                 </button>
@@ -156,9 +156,9 @@ export const PublicInfoPage: React.FC<PublicInfoPageProps> = ({
         {kind === 'pricing' && (
           <>
             <div className="space-y-2 max-w-2xl">
-              <p className="ds-label text-[#0B7A6F]">Pricing</p>
-              <h1 className="ds-page-title text-[#10131B]">Simple plans, free during beta</h1>
-              <p className="text-[14px] text-[#575E6B]">
+              <p className="ds-label text-[#0C7A6E]">Pricing</p>
+              <h1 className="ds-page-title text-[#0C1420]">Simple plans, free during beta</h1>
+              <p className="text-[14px] text-[#566374]">
                 Every independent shop can start on the Explore free tier without entering payment
                 details. Paid plans are activated only on request after reviewing your usage.
               </p>
@@ -170,7 +170,7 @@ export const PublicInfoPage: React.FC<PublicInfoPageProps> = ({
                   <Card key={plan.id} padding="md" className="h-full flex flex-col justify-between gap-6">
                     <div className="space-y-3">
                       <div className="flex items-center justify-between gap-2">
-                        <h2 className="text-[16px] font-semibold text-[#10131B]">{plan.name}</h2>
+                        <h2 className="text-[16px] font-semibold text-[#0C1420]">{plan.name}</h2>
                         {isCurrent ? (
                           <Badge variant="success">Current plan</Badge>
                         ) : (
@@ -179,15 +179,15 @@ export const PublicInfoPage: React.FC<PublicInfoPageProps> = ({
                           </Badge>
                         )}
                       </div>
-                      <div className="ds-metric-lg text-[#10131B]">
+                      <div className="ds-metric-lg text-[#0C1420]">
                         {plan.monthlyPriceInr === 0
                           ? '₹0'
                           : `₹${plan.monthlyPriceInr.toLocaleString('en-IN')}`}
-                        <span className="text-[14px] font-normal text-[#575E6B]"> / month</span>
+                        <span className="text-[14px] font-normal text-[#566374]"> / month</span>
                       </div>
-                      <p className="text-[12px] text-[#575E6B]">{plan.pricingNote}</p>
-                      <p className="text-[14px] text-[#171B24]">{plan.tagline}</p>
-                      <ul className="space-y-2 pt-3 border-t border-[#E7E9EE] text-[14px] text-[#171B24]">
+                      <p className="text-[12px] text-[#566374]">{plan.pricingNote}</p>
+                      <p className="text-[14px] text-[#17222D]">{plan.tagline}</p>
+                      <ul className="space-y-2 pt-3 border-t border-[#E3E8E3] text-[14px] text-[#17222D]">
                         {plan.highlights.map((h) => (
                           <li key={h}>· {h}</li>
                         ))}
@@ -212,20 +212,20 @@ export const PublicInfoPage: React.FC<PublicInfoPageProps> = ({
         {kind === 'contact' && (
           <div className="max-w-xl space-y-6">
             <div className="space-y-2">
-              <p className="ds-label text-[#0B7A6F]">Contact</p>
-              <h1 className="ds-page-title text-[#10131B]">Talk to the LocalBiz AI team</h1>
-              <p className="text-[14px] text-[#575E6B]">
+              <p className="ds-label text-[#0C7A6E]">Contact</p>
+              <h1 className="ds-page-title text-[#0C1420]">Talk to the LocalBiz AI team</h1>
+              <p className="text-[14px] text-[#566374]">
                 Questions about setting up your shop, multi-branch access, or data privacy? Send a
                 note below.
               </p>
             </div>
             {sent ? (
               <Card padding="lg" className="space-y-3">
-                <div className="inline-flex items-center gap-2 text-[#067647] font-semibold">
+                <div className="inline-flex items-center gap-2 text-[#168B72] font-semibold">
                   <CheckCircle2 className="w-5 h-5" strokeWidth={1.75} />
                   <span>Message received</span>
                 </div>
-                <p className="text-[14px] text-[#575E6B]">
+                <p className="text-[14px] text-[#566374]">
                   Thank you, {name}. We saved your note and will reply to {email}.
                 </p>
               </Card>
@@ -265,34 +265,34 @@ export const PublicInfoPage: React.FC<PublicInfoPageProps> = ({
         {kind === 'data-sources' && (
           <div className="max-w-3xl space-y-6">
             <div className="space-y-2">
-              <p className="ds-label text-[#0B7A6F]">Transparency</p>
-              <h1 className="ds-page-title text-[#10131B]">Data sources &amp; methodology</h1>
-              <p className="text-[14px] text-[#575E6B]">
+              <p className="ds-label text-[#0C7A6E]">Transparency</p>
+              <h1 className="ds-page-title text-[#0C1420]">Data sources &amp; methodology</h1>
+              <p className="text-[14px] text-[#566374]">
                 Every figure inside LocalBiz AI is labelled with its origin. When a number cannot be
                 verified, we leave it blank and explain how you can check it yourself.
               </p>
             </div>
-            <Card padding="lg" className="space-y-5 text-[14px] text-[#171B24]">
+            <Card padding="lg" className="space-y-5 text-[14px] text-[#17222D]">
               <section className="space-y-1.5">
-                <h2 className="text-[16px] font-semibold text-[#10131B]">1. Your entered records</h2>
-                <p className="text-[#575E6B]">
+                <h2 className="text-[16px] font-semibold text-[#0C1420]">1. Your entered records</h2>
+                <p className="text-[#566374]">
                   Sales, operating expenses, rent, staff pay, marketing spend, monthly KPI rows,
                   ledger entries, and customer feedback notes typed or uploaded by you are badged{' '}
                   <strong>Entered by you</strong>.
                 </p>
               </section>
-              <section className="space-y-1.5 pt-4 border-t border-[#E7E9EE]">
-                <h2 className="text-[16px] font-semibold text-[#10131B]">2. Deterministic calculations</h2>
-                <p className="text-[#575E6B]">
+              <section className="space-y-1.5 pt-4 border-t border-[#E3E8E3]">
+                <h2 className="text-[16px] font-semibold text-[#0C1420]">2. Deterministic calculations</h2>
+                <p className="text-[#566374]">
                   Profit, operating margin, expense share, break-even estimate, revenue per staff,
                   and the 0–100 health score are calculated with fixed TypeScript formulas—never
                   generated by a language model. Missing inputs are excluded rather than replaced
                   with guesses. Badged <strong>Calculated</strong>.
                 </p>
               </section>
-              <section className="space-y-1.5 pt-4 border-t border-[#E7E9EE]">
-                <h2 className="text-[16px] font-semibold text-[#10131B]">3. Public directory lookups</h2>
-                <p className="text-[#575E6B]">
+              <section className="space-y-1.5 pt-4 border-t border-[#E3E8E3]">
+                <h2 className="text-[16px] font-semibold text-[#0C1420]">3. Public directory lookups</h2>
+                <p className="text-[#566374]">
                   When you search nearby competitors, LocalBiz AI queries public listing services
                   (Google Places / Maps when configured, and OpenStreetMap Overpass for open street
                   data). Each row shows the source and date accessed. Google Maps review text is
@@ -300,19 +300,19 @@ export const PublicInfoPage: React.FC<PublicInfoPageProps> = ({
                   models.
                 </p>
               </section>
-              <section className="space-y-1.5 pt-4 border-t border-[#E7E9EE]">
-                <h2 className="text-[16px] font-semibold text-[#10131B]">4. AI explanations</h2>
-                <p className="text-[#575E6B]">
+              <section className="space-y-1.5 pt-4 border-t border-[#E3E8E3]">
+                <h2 className="text-[16px] font-semibold text-[#0C1420]">4. AI explanations</h2>
+                <p className="text-[#566374]">
                   Plain-English summaries and answers in the Assistant are labelled{' '}
                   <strong>AI explanation</strong> and list which of your records were inspected.
                 </p>
               </section>
-              <section className="space-y-1.5 pt-4 border-t border-[#E7E9EE]">
-                <h2 className="text-[16px] font-semibold text-[#10131B]">5. What we never invent</h2>
-                <p className="text-[#575E6B]">
-                  Private competitor revenue, exact neighbourhood market size, CAGR forecasts,
-                  supplier wholesale quotes, or unlisted offline shop counts. Where published data
-                  is unavailable, reports state this explicitly.
+              <section className="space-y-1.5 pt-4 border-t border-[#E3E8E3]">
+                <h2 className="text-[16px] font-semibold text-[#0C1420]">5. What we never invent</h2>
+                <p className="text-[#566374]">
+                  Private competitor sales, exact neighbourhood market size, multi-year growth
+                  forecasts, supplier wholesale quotes, or unlisted offline shop counts. Where
+                  published data is unavailable, reports state this explicitly.
                 </p>
               </section>
             </Card>
@@ -322,30 +322,39 @@ export const PublicInfoPage: React.FC<PublicInfoPageProps> = ({
         {kind === 'privacy' && (
           <div className="max-w-3xl space-y-6">
             <div className="space-y-2">
-              <p className="ds-label text-[#0B7A6F]">Legal</p>
-              <h1 className="ds-page-title text-[#10131B]">Privacy policy</h1>
-              <p className="text-[12px] text-[#575E6B]">Last updated: December 2026</p>
+              <p className="ds-label text-[#0C7A6E]">Legal</p>
+              <h1 className="ds-page-title text-[#0C1420]">Privacy policy</h1>
+              <p className="text-[12px] text-[#566374]">Last updated: December 2026</p>
             </div>
-            <Card padding="lg" className="space-y-4 text-[14px] text-[#575E6B]">
+            <Card padding="lg" className="space-y-4 text-[14px] text-[#566374]">
               <p>
-                <strong className="text-[#10131B]">Local-first guest mode:</strong> If you use
+                <strong className="text-[#0C1420]">Local-first guest mode:</strong> If you use
                 LocalBiz AI without signing in, your business profile, monthly figures, and notes
                 are stored strictly in your own browser&apos;s local storage.
               </p>
               <p>
-                <strong className="text-[#10131B]">Cloud storage when signed in:</strong> Signing in
+                <strong className="text-[#0C1420]">Cloud storage when signed in:</strong> Signing in
                 with Google stores your workspace in Firebase Firestore under your authenticated
                 user ID. Database security rules prevent any other user from reading or modifying
                 your business records.
               </p>
               <p>
-                <strong className="text-[#10131B]">Google Maps content:</strong> Verbatim review
+                <strong className="text-[#0C1420]">Google Maps content:</strong> Verbatim review
                 snippets retrieved during competitor lookup stay in browser memory for your current
                 session only. They are stripped before saving and are never forwarded to language
-                models.
+                models. Use of embedded map and place features is also subject to the{' '}
+                <a
+                  href="https://policies.google.com/privacy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#0C7A6E] underline"
+                >
+                  Google Privacy Policy
+                </a>
+                .
               </p>
               <p>
-                <strong className="text-[#10131B]">Your rights:</strong> You can export a JSON copy
+                <strong className="text-[#0C1420]">Your rights:</strong> You can export a JSON copy
                 of your workspace or delete all saved data at any time from Settings → Account.
               </p>
             </Card>
@@ -355,26 +364,36 @@ export const PublicInfoPage: React.FC<PublicInfoPageProps> = ({
         {kind === 'terms' && (
           <div className="max-w-3xl space-y-6">
             <div className="space-y-2">
-              <p className="ds-label text-[#0B7A6F]">Legal</p>
-              <h1 className="ds-page-title text-[#10131B]">Terms of use</h1>
-              <p className="text-[12px] text-[#575E6B]">Last updated: December 2026</p>
+              <p className="ds-label text-[#0C7A6E]">Legal</p>
+              <h1 className="ds-page-title text-[#0C1420]">Terms of use</h1>
+              <p className="text-[12px] text-[#566374]">Last updated: December 2026</p>
             </div>
-            <Card padding="lg" className="space-y-4 text-[14px] text-[#575E6B]">
+            <Card padding="lg" className="space-y-4 text-[14px] text-[#566374]">
               <p>
-                <strong className="text-[#10131B]">Decision-support tool only:</strong> LocalBiz AI
+                <strong className="text-[#0C1420]">Decision-support tool only:</strong> LocalBiz AI
                 organises the figures you enter and provides plain-English operational guidance. It
                 is not a chartered accountant, tax advisor, legal counsel, or audited financial
                 statement.
               </p>
               <p>
-                <strong className="text-[#10131B]">Accuracy of inputs:</strong> Calculations depend
+                <strong className="text-[#0C1420]">Accuracy of inputs:</strong> Calculations depend
                 on the numbers you provide. Operating profit shown in the app does not deduct GST,
                 income tax, depreciation, or loan EMIs unless you include them in expenses.
               </p>
               <p>
-                <strong className="text-[#10131B]">Acceptable use:</strong> Do not upload
+                <strong className="text-[#0C1420]">Acceptable use:</strong> Do not upload
                 third-party personal data without permission or attempt to automate scraping of
-                external directory endpoints.
+                external directory endpoints. By using the map and place-lookup features, you are
+                bound by the{' '}
+                <a
+                  href="https://maps.google.com/help/terms_maps/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#0C7A6E] underline"
+                >
+                  Google Maps/Google Earth Additional Terms of Service
+                </a>
+                .
               </p>
             </Card>
           </div>

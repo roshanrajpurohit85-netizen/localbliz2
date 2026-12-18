@@ -2,7 +2,6 @@ import React, { useMemo } from 'react';
 import type { AnalysisResult, BusinessProfile } from '../types/business';
 import { formatCurrency, formatPercent, formatShortDate } from '../utils/formatters';
 import { Badge, DataTable } from './ds';
-import { ReportPublicationSeal } from './graphics/LocalBizVisuals';
 
 const SECTION_LINKS: Array<{ num: number; label: string }> = [
   { num: 1, label: 'Definition' },
@@ -90,7 +89,7 @@ export const MarketAnalysisReport: React.FC<MarketAnalysisReportProps> = ({
       : null;
 
   return (
-    <article className="rounded-[12px] border border-[#E7E9EE] bg-white overflow-hidden text-left">
+    <article className="rounded-[12px] border border-[#E3E8E3] bg-white overflow-hidden text-left">
       {/* Editorial Midnight Masthead */}
       <header className="ds-stage-midnight px-6 py-7 sm:px-8 sm:py-9 text-white space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -106,23 +105,20 @@ export const MarketAnalysisReport: React.FC<MarketAnalysisReportProps> = ({
             </span>
           </div>
         </div>
-        <div className="flex items-start gap-4 sm:gap-5">
-          <ReportPublicationSeal className="w-12 h-12 sm:w-14 sm:h-14 shrink-0 mt-1" />
-          <div className="space-y-1.5 min-w-0">
-            <h2 className="type-report text-white">
-              {profile.category} in {loc}
-            </h2>
-            <p className="text-[13.5px] text-[#C5CBD6]">
-              Prepared for {profile.businessName} · Strict source attribution · Unverified figures
-              are never invented
-            </p>
-          </div>
+        <div className="space-y-1.5 min-w-0">
+          <h2 className="type-report text-white">
+            {profile.category} in {loc}
+          </h2>
+          <p className="text-[13.5px] text-[#AEBBC8]">
+            Prepared for {profile.businessName} · Strict source attribution · Unverified figures
+            are never invented
+          </p>
         </div>
       </header>
 
       {/* 5-line Executive Summary */}
-      <section className="px-6 py-6 sm:px-8 bg-[#F9FAFB] border-b border-[#E7E9EE] space-y-2 text-[14px] leading-[1.6] text-[#171B24]">
-        <div className="type-meta text-[#575E6B]">Executive summary (5 lines)</div>
+      <section className="px-6 py-6 sm:px-8 bg-[#F5F6F2] border-b border-[#E3E8E3] space-y-2 text-[14px] leading-[1.6] text-[#17222D]">
+        <div className="type-meta text-[#566374]">Executive summary (5 lines)</div>
         <p>
           1. <strong>Scope:</strong> Independent {profile.category.toLowerCase()} serving{' '}
           {profile.targetCustomerCategory.toLowerCase()} in {loc}.
@@ -134,8 +130,8 @@ export const MarketAnalysisReport: React.FC<MarketAnalysisReportProps> = ({
             : 'Run a competitor search in the Competitors tab to list nearby online operators.'}
         </p>
         <p>
-          3. <strong>Market size &amp; growth:</strong> No verified neighbourhood-level revenue or
-          CAGR dataset is connected; we do not invent these figures.
+          3. <strong>Market size &amp; growth:</strong> No verified neighbourhood-level sales or
+          multi-year growth dataset is connected; we do not invent these figures.
         </p>
         <p>
           4. <strong>Your position:</strong>{' '}
@@ -151,7 +147,7 @@ export const MarketAnalysisReport: React.FC<MarketAnalysisReportProps> = ({
       {/* Section Jump Bar (1–11) */}
       <nav
         aria-label="Report sections"
-        className="flex items-center gap-1.5 overflow-x-auto px-6 py-3 sm:px-8 border-b border-[#E7E9EE] bg-white"
+        className="flex items-center gap-1.5 overflow-x-auto px-6 py-3 sm:px-8 border-b border-[#E3E8E3] bg-white"
       >
         {SECTION_LINKS.map((s) => (
           <button
@@ -162,7 +158,7 @@ export const MarketAnalysisReport: React.FC<MarketAnalysisReportProps> = ({
                 .getElementById(`market-sec-${s.num}`)
                 ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
             }
-            className="whitespace-nowrap shrink-0 px-2.5 py-1 rounded-[6px] text-[12px] font-medium text-[#575E6B] hover:text-[#10131B] hover:bg-[#F0F2F5] transition-colors cursor-pointer tabular-nums"
+            className="whitespace-nowrap shrink-0 px-2.5 py-1 rounded-[6px] text-[12px] font-medium text-[#566374] hover:text-[#0C1420] hover:bg-[#EEF1EE] transition-colors cursor-pointer tabular-nums"
           >
             {s.num}. {s.label}
           </button>
@@ -170,16 +166,16 @@ export const MarketAnalysisReport: React.FC<MarketAnalysisReportProps> = ({
       </nav>
 
       {/* Sections 1–11 */}
-      <div className="divide-y divide-[#E7E9EE]">
+      <div className="divide-y divide-[#E3E8E3]">
         {/* 1. Market definition */}
         <section id="market-sec-1" className="px-6 py-6 sm:px-8 space-y-2.5 scroll-mt-20">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="type-subsection text-[#10131B]">1. Market definition</h3>
+            <h3 className="type-subsection text-[#0C1420]">1. Market definition</h3>
             <Badge variant="entered">Profile · {formatShortDate(profile.updatedAt)} · {loc}</Badge>
           </div>
-          <p className="text-[14px] text-[#575E6B]">
+          <p className="text-[14px] text-[#566374]">
             This report covers physical and local-delivery demand for{' '}
-            <strong className="text-[#10131B]">{profile.industry || profile.category}</strong> (
+            <strong className="text-[#0C1420]">{profile.industry || profile.category}</strong> (
             {profile.businessType}) within roughly{' '}
             {Math.round((profile.searchRadiusMeters ?? 2000) / 100) / 10} km of {loc}, India.
             Excluded: national e-commerce marketplaces unless explicitly added by you as a
@@ -190,19 +186,19 @@ export const MarketAnalysisReport: React.FC<MarketAnalysisReportProps> = ({
         {/* 2. Size */}
         <section id="market-sec-2" className="px-6 py-6 sm:px-8 space-y-2.5 scroll-mt-20">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="type-subsection text-[#10131B]">2. Market size</h3>
+            <h3 className="type-subsection text-[#0C1420]">2. Market size</h3>
             <Badge variant="warning">Published figure unavailable · {loc}</Badge>
           </div>
-          <p className="text-[14px] text-[#575E6B]">
-            <strong className="text-[#10131B]">
+          <p className="text-[14px] text-[#566374]">
+            <strong className="text-[#0C1420]">
               Credible published market-size data does not exist for {profile.category} inside {loc}.
             </strong>{' '}
-            LocalBiz AI does not fabricate TAM/SAM rupees. What is observable today is an{' '}
+            LocalBiz AI does not invent total-market rupee figures. What is observable today is an{' '}
             <em>online listing count proxy</em> of{' '}
-            <strong className="text-[#10131B] ds-num">{discovered.length}</strong> listed operators
+            <strong className="text-[#0C1420] ds-num">{discovered.length}</strong> listed operators
             (Source: {provider}, accessed {scanDate}, historical/point-in-time snapshot).
           </p>
-          <p className="text-[12px] text-[#575E6B]">
+          <p className="text-[12px] text-[#566374]">
             How to check locally: count operating storefronts on your 3 busiest adjacent streets,
             and note footfall for one weekday evening and one Saturday afternoon.
           </p>
@@ -211,11 +207,11 @@ export const MarketAnalysisReport: React.FC<MarketAnalysisReportProps> = ({
         {/* 3. Growth */}
         <section id="market-sec-3" className="px-6 py-6 sm:px-8 space-y-2.5 scroll-mt-20">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="type-subsection text-[#10131B]">3. Market growth</h3>
+            <h3 className="type-subsection text-[#0C1420]">3. Market growth</h3>
             <Badge variant="warning">Historical vs forecast · Unavailable</Badge>
           </div>
-          <p className="text-[14px] text-[#575E6B]">
-            No verified multi-year local growth rate (CAGR) is published for this neighbourhood.
+          <p className="text-[14px] text-[#566374]">
+            No verified multi-year local growth rate is published for this neighbourhood.
             {profile.kpiHistory.length >= 2
               ? ` Your own historical sales log covers ${profile.kpiHistory.length} months (${profile.kpiHistory[0].monthLabel} to ${profile.kpiHistory[profile.kpiHistory.length - 1].monthLabel})—note that your shop's growth reflects store performance, not the whole market.`
               : ' Log at least 3–6 consecutive months in My Business → Overview to track your own historical growth rate separately from any forecast.'}
@@ -225,14 +221,14 @@ export const MarketAnalysisReport: React.FC<MarketAnalysisReportProps> = ({
         {/* 4. Leaders */}
         <section id="market-sec-4" className="px-6 py-6 sm:px-8 space-y-3 scroll-mt-20">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="type-subsection text-[#10131B]">
+            <h3 className="type-subsection text-[#0C1420]">
               4. Visible local leaders (by public review count)
             </h3>
             <Badge variant="source">
               {research?.connected ? `${provider} · ${scanDate}` : 'Run competitor scan'}
             </Badge>
           </div>
-          <p className="text-[12px] text-[#575E6B]">
+          <p className="text-[12px] text-[#566374]">
             Ranked strictly by public review volume—a visibility proxy, <strong>not</strong>{' '}
             verified revenue or profit.
           </p>
@@ -273,36 +269,36 @@ export const MarketAnalysisReport: React.FC<MarketAnalysisReportProps> = ({
         {/* 5. Market share */}
         <section id="market-sec-5" className="px-6 py-6 sm:px-8 space-y-3 scroll-mt-20">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="type-subsection text-[#10131B]">
+            <h3 className="type-subsection text-[#0C1420]">
               5. Market share (revenue share unavailable)
             </h3>
             <Badge variant="warning">Revenue share not public</Badge>
           </div>
-          <p className="text-[14px] text-[#575E6B]">
+          <p className="text-[14px] text-[#566374]">
             Independent Indian shops do not publish monthly revenue. Therefore{' '}
-            <strong className="text-[#10131B]">true revenue market share cannot be calculated.</strong>{' '}
+            <strong className="text-[#0C1420]">true revenue market share cannot be calculated.</strong>{' '}
             Only <em>store-count share</em> across listed peers is shown below—do not confuse a
             listing share with a rupee sales share.
           </p>
 
           {hasConflict && (
-            <div className="p-4 rounded-[8px] border border-[#F3D19C] bg-[#FDF6EC] space-y-2">
-              <div className="ds-label text-[#8A4F0B]">Conflicting source counts (side by side)</div>
+            <div className="p-4 rounded-[8px] border border-[#F3D19C] bg-[#FBF1E2] space-y-2">
+              <div className="ds-label text-[#8F5A16]">Conflicting source counts (side by side)</div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[14px]">
-                <div className="p-3 rounded-[8px] bg-white border border-[#E7E9EE]">
-                  <div className="text-[12px] text-[#575E6B]">
+                <div className="p-3 rounded-[8px] bg-white border border-[#E3E8E3]">
+                  <div className="text-[12px] text-[#566374]">
                     Your manual notes (Entered by you, {formatShortDate(profile.updatedAt)})
                   </div>
-                  <div className="ds-metric-md text-[#10131B] mt-0.5">{manualPeers.length} shops</div>
+                  <div className="ds-metric-md text-[#0C1420] mt-0.5">{manualPeers.length} shops</div>
                 </div>
-                <div className="p-3 rounded-[8px] bg-white border border-[#E7E9EE]">
-                  <div className="text-[12px] text-[#575E6B]">
+                <div className="p-3 rounded-[8px] bg-white border border-[#E3E8E3]">
+                  <div className="text-[12px] text-[#566374]">
                     {provider} ({scanDate})
                   </div>
-                  <div className="ds-metric-md text-[#10131B] mt-0.5">{discovered.length} listings</div>
+                  <div className="ds-metric-md text-[#0C1420] mt-0.5">{discovered.length} listings</div>
                 </div>
               </div>
-              <p className="text-[12px] text-[#575E6B]">
+              <p className="text-[12px] text-[#566374]">
                 Definitions note: Manual notes reflect shops you personally consider rivals; the
                 directory count covers all tagged places within the search radius, including indirect
                 or related listings.
@@ -314,7 +310,7 @@ export const MarketAnalysisReport: React.FC<MarketAnalysisReportProps> = ({
         {/* 6. Segments */}
         <section id="market-sec-6" className="px-6 py-6 sm:px-8 space-y-3 scroll-mt-20">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="type-subsection text-[#10131B]">6. Segments</h3>
+            <h3 className="type-subsection text-[#0C1420]">6. Segments</h3>
             <Badge variant="source">
               {research?.connected ? `${provider} · ${scanDate}` : 'Profile hypothesis'}
             </Badge>
@@ -328,9 +324,9 @@ export const MarketAnalysisReport: React.FC<MarketAnalysisReportProps> = ({
               { key: 'basis', header: 'Measurement basis', render: (r) => r.basis },
             ]}
           />
-          <p className="text-[14px] text-[#575E6B]">
+          <p className="text-[14px] text-[#566374]">
             Your declared customer segment:{' '}
-            <strong className="text-[#10131B]">{profile.targetCustomerCategory}</strong> (
+            <strong className="text-[#0C1420]">{profile.targetCustomerCategory}</strong> (
             {profile.targetAgeGroup}).
           </p>
         </section>
@@ -338,7 +334,7 @@ export const MarketAnalysisReport: React.FC<MarketAnalysisReportProps> = ({
         {/* 7. Pricing */}
         <section id="market-sec-7" className="px-6 py-6 sm:px-8 space-y-3 scroll-mt-20">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="type-subsection text-[#10131B]">7. Pricing landscape</h3>
+            <h3 className="type-subsection text-[#0C1420]">7. Pricing landscape</h3>
             <Badge variant="source">
               {research?.connected ? `${provider} · ${scanDate}` : 'Unavailable'}
             </Badge>
@@ -354,12 +350,12 @@ export const MarketAnalysisReport: React.FC<MarketAnalysisReportProps> = ({
               ]}
             />
           ) : (
-            <p className="text-[14px] text-[#575E6B]">
+            <p className="text-[14px] text-[#566374]">
               No public price tiers available yet. Item-level competitor menu/SKU prices are not
               scraped; note 5 key benchmark items on a quick visit.
             </p>
           )}
-          <p className="text-[12px] text-[#575E6B]">
+          <p className="text-[12px] text-[#566374]">
             Your calculated average bill:{' '}
             {formatCurrency(
               analysis.financials.calculatedAvgTransactionValue ??
@@ -374,12 +370,12 @@ export const MarketAnalysisReport: React.FC<MarketAnalysisReportProps> = ({
         {/* 8. Profitability */}
         <section id="market-sec-8" className="px-6 py-6 sm:px-8 space-y-2.5 scroll-mt-20">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="type-subsection text-[#10131B]">8. Profitability</h3>
+            <h3 className="type-subsection text-[#0C1420]">8. Profitability</h3>
             <Badge variant={profile.isDemo ? 'sample' : 'calculated'}>
               Your shop · {formatShortDate(profile.updatedAt)}
             </Badge>
           </div>
-          <p className="text-[14px] text-[#575E6B]">
+          <p className="text-[14px] text-[#566374]">
             {analysis.financials.operatingMarginPct !== null
               ? `Your operating profit margin is ${formatPercent(analysis.financials.operatingMarginPct)} (${formatCurrency(analysis.financials.grossOperatingSurplus, currency)} on ${formatCurrency(analysis.financials.monthlyRevenue, currency)} sales, before tax and loan EMIs).`
               : 'Enter monthly revenue and expenses to calculate your operating margin.'}{' '}
@@ -391,12 +387,12 @@ export const MarketAnalysisReport: React.FC<MarketAnalysisReportProps> = ({
         {/* 9. Segment recommendation */}
         <section id="market-sec-9" className="px-6 py-6 sm:px-8 space-y-2.5 scroll-mt-20">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="type-subsection text-[#10131B]">9. Segment recommendation</h3>
+            <h3 className="type-subsection text-[#0C1420]">9. Segment recommendation</h3>
             <Badge variant="estimate">Provisional guidance</Badge>
           </div>
-          <p className="text-[14px] text-[#575E6B]">
+          <p className="text-[14px] text-[#566374]">
             Stay focused on{' '}
-            <strong className="text-[#10131B]">{profile.targetCustomerCategory}</strong> within 2 km
+            <strong className="text-[#0C1420]">{profile.targetCustomerCategory}</strong> within 2 km
             before expanding to new neighbourhoods.{' '}
             {discovered.filter((c) => !c.websiteUrl).length > 0
               ? `${discovered.filter((c) => !c.websiteUrl).length} of ${discovered.length} listed peers have no website, making searchers who check online before visiting an approachable sub-segment.`
@@ -407,32 +403,32 @@ export const MarketAnalysisReport: React.FC<MarketAnalysisReportProps> = ({
         {/* 10. Positioning */}
         <section id="market-sec-10" className="px-6 py-6 sm:px-8 space-y-2.5 scroll-mt-20">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="type-subsection text-[#10131B]">10. Positioning</h3>
+            <h3 className="type-subsection text-[#0C1420]">10. Positioning</h3>
             <Badge variant="calculated">Rule-based synthesis</Badge>
           </div>
-          <p className="text-[14px] text-[#575E6B]">
+          <p className="text-[14px] text-[#566374]">
             {analysis.competitorSynthesis.positioningSummary}
           </p>
           {avgRating && (
-            <p className="text-[12px] text-[#575E6B]">
+            <p className="text-[12px] text-[#566374]">
               Average public rating among {ratedPeers.length} rated peers in {loc}:{' '}
-              <strong className="text-[#10131B] ds-num">{avgRating} / 5</strong> (Source: {provider}
+              <strong className="text-[#0C1420] ds-num">{avgRating} / 5</strong> (Source: {provider}
               , {scanDate}).
             </p>
           )}
         </section>
 
         {/* 11. Strategic conclusion */}
-        <section id="market-sec-11" className="px-6 py-6 sm:px-8 space-y-2.5 scroll-mt-20 bg-[#F9FAFB]">
+        <section id="market-sec-11" className="px-6 py-6 sm:px-8 space-y-2.5 scroll-mt-20 bg-[#F5F6F2]">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="type-subsection text-[#10131B]">11. Strategic conclusion</h3>
+            <h3 className="type-subsection text-[#0C1420]">11. Strategic conclusion</h3>
             <Badge variant="calculated">Action focus</Badge>
           </div>
-          <p className="text-[14px] text-[#171B24] leading-[1.6]">
+          <p className="text-[14px] text-[#17222D] leading-[1.6]">
             {analysis.consultantSummary.consultantConclusion}
           </p>
           {analysis.intelligenceV2?.whatNotToDo[0] && (
-            <p className="text-[12.5px] text-[#8A4F0B] pt-1">
+            <p className="text-[12.5px] text-[#8F5A16] pt-1">
               Avoid: {analysis.intelligenceV2.whatNotToDo[0].option} —{' '}
               {analysis.intelligenceV2.whatNotToDo[0].whyAvoid}
             </p>

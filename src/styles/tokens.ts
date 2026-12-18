@@ -1,116 +1,131 @@
+export const BRAND_TAGLINE = "Know why your shop's profit moved.";
+export const BRAND_DESCRIPTION_15 =
+  'Turn your sales, expenses and local market information into a clear understanding of what is happening in your business and what to do next.';
+
 export const FONT_FAMILIES = {
   serif: {
     name: 'Instrument Serif',
     cssVar: 'var(--font-serif)',
-    role: 'Landing hero display & editorial report mastheads only',
+    role: 'Landing hero H1 (68-76px), marketing section H2 (46-52px), workspace page headings (38-42px), and empty-state headings (44px)',
     weights: ['400', '400 italic'],
   },
-  display: {
-    name: 'Manrope',
-    cssVar: 'var(--font-display)',
-    role: 'Page headings, section titles, card titles, nav links, buttons, kickers',
-    weights: ['500', '600', '700'],
-  },
   sans: {
-    name: 'Inter',
+    name: 'DM Sans',
     cssVar: 'var(--font-sans)',
-    role: 'Body copy, tables, inputs, captions, and tabular lining numerals',
+    role: 'Navigation, buttons, body copy, card headings, KPI metric values, forms, tables, and tooltips',
     weights: ['400', '500', '600', '700'],
+  },
+  mono: {
+    name: 'IBM Plex Mono',
+    cssVar: 'var(--font-mono)',
+    role: 'Micro labels, uppercase eyebrows, data IDs, dates, financial metadata, and compact chart annotations',
+    weights: ['400', '500'],
   },
 } as const;
 
 export const COLOR_TOKENS = {
-  midnight: '#10131B',
-  navy: '#18243A',
-  bg: '#F5F6F8',
+  brand950: '#0C1420',
+  brand900: '#111C2B',
+  brand800: '#172538',
+  brand700: '#22354A',
+  canvas: '#F5F6F2',
   surface: '#FFFFFF',
-  surfaceSubtle: '#F9FAFB',
-  border: '#E7E9EE',
-  borderStrong: '#CBD1DC',
+  surfaceSecondary: '#EEF1EE',
+  surfaceTertiary: '#E8EEEA',
+  border: '#E3E8E3',
+  borderStrong: '#D4DCD6',
 
-  textPrimary: '#171B24',
-  textSecondary: '#575E6B', // Adjusted from reference #727987 (4.37:1 FAIL) -> 6.52:1 PASS on #FFFFFF
-  textOnDark: '#FFFFFF',
-  textMutedDark: '#A8B0BE',
+  textPrimary: '#17222D',
+  textSecondary: '#687586',
+  textSecondaryAA: '#566374',
+  textMuted: '#929CA5',
+  textInverse: '#F5F6F2',
+  textInverseMuted: '#AEBBC8',
 
-  teal: '#13B8A6',
-  tealHover: '#0FA393',
-  tealText: '#0B7A6F', // 5.21:1 PASS on #FFFFFF
-  tealBg: '#E6F8F5',
+  teal500: '#16B8A6',
+  teal600: '#109889',
+  tealText: '#0C7A6E',
+  teal100: '#DDF5F0',
+  teal50: '#EDFAF7',
 
-  lavender: '#B9A0F5',
-  lavenderText: '#5B3FA8', // 7.72:1 PASS on #FFFFFF
-  lavenderBg: '#F3EFFE',
+  amber500: '#D49A56',
+  amber100: '#F8ECD9',
 
-  amber: '#E7A85C',
-  amberText: '#8A4F0B', // 6.55:1 PASS on #FFFFFF
-  amberBg: '#FDF6EC',
+  success: '#168B72',
+  successBg: '#E3F3ED',
+  warning: '#B97927',
+  warningBg: '#FBF1E2',
+  danger: '#C45C58',
+  dangerBg: '#F9E8E5',
+  info: '#172538',
+  infoBg: '#EEF1EE',
 
-  success: '#067647',
-  successBg: '#ECFDF3',
-  warning: '#8A4F0B',
-  warningBg: '#FDF6EC',
-  danger: '#B42318',
-  dangerBg: '#FEF3F2',
-  info: '#1D4ED8',
-  infoBg: '#EFF6FF',
+  // Backward-compatible keys
+  midnight: '#0C1420',
+  navy: '#172538',
+  bg: '#F5F6F2',
+  surfaceSubtle: '#EEF1EE',
+  textOnDark: '#F5F6F2',
+  textMutedDark: '#AEBBC8',
+  teal: '#16B8A6',
+  tealHover: '#109889',
+  tealBg: '#EDFAF7',
+  amber: '#D49A56',
+  amberText: '#8F5A16',
+  amberBg: '#FBF1E2',
+  lavender: '#16B8A6',
+  lavenderText: '#0C7A6E',
+  lavenderBg: '#EDFAF7',
 } as const;
 
 export const CHART_SERIES = [
-  '#18243A', // Series 1: Navy (primary / revenue)
-  '#13B8A6', // Series 2: Teal (profit / positive target)
-  '#D97706', // Series 3: Amber-ochre (expenses / warning)
-  '#6D4CC2', // Series 4: Deep lavender (AI / benchmark)
-  '#0284C7', // Series 5: Clear blue (secondary comparison)
+  '#16B8A6', // Series 1: Teal (sales / positive)
+  '#D49A56', // Series 2: Muted amber (expenses / outgoing)
+  '#172538', // Series 3: Deep navy (baseline / profit line)
+  '#687586', // Series 4: Slate grey (secondary category)
+  '#929CA5', // Series 5: Soft slate (other)
 ] as const;
 
 export const CONTRAST_AUDIT = [
-  { pair: 'Primary text on surface', fg: '#171B24', bg: '#FFFFFF', ratio: '17.23:1', pass: true },
-  { pair: 'Primary text on background', fg: '#171B24', bg: '#F5F6F8', ratio: '15.94:1', pass: true },
-  { pair: 'Secondary text on surface', fg: '#575E6B', bg: '#FFFFFF', ratio: '6.52:1', pass: true, note: 'Darkened from #727987 (4.37:1)' },
-  { pair: 'Secondary text on background', fg: '#575E6B', bg: '#F5F6F8', ratio: '6.03:1', pass: true, note: 'Darkened from #727987 (4.05:1)' },
-  { pair: 'Primary button text on Teal', fg: '#10131B', bg: '#13B8A6', ratio: '7.46:1', pass: true },
-  { pair: 'Teal text on surface', fg: '#0B7A6F', bg: '#FFFFFF', ratio: '5.21:1', pass: true, note: 'Darkened from #13B8A6 (2.49:1)' },
-  { pair: 'Teal on Midnight', fg: '#13B8A6', bg: '#10131B', ratio: '7.46:1', pass: true },
-  { pair: 'Lavender text on subtle AI bg', fg: '#5B3FA8', bg: '#F3EFFE', ratio: '6.83:1', pass: true },
-  { pair: 'Amber text on warning bg', fg: '#8A4F0B', bg: '#FDF6EC', ratio: '6.11:1', pass: true, note: 'Darkened from #E7A85C (2.07:1)' },
-  { pair: 'Danger text on danger bg', fg: '#B42318', bg: '#FEF3F2', ratio: '6.05:1', pass: true },
-  { pair: 'Success text on success bg', fg: '#067647', bg: '#ECFDF3', ratio: '5.40:1', pass: true },
-  { pair: 'Muted text on Midnight', fg: '#A8B0BE', bg: '#10131B', ratio: '8.50:1', pass: true },
+  { pair: 'Primary text on surface', fg: '#17222D', bg: '#FFFFFF', ratio: '15.8:1', pass: true },
+  { pair: 'Primary text on canvas', fg: '#17222D', bg: '#F5F6F2', ratio: '14.6:1', pass: true },
+  { pair: 'Secondary text on surface', fg: '#687586', bg: '#FFFFFF', ratio: '4.69:1', pass: true },
+  { pair: 'Secondary AA text on canvas', fg: '#566374', bg: '#F5F6F2', ratio: '5.58:1', pass: true, note: 'Darkened from #687586 for small text on #F5F6F2' },
+  { pair: 'Primary CTA text on Teal 500', fg: '#0C1420', bg: '#16B8A6', ratio: '7.85:1', pass: true },
+  { pair: 'Teal text on surface', fg: '#0C7A6E', bg: '#FFFFFF', ratio: '5.18:1', pass: true, note: 'Darkened from #109889 for small inline text' },
+  { pair: 'Teal 500 on Brand 950', fg: '#16B8A6', bg: '#0C1420', ratio: '7.85:1', pass: true },
+  { pair: 'Inverse text on Brand 950', fg: '#F5F6F2', bg: '#0C1420', ratio: '16.9:1', pass: true },
+  { pair: 'Supporting text on Brand 950', fg: '#AEBBC8', bg: '#0C1420', ratio: '9.7:1', pass: true },
+  { pair: 'Warning text on surface', fg: '#8F5A16', bg: '#FFFFFF', ratio: '5.92:1', pass: true },
+  { pair: 'Danger text on surface', fg: '#9F3C38', bg: '#FFFFFF', ratio: '6.12:1', pass: true },
 ] as const;
 
-export const SPACING_SCALE = [4, 8, 12, 16, 24, 32, 48, 64] as const;
+export const SPACING_SCALE = [4, 8, 12, 16, 20, 24, 32, 48, 64] as const;
 
 export const TYPE_SCALE = [
-  { role: 'Hero display', className: 'type-hero', font: 'Instrument Serif', size: 'clamp(44px, 5.4vw, 76px)', weight: '400', lineHeight: '1.03', tracking: '-0.025em' },
-  { role: 'Report title', className: 'type-report', font: 'Instrument Serif', size: 'clamp(30px, 3.2vw, 44px)', weight: '400', lineHeight: '1.08', tracking: '-0.02em' },
-  { role: 'Page heading', className: 'type-page', font: 'Manrope', size: 'clamp(24px, 2.4vw, 34px)', weight: '600', lineHeight: '1.18', tracking: '-0.025em' },
-  { role: 'Section heading', className: 'type-section', font: 'Manrope', size: 'clamp(20px, 1.9vw, 26px)', weight: '600', lineHeight: '1.25', tracking: '-0.02em' },
-  { role: 'Subsection heading', className: 'type-subsection', font: 'Manrope', size: '17px', weight: '600', lineHeight: '1.32', tracking: '-0.015em' },
-  { role: 'Card title', className: 'type-card', font: 'Manrope', size: '15px', weight: '600', lineHeight: '1.35', tracking: '-0.01em' },
-  { role: 'KPI figure', className: 'type-kpi', font: 'Inter (tabular)', size: 'clamp(26px, 2.3vw, 34px)', weight: '600', lineHeight: '1.10', tracking: '-0.03em' },
-  { role: 'Secondary figure', className: 'type-figure', font: 'Inter (tabular)', size: '20px', weight: '600', lineHeight: '1.20', tracking: '-0.02em' },
-  { role: 'Body reading', className: 'type-body', font: 'Inter', size: '15px', weight: '400', lineHeight: '1.60', tracking: '0' },
-  { role: 'Supporting text', className: 'type-supporting', font: 'Inter', size: '14px', weight: '400', lineHeight: '1.50', tracking: '0' },
-  { role: 'Navigation label', className: 'type-nav', font: 'Manrope', size: '14px', weight: '500', lineHeight: '1.25', tracking: '-0.005em' },
-  { role: 'Button label', className: 'type-btn', font: 'Manrope', size: '14px', weight: '600', lineHeight: '1.20', tracking: '-0.005em' },
-  { role: 'Metadata / caption', className: 'type-meta', font: 'Inter', size: '12px', weight: '500', lineHeight: '1.40', tracking: '0' },
-  { role: 'Chart tick / axis', className: 'type-chart', font: 'Inter (tabular)', size: '11px', weight: '500', lineHeight: '1.20', tracking: '0' },
-  { role: 'Annotation / kicker', className: 'type-annotation', font: 'Manrope (caps)', size: '12px', weight: '600', lineHeight: '1.30', tracking: '0.06em' },
+  { role: 'Hero display', className: 'type-hero', font: 'Instrument Serif', size: '68-76px', weight: '400', lineHeight: '0.99', tracking: '-0.02em' },
+  { role: 'Marketing H2', className: 'type-section-display', font: 'Instrument Serif', size: '46-52px', weight: '400', lineHeight: '1.06', tracking: '-0.02em' },
+  { role: 'Page heading', className: 'type-page', font: 'Instrument Serif', size: '38-42px', weight: '400', lineHeight: '1.08', tracking: '-0.015em' },
+  { role: 'Metric value', className: 'type-kpi', font: 'DM Sans', size: '30-34px', weight: '600', lineHeight: '1.12', tracking: '-0.025em' },
+  { role: 'Card heading', className: 'type-card', font: 'DM Sans', size: '20px', weight: '600', lineHeight: '1.28', tracking: '-0.015em' },
+  { role: 'Subheading', className: 'type-lead', font: 'DM Sans', size: '18px', weight: '500', lineHeight: '1.35', tracking: '-0.01em' },
+  { role: 'Body', className: 'type-body', font: 'DM Sans', size: '15.5px', weight: '400', lineHeight: '1.60', tracking: '0' },
+  { role: 'Supporting', className: 'type-supporting', font: 'DM Sans', size: '13.5px', weight: '400', lineHeight: '1.50', tracking: '0' },
+  { role: 'Micro label', className: 'type-label', font: 'IBM Plex Mono', size: '11px', weight: '500', lineHeight: '1.30', tracking: '0.08em' },
 ] as const;
 
 export const MOTION_TOKENS = [
-  { name: 'Micro', duration: '150ms', range: '120–180ms', curve: 'cubic-bezier(0.2, 0, 0, 1)', usage: 'Button press, hover border, interactive tile lift' },
-  { name: 'Component', duration: '220ms', range: '180–280ms', curve: 'cubic-bezier(0.16, 1, 0.3, 1)', usage: 'Tab indicator slide, modal/drawer open, expander' },
-  { name: 'Page transition', duration: '320ms', range: '250–450ms', curve: 'cubic-bezier(0.16, 1, 0.3, 1)', usage: 'Workspace view cross-fade, product stage switch' },
-  { name: 'Story reveal', duration: '560ms', range: '400–700ms', curve: 'cubic-bezier(0.16, 1, 0.3, 1)', usage: 'Landing scroll reveal, once-per-session KPI count-up' },
+  { name: 'Press / micro', duration: '100ms', range: '100ms', curve: 'cubic-bezier(0.22, 1, 0.36, 1)', usage: 'Button scale press (0.98)' },
+  { name: 'Hover / underline', duration: '180ms', range: '180-200ms', curve: 'cubic-bezier(0.22, 1, 0.36, 1)', usage: 'Card lift (-3px), button lift (-2px), nav underline expand' },
+  { name: 'Workspace switch', duration: '200ms', range: '180-250ms', curve: 'cubic-bezier(0.22, 1, 0.36, 1)', usage: 'Page fade + 8px shift, sidebar collapse/expand' },
+  { name: 'Scroll reveal', duration: '600ms', range: '550-650ms', curve: 'cubic-bezier(0.22, 1, 0.36, 1)', usage: 'Section & card entrance (y: 24 -> 0, 80ms stagger)' },
+  { name: 'Charts & counters', duration: '650-1200ms', range: '650-1200ms', curve: 'cubic-bezier(0.22, 1, 0.36, 1)', usage: 'Waterfall bars (650ms), donut (700ms), lines (900ms), KPI counter (900-1200ms)' },
 ] as const;
 
 export const SURFACE_TOKENS = [
-  { name: 'Canvas', className: 'bg-[#F5F6F8]', rule: 'Workspace outer canvas; keeps crisp separation from white data cards.' },
-  { name: 'Paper card', className: 'ds-card', rule: 'Default surface: 1px #E7E9EE hairline border, 12px radius, subtle 1px shadow.' },
-  { name: 'Interactive card', className: 'ds-card ds-card-interactive', rule: 'Clickable KPI tiles & linked cards: -2px hover lift and strengthened border.' },
-  { name: 'Midnight stage', className: 'ds-stage-midnight', rule: 'Reserved for landing hero, Next Action spotlight, and editorial report mastheads.' },
-  { name: 'Frosted bar', className: 'ds-glass-bar', rule: 'Sticky light top bars only; never placed over WebGL canvases or every card.' },
-  { name: 'Dark floating panel', className: 'ds-glass-dark', rule: 'Non-WebGL dark floating overlays only.' },
+  { name: 'Brand 950 stage', className: 'bg-[#0C1420]', rule: 'Cinematic marketing backdrop, sticky navbar, footer, and workspace sidebar.' },
+  { name: 'Brand 800 card', className: 'bg-[#172538]', rule: 'Raised containers on dark stages such as business switcher and insight cards.' },
+  { name: 'Canvas', className: 'bg-[#F5F6F2]', rule: 'Warm editorial workspace backdrop and alternating light marketing sections.' },
+  { name: 'Surface', className: 'bg-white', rule: 'Primary workspace card container (16px radius, 1px #E3E8E3 border, subtle shadow).' },
+  { name: 'Surface secondary', className: 'bg-[#EEF1EE]', rule: 'Nested controls, table headers, and subtle recessed panels.' },
 ] as const;

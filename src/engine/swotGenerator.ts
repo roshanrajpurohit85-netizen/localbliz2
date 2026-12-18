@@ -196,7 +196,7 @@ export function generateSwotAnalysis(
         'wk-hyp-data',
         'Incomplete operational and cost tracking granularity',
         'Some itemized cost or customer retention records are not yet logged in the profile.',
-        'Limits visibility into which products or channels deliver the strongest contribution margin.',
+        'Limits visibility into which products or channels leave the most profit after direct costs.',
         'Complete optional Financial and Customer sections and track monthly KPIs consistently.',
         true
       )

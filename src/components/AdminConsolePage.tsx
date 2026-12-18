@@ -41,10 +41,10 @@ export const AdminConsolePage: React.FC = () => {
   if (!isAdmin) {
     return (
       <div className="bg-white border border-red-200 rounded-[16px] p-8 text-center space-y-2">
-        <div className="font-display font-bold text-lg text-red-800">
+        <div className="font-display font-semibold text-lg text-red-800">
           Administrator Access Required
         </div>
-        <p className="text-sm text-[#727987]">
+        <p className="text-sm text-[#566374]">
           This operations console is restricted strictly to verified LocalBiz AI platform
           administrators.
         </p>
@@ -79,13 +79,13 @@ export const AdminConsolePage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="bg-[#10131B] text-white rounded-[16px] elevation-2 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-[#0C1420] text-white rounded-[16px] elevation-2 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#13B8A6]">
+          <div className="flex items-center gap-2 text-xs font-semibold text-[#16B8A6]">
             <ShieldCheck className="w-4 h-4" />
             <span>Platform Admin Operations</span>
           </div>
-          <h2 className="mt-1 font-display font-bold text-2xl">
+          <h2 className="mt-1 font-display font-semibold text-2xl">
             Leads, Accounts &amp; Product Telemetry
           </h2>
         </div>
@@ -93,7 +93,7 @@ export const AdminConsolePage: React.FC = () => {
         <button
           type="button"
           onClick={() => void refresh()}
-          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-[#10131B] bg-[#13B8A6] hover:bg-[#22d3be] rounded-[10px] cursor-pointer"
+          className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-[#0C1420] bg-[#16B8A6] hover:bg-[#22d3be] rounded-[10px] cursor-pointer"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           <span>Refresh Console</span>
@@ -108,30 +108,30 @@ export const AdminConsolePage: React.FC = () => {
 
       {/* Telemetry Summary */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white border border-[#E7E9EE] rounded-[16px] elevation-1 p-5">
-          <div className="text-xs text-[#727987]">Commercial Leads &amp; Requests</div>
-          <div className="mt-1 font-mono-num text-2xl font-bold text-[#10131B]">{leads.length}</div>
+        <div className="bg-white border border-[#E3E8E3] rounded-[16px] elevation-1 p-5">
+          <div className="text-xs text-[#566374]">Commercial Leads &amp; Requests</div>
+          <div className="mt-1 font-mono-num text-2xl font-semibold text-[#0C1420]">{leads.length}</div>
         </div>
-        <div className="bg-white border border-[#E7E9EE] rounded-[16px] elevation-1 p-5">
-          <div className="text-xs text-[#727987]">Registered Customer Accounts</div>
-          <div className="mt-1 font-mono-num text-2xl font-bold text-[#10131B]">{users.length}</div>
+        <div className="bg-white border border-[#E3E8E3] rounded-[16px] elevation-1 p-5">
+          <div className="text-xs text-[#566374]">Registered Customer Accounts</div>
+          <div className="mt-1 font-mono-num text-2xl font-semibold text-[#0C1420]">{users.length}</div>
         </div>
-        <div className="bg-white border border-[#E7E9EE] rounded-[16px] elevation-1 p-5">
-          <div className="text-xs text-[#727987]">Logged Product Events</div>
-          <div className="mt-1 font-mono-num text-2xl font-bold text-[#0F766E]">{events.length}</div>
+        <div className="bg-white border border-[#E3E8E3] rounded-[16px] elevation-1 p-5">
+          <div className="text-xs text-[#566374]">Logged Product Events</div>
+          <div className="mt-1 font-mono-num text-2xl font-semibold text-[#0F766E]">{events.length}</div>
         </div>
       </div>
 
       {/* Leads & Enquiries Table */}
-      <section className="bg-white border border-[#E7E9EE] rounded-[16px] elevation-1 p-6 space-y-4">
+      <section className="bg-white border border-[#E3E8E3] rounded-[16px] elevation-1 p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="font-display font-bold text-lg text-[#10131B]">
+          <h3 className="font-display font-semibold text-lg text-[#0C1420]">
             Incoming Commercial Leads &amp; Plan Upgrade Requests
           </h3>
           <select
             value={leadFilter}
             onChange={(e) => setLeadFilter(e.target.value as typeof leadFilter)}
-            className="rounded-[10px] border border-[#E7E9EE] px-3 py-1.5 text-xs bg-white"
+            className="rounded-[10px] border border-[#E3E8E3] px-3 py-1.5 text-xs bg-white"
           >
             <option value="all">All Types</option>
             <option value="plan_upgrade">Plan Upgrades</option>
@@ -144,7 +144,7 @@ export const AdminConsolePage: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-[#E7E9EE] text-[#727987]">
+              <tr className="border-b border-[#E3E8E3] text-[#566374]">
                 <th className="py-2 pr-4">Type</th>
                 <th className="py-2 pr-4">Contact</th>
                 <th className="py-2 pr-4">Business / City</th>
@@ -152,10 +152,10 @@ export const AdminConsolePage: React.FC = () => {
                 <th className="py-2">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E7E9EE]">
+            <tbody className="divide-y divide-[#E3E8E3]">
               {filteredLeads.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-6 text-center text-[#727987]">
+                  <td colSpan={5} className="py-6 text-center text-[#566374]">
                     No leads recorded yet.
                   </td>
                 </tr>
@@ -164,13 +164,13 @@ export const AdminConsolePage: React.FC = () => {
                   <tr key={l.id}>
                     <td className="py-3 pr-4 font-semibold text-[#0F766E]">{l.type}</td>
                     <td className="py-3 pr-4">
-                      <div className="font-semibold text-[#10131B]">{l.name}</div>
-                      <div className="text-[#727987]">{l.email}</div>
+                      <div className="font-semibold text-[#0C1420]">{l.name}</div>
+                      <div className="text-[#566374]">{l.email}</div>
                     </td>
-                    <td className="py-3 pr-4 text-[#171B24]">
+                    <td className="py-3 pr-4 text-[#17222D]">
                       {l.businessName || '—'} {l.city ? `(${l.city})` : ''}
                     </td>
-                    <td className="py-3 pr-4 text-[#727987] max-w-xs">
+                    <td className="py-3 pr-4 text-[#566374] max-w-xs">
                       {l.requestedPlan ? `Requested: ${l.requestedPlan}. ` : ''}
                       {l.message || '—'}
                     </td>
@@ -183,7 +183,7 @@ export const AdminConsolePage: React.FC = () => {
                             e.target.value as CommercialLeadRecord['status']
                           )
                         }
-                        className="rounded border border-[#E7E9EE] px-2 py-1 text-xs bg-white"
+                        className="rounded border border-[#E3E8E3] px-2 py-1 text-xs bg-white"
                       >
                         <option value="new">new</option>
                         <option value="reviewed">reviewed</option>
@@ -200,37 +200,37 @@ export const AdminConsolePage: React.FC = () => {
       </section>
 
       {/* Accounts & Plan Assignment */}
-      <section className="bg-white border border-[#E7E9EE] rounded-[16px] elevation-1 p-6 space-y-4">
+      <section className="bg-white border border-[#E3E8E3] rounded-[16px] elevation-1 p-6 space-y-4">
         <div className="flex items-center gap-2">
           <Users className="w-4 h-4 text-[#0F766E]" />
-          <h3 className="font-display font-bold text-lg text-[#10131B]">
+          <h3 className="font-display font-semibold text-lg text-[#0C1420]">
             Registered Accounts &amp; Entitlement Tiers
           </h3>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-[#E7E9EE] text-[#727987]">
+              <tr className="border-b border-[#E3E8E3] text-[#566374]">
                 <th className="py-2 pr-4">Owner</th>
                 <th className="py-2 pr-4">Usage (Scans / AI Today)</th>
                 <th className="py-2">Active Plan</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E7E9EE]">
+            <tbody className="divide-y divide-[#E3E8E3]">
               {users.map((u) => (
                 <tr key={u.uid}>
                   <td className="py-3 pr-4">
-                    <div className="font-semibold text-[#10131B]">{u.displayName}</div>
-                    <div className="text-[#727987]">{u.email}</div>
+                    <div className="font-semibold text-[#0C1420]">{u.displayName}</div>
+                    <div className="text-[#566374]">{u.email}</div>
                   </td>
-                  <td className="py-3 pr-4 font-mono-num text-[#171B24]">
+                  <td className="py-3 pr-4 font-mono-num text-[#17222D]">
                     {u.researchRunsThisMonth} scans · {u.aiChatsToday} chats
                   </td>
                   <td className="py-3">
                     <select
                       value={u.planId}
                       onChange={(e) => void handlePlanChange(u.uid, e.target.value as PlanId)}
-                      className="rounded border border-[#E7E9EE] px-2.5 py-1 text-xs font-semibold bg-white"
+                      className="rounded border border-[#E3E8E3] px-2.5 py-1 text-xs font-semibold bg-white"
                     >
                       <option value="free">Explore (free)</option>
                       <option value="growth">Growth</option>
@@ -245,18 +245,18 @@ export const AdminConsolePage: React.FC = () => {
       </section>
 
       {/* Product Telemetry Breakdown */}
-      <section className="bg-white border border-[#E7E9EE] rounded-[16px] elevation-1 p-6 space-y-3">
+      <section className="bg-white border border-[#E3E8E3] rounded-[16px] elevation-1 p-6 space-y-3">
         <div className="flex items-center gap-2">
           <Activity className="w-4 h-4 text-[#0F766E]" />
-          <h3 className="font-display font-bold text-lg text-[#10131B]">
+          <h3 className="font-display font-semibold text-lg text-[#0C1420]">
             Privacy-Safe Product Events Summary
           </h3>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
           {Object.entries(eventCounts).map(([evt, count]) => (
-            <div key={evt} className="p-3 rounded-[10px] bg-[#F5F6F8] border border-[#E7E9EE]">
-              <div className="font-mono-num font-bold text-base text-[#10131B]">{count}</div>
-              <div className="text-[#727987] truncate">{evt}</div>
+            <div key={evt} className="p-3 rounded-[10px] bg-[#F5F6F2] border border-[#E3E8E3]">
+              <div className="font-mono-num font-semibold text-base text-[#0C1420]">{count}</div>
+              <div className="text-[#566374] truncate">{evt}</div>
             </div>
           ))}
         </div>

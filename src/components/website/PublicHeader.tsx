@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Menu, X } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { BrandLogo } from '../BrandLogo';
-import { Button } from '../ds';
+import { MOTION_EASE } from '../motion';
 import type { AppPage } from '../../types/business';
 
 interface PublicHeaderProps {
@@ -16,7 +17,7 @@ interface PublicHeaderProps {
 }
 
 export const PublicHeader: React.FC<PublicHeaderProps> = ({
-  surface = 'light',
+  surface = 'dark',
   isAuthenticated = false,
   hasSavedProfile = false,
   onNavigate,
@@ -47,8 +48,8 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
   const links: Array<{ label: string; href?: string; path: string; legacy: AppPage }> = [
     { label: 'How it works', href: '#how-it-works', path: '/', legacy: 'landing' },
     { label: 'Example', href: '#example', path: '/', legacy: 'landing' },
-    { label: 'Pricing', path: '/pricing', legacy: 'pricing' },
-    { label: 'Data sources', path: '/data-sources', legacy: 'data-sources' },
+    { label: 'Pricing', href: '#pricing', path: '/pricing', legacy: 'pricing' },
+    { label: 'Data sources', href: '#data-sources', path: '/data-sources', legacy: 'data-sources' },
   ];
 
   const handleLinkClick = (item: (typeof links)[number]) => {
@@ -67,50 +68,58 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
     <header
       className={`sticky top-0 z-40 border-b ${
         isDark
-          ? 'bg-[#10131B]/[0.98] border-white/10 text-white'
-          : 'ds-glass-bar border-[#E7E9EE] text-[#171B24]'
+          ? 'bg-[#0C1420]/[0.96] border-[#26313D]/80 text-[#F5F6F2]'
+          : 'bg-white border-[#E2E5DF] text-[#17222D]'
       }`}
     >
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-6">
+      <div className="max-w-[1280px] mx-auto px-5 sm:px-7 lg:px-9 h-[72px] flex items-center justify-between gap-6">
         <button
           type="button"
           onClick={() => go('/', 'landing')}
-          className="cursor-pointer rounded-[8px] whitespace-nowrap shrink-0"
+          className="cursor-pointer rounded-[10px] whitespace-nowrap shrink-0"
           aria-label="LocalBiz AI home"
         >
-          <BrandLogo variant={isDark ? 'light' : 'dark'} size="sm" />
+          <BrandLogo variant={isDark ? 'light' : 'dark'} size="nav" />
         </button>
 
-        <nav aria-label="Main navigation" className="hidden md:flex items-center gap-6">
+        <nav aria-label="Main navigation" className="hidden lg:flex items-center gap-8">
           {links.map((item) => (
             <button
               key={item.label}
               type="button"
               onClick={() => handleLinkClick(item)}
-              className={`type-nav whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer ${
-                isDark ? 'text-[#A8B0BE] hover:text-white' : 'text-[#575E6B] hover:text-[#10131B]'
+              className={`nav-link-underline text-[14px] font-medium whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer ${
+                isDark ? 'text-[#A1ACBB] hover:text-[#F5F6F2]' : 'text-[#545F6C] hover:text-[#17222D]'
               }`}
             >
               {item.label}
             </button>
           ))}
+        </nav>
+
+        <div className="hidden lg:flex items-center gap-5 shrink-0">
           {!isAuthenticated && (
             <button
               type="button"
               onClick={() => go('/signin', 'signin')}
-              className={`type-nav whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer ${
-                isDark ? 'text-[#A8B0BE] hover:text-white' : 'text-[#575E6B] hover:text-[#10131B]'
+              className={`text-[14px] font-medium whitespace-nowrap transition-colors duration-150 cursor-pointer ${
+                isDark ? 'text-[#A1ACBB] hover:text-[#F5F6F2]' : 'text-[#545F6C] hover:text-[#17222D]'
               }`}
             >
               Sign in
             </button>
           )}
-        </nav>
-
-        <div className="hidden md:flex items-center shrink-0">
-          <Button variant={isDark ? 'secondary' : 'dark'} size="sm" onClick={handlePrimary}>
-            {isAuthenticated || hasSavedProfile ? 'Open workspace' : 'Check your shop'}
-          </Button>
+          <button
+            type="button"
+            onClick={handlePrimary}
+            className={`h-10 px-4.5 rounded-[8px] text-[14px] font-semibold whitespace-nowrap cursor-pointer transition-[transform,background-color,box-shadow] duration-[160ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-[2px] active:scale-[0.98] ${
+              isDark
+                ? 'bg-[#16B8A6] text-[#00201C] hover:bg-[#1BC4B1] hover:shadow-[0_8px_22px_rgba(22,184,166,0.28)]'
+                : 'bg-[#006B5F] text-white hover:bg-[#00584E]'
+            }`}
+          >
+            Open workspace
+          </button>
         </div>
 
         <button
@@ -118,8 +127,8 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
           onClick={() => setMobileOpen((o) => !o)}
           aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
           aria-expanded={mobileOpen}
-          className={`md:hidden w-10 h-10 rounded-[8px] inline-flex items-center justify-center cursor-pointer ${
-            isDark ? 'text-white hover:bg-white/10' : 'text-[#10131B] hover:bg-[#F0F2F5]'
+          className={`lg:hidden w-11 h-11 rounded-[10px] inline-flex items-center justify-center cursor-pointer ${
+            isDark ? 'text-[#F5F6F2] hover:bg-white/10' : 'text-[#17222D] hover:bg-[#EEF1EE]'
           }`}
         >
           {mobileOpen ? (
@@ -130,40 +139,62 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
         </button>
       </div>
 
-      {mobileOpen && (
-        <div
-          className={`md:hidden border-t px-4 py-4 space-y-2 ${
-            isDark ? 'border-white/10 bg-[#10131B]' : 'border-[#E7E9EE] bg-white'
-          }`}
-        >
-          {links.map((item) => (
-            <button
-              key={item.label}
-              type="button"
-              onClick={() => handleLinkClick(item)}
-              className={`block w-full text-left px-3 py-2.5 rounded-[8px] type-nav cursor-pointer ${
-                isDark ? 'text-white hover:bg-white/10' : 'text-[#171B24] hover:bg-[#F5F6F8]'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-          <div className={`pt-2 border-t flex flex-col gap-2 ${isDark ? 'border-white/10' : 'border-[#E7E9EE]'}`}>
-            {!isAuthenticated && (
-              <Button
-                variant={isDark ? 'outline-light' : 'secondary'}
-                fullWidth
-                onClick={() => go('/signin', 'signin')}
+      <AnimatePresence>
+        {mobileOpen && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.22, ease: MOTION_EASE }}
+            className={`lg:hidden overflow-hidden border-t ${
+              isDark ? 'border-white/[0.08] bg-[#0C1420]' : 'border-[#E3E8E3] bg-white'
+            }`}
+          >
+            <div className="px-5 py-4 space-y-1.5">
+              {links.map((item) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={() => handleLinkClick(item)}
+                  className={`block w-full text-left px-3 py-3 rounded-[10px] text-[15.5px] font-medium cursor-pointer ${
+                    isDark ? 'text-[#F5F6F2] hover:bg-white/[0.07]' : 'text-[#17222D] hover:bg-[#F5F6F2]'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+              <div
+                className={`pt-3 mt-2 border-t flex flex-col gap-2.5 ${
+                  isDark ? 'border-white/[0.08]' : 'border-[#E3E8E3]'
+                }`}
               >
-                Sign in
-              </Button>
-            )}
-            <Button variant={isDark ? 'secondary' : 'dark'} fullWidth onClick={handlePrimary}>
-              {isAuthenticated || hasSavedProfile ? 'Open workspace' : 'Check your shop'}
-            </Button>
-          </div>
-        </div>
-      )}
+                {!isAuthenticated && (
+                  <button
+                    type="button"
+                    onClick={() => go('/signin', 'signin')}
+                    className={`h-11 w-full rounded-[10px] border text-[15px] font-medium cursor-pointer ${
+                      isDark
+                        ? 'border-[#3A4654] text-[#F5F6F2] hover:bg-white/[0.06]'
+                        : 'border-[#E3E8E3] text-[#17222D] hover:bg-[#EEF1EE]'
+                    }`}
+                  >
+                    Sign in
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handlePrimary}
+                  className={`h-11 w-full rounded-[8px] text-[14.5px] font-semibold cursor-pointer ${
+                    isDark ? 'bg-[#16B8A6] text-[#00201C]' : 'bg-[#006B5F] text-white'
+                  }`}
+                >
+                  Open workspace
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </header>
   );
 };

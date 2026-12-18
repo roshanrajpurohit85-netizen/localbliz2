@@ -1,0 +1,265 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" fill="none" role="img" aria-label="Isometric miniature independent storefront">
+  <defs>
+    <linearGradient id="stageBg" x1="0" y1="0" x2="640" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F7F6F1"/>
+      <stop offset="55%" stop-color="#F0EEE6"/>
+      <stop offset="100%" stop-color="#E5E2D7"/>
+    </linearGradient>
+    <radialGradient id="floorShadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#0C1420" stop-opacity="0.18"/>
+      <stop offset="65%" stop-color="#0C1420" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#0C1420" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="leftBrick" x1="160" y1="120" x2="256" y2="340" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C8A582"/>
+      <stop offset="100%" stop-color="#A68260"/>
+    </linearGradient>
+    <linearGradient id="frontWall" x1="256" y1="130" x2="490" y2="310" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EFE4CF"/>
+      <stop offset="100%" stop-color="#DECBA8"/>
+    </linearGradient>
+    <linearGradient id="roofTop" x1="150" y1="100" x2="480" y2="115" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E5D4B7"/>
+      <stop offset="100%" stop-color="#C9B28E"/>
+    </linearGradient>
+    <linearGradient id="woodFrame" x1="280" y1="180" x2="440" y2="340" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#B07D4B"/>
+      <stop offset="100%" stop-color="#875A30"/>
+    </linearGradient>
+    <linearGradient id="windowGlow" x1="360" y1="190" x2="360" y2="310" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF3D4"/>
+      <stop offset="55%" stop-color="#F6D59A"/>
+      <stop offset="100%" stop-color="#D9A35F"/>
+    </linearGradient>
+    <linearGradient id="stepTop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#DFD7C8"/>
+      <stop offset="100%" stop-color="#C9BFAE"/>
+    </linearGradient>
+    <radialGradient id="lampHalo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFE4A3" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#FFE4A3" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Soft warm architectural backdrop -->
+  <rect width="640" height="480" fill="url(#stageBg)"/>
+  <ellipse cx="322" cy="366" rx="236" ry="72" fill="url(#floorShadow)"/>
+
+  <!-- Isometric cobblestone sidewalk plinth -->
+  <g id="plinth">
+    <polygon points="108,332 274,406 544,296 378,224" fill="#ECE7DC"/>
+    <polygon points="108,332 274,406 274,420 108,346" fill="#CFC6B5"/>
+    <polygon points="274,406 544,296 544,310 274,420" fill="#B9AF9C"/>
+    <!-- Subtle paving lines -->
+    <g stroke="#D9D1C2" stroke-width="1" opacity="0.85">
+      <line x1="152" y1="352" x2="422" y2="243"/>
+      <line x1="196" y1="371" x2="466" y2="262"/>
+      <line x1="238" y1="390" x2="508" y2="281"/>
+      <line x1="164" y1="309" x2="330" y2="383"/>
+      <line x1="220" y1="286" x2="386" y2="360"/>
+      <line x1="276" y1="264" x2="442" y2="338"/>
+      <line x1="332" y1="242" x2="498" y2="316"/>
+    </g>
+  </g>
+
+  <!-- Storefront building massing -->
+  <g id="building">
+    <!-- Left brick/sandstone return wall -->
+    <polygon points="172,148 256,184 256,348 172,312" fill="url(#leftBrick)"/>
+    <!-- Subtle masonry courses on left wall -->
+    <g stroke="#8E6A49" stroke-width="1" opacity="0.28">
+      <line x1="172" y1="172" x2="256" y2="208"/>
+      <line x1="172" y1="196" x2="256" y2="232"/>
+      <line x1="172" y1="220" x2="256" y2="256"/>
+      <line x1="172" y1="244" x2="256" y2="280"/>
+      <line x1="172" y1="268" x2="256" y2="304"/>
+      <line x1="172" y1="292" x2="256" y2="328"/>
+      <line x1="200" y1="160" x2="200" y2="184"/>
+      <line x1="228" y1="196" x2="228" y2="220"/>
+      <line x1="200" y1="208" x2="200" y2="232"/>
+      <line x1="228" y1="244" x2="228" y2="268"/>
+      <line x1="200" y1="256" x2="200" y2="280"/>
+      <line x1="228" y1="292" x2="228" y2="316"/>
+    </g>
+    <!-- Base stone trim left -->
+    <polygon points="170,300 256,337 256,349 170,312" fill="#8C735B"/>
+
+    <!-- Front cream plaster facade -->
+    <polygon points="256,184 468,98 468,262 256,348" fill="url(#frontWall)"/>
+    <!-- Base stone trim front -->
+    <polygon points="256,337 468,251 468,262 256,348" fill="#B5A186"/>
+
+    <!-- Pilasters / framing columns -->
+    <polygon points="256,184 274,177 274,341 256,348" fill="#E6D6BA"/>
+    <polygon points="274,177 280,179 280,342 274,341" fill="#C4AE8B"/>
+    <polygon points="446,107 468,98 468,262 446,271" fill="#E6D6BA"/>
+    <polygon points="440,109 446,107 446,271 440,269" fill="#C4AE8B"/>
+
+    <!-- Stepped cornice / roofline -->
+    <polygon points="164,142 256,182 478,92 386,54" fill="url(#roofTop)"/>
+    <polygon points="164,142 256,182 256,192 164,152" fill="#B89B74"/>
+    <polygon points="256,182 478,92 478,102 256,192" fill="#D4BE99"/>
+    <!-- Recessed flat parapet interior -->
+    <polygon points="186,142 256,172 456,91 386,62" fill="#D9C8AA"/>
+    <!-- Tiny AC / skylight detail on roof -->
+    <polygon points="338,102 382,84 406,94 362,112" fill="#EFE7D6"/>
+    <polygon points="338,102 362,112 362,120 338,110" fill="#B9A68B"/>
+    <polygon points="362,112 406,94 406,102 362,120" fill="#C8B69B"/>
+
+    <!-- Upper fascia signage band -->
+    <polygon points="274,186 446,116 446,144 274,214" fill="#F6EFE0" stroke="#CBB592" stroke-width="1"/>
+    <polygon points="282,190 438,126 438,140 282,204" fill="#0C1420"/>
+    <!-- Subtle geometric sign bar motif -->
+    <g transform="translate(347,162) skewY(-22.1)">
+      <rect x="0" y="3" width="3" height="6" rx="0.8" fill="#4E657A"/>
+      <rect x="5" y="1.5" width="3" height="7.5" rx="0.8" fill="#0E8A7D"/>
+      <rect x="10" y="0" width="3" height="9" rx="0.8" fill="#16B8A6"/>
+      <rect x="18" y="3.5" width="18" height="2.2" rx="1" fill="#F5F6F2" opacity="0.85"/>
+    </g>
+
+    <!-- Wooden storefront enclosure -->
+    <polygon points="278,208 442,141 442,272 278,339" fill="url(#woodFrame)"/>
+
+    <!-- Left recessed double wooden doorway -->
+    <polygon points="292,222 346,200 346,311 292,333" fill="#5D3B1D"/>
+    <polygon points="296,225 342,206 342,309 296,328" fill="#9A693A"/>
+    <!-- Warm glass door panes -->
+    <polygon points="301,229 317,222 317,276 301,283" fill="url(#windowGlow)"/>
+    <polygon points="321,221 337,214 337,268 321,275" fill="url(#windowGlow)"/>
+    <!-- Door mullions -->
+    <g stroke="#875A30" stroke-width="1.2">
+      <line x1="301" y1="256" x2="317" y2="249"/>
+      <line x1="321" y1="248" x2="337" y2="241"/>
+    </g>
+    <!-- Lower door panels -->
+    <polygon points="301,289 317,282 317,315 301,322" fill="#82562D"/>
+    <polygon points="321,281 337,274 337,307 321,314" fill="#82562D"/>
+    <!-- Brass handles -->
+    <line x1="316" y1="278" x2="316" y2="288" stroke="#E8C27A" stroke-width="2" stroke-linecap="round"/>
+    <line x1="322" y1="276" x2="322" y2="286" stroke="#E8C27A" stroke-width="2" stroke-linecap="round"/>
+
+    <!-- Right large illuminated display window -->
+    <polygon points="356,196 432,165 432,250 356,281" fill="#5D3B1D"/>
+    <polygon points="360,199 428,171 428,247 360,275" fill="url(#windowGlow)"/>
+    <!-- Interior shelves & minimalist merchandise silhouettes -->
+    <polygon points="362,226 426,200 426,205 362,231" fill="#B57B42" opacity="0.65"/>
+    <polygon points="362,250 426,224 426,229 362,255" fill="#B57B42" opacity="0.7"/>
+    <!-- Folded display items / jars -->
+    <rect x="372" y="212" width="11" height="9" rx="1.5" transform="skewY(-22.1) translate(0, 151)" fill="#0E8A7D" opacity="0.75"/>
+    <rect x="387" y="206" width="12" height="10" rx="1.5" transform="skewY(-22.1) translate(0, 156)" fill="#0C1420" opacity="0.6"/>
+    <rect x="404" y="200" width="10" height="11" rx="1.5" transform="skewY(-22.1) translate(0, 162)" fill="#D49A56" opacity="0.85"/>
+    <!-- Window diagonal glass sheen -->
+    <polygon points="368,196 386,188 370,271 360,275" fill="#FFFFFF" opacity="0.22"/>
+    <polygon points="396,184 405,180 390,263 382,266" fill="#FFFFFF" opacity="0.14"/>
+    <!-- Window mullions -->
+    <g stroke="#875A30" stroke-width="1.5">
+      <line x1="394" y1="185" x2="394" y2="261"/>
+    </g>
+    <!-- Lower wood wainscot panel under window -->
+    <polygon points="356,287 432,256 432,272 356,303" fill="#7D522A"/>
+
+    <!-- Window flowerbox with small herbs -->
+    <polygon points="354,280 434,247 444,252 364,285" fill="#9E6E40"/>
+    <polygon points="354,280 364,285 364,296 354,291" fill="#6F4926"/>
+    <polygon points="364,285 444,252 444,263 364,296" fill="#82562D"/>
+    <g fill="#4F7D56">
+      <circle cx="372" cy="276" r="5"/>
+      <circle cx="384" cy="271" r="6"/>
+      <circle cx="398" cy="265" r="5.5"/>
+      <circle cx="412" cy="259" r="6"/>
+      <circle cx="426" cy="253" r="5"/>
+    </g>
+    <g fill="#6E9E71">
+      <circle cx="376" cy="273" r="3"/>
+      <circle cx="390" cy="268" r="3.5"/>
+      <circle cx="405" cy="261" r="3.2"/>
+      <circle cx="420" cy="255" r="3.2"/>
+    </g>
+
+    <!-- Stone entrance steps -->
+    <polygon points="286,336 354,308 380,320 312,348" fill="url(#stepTop)"/>
+    <polygon points="286,336 312,348 312,358 286,346" fill="#B5AB99"/>
+    <polygon points="312,348 380,320 380,330 312,358" fill="#A39886"/>
+    <polygon points="298,348 366,320 390,331 322,359" fill="#E6DFD1"/>
+    <polygon points="298,348 322,359 322,367 298,356" fill="#BDB3A1"/>
+    <polygon points="322,359 390,331 390,339 322,367" fill="#ABA08E"/>
+
+    <!-- Striped Midnight Navy & Teal isometric awning -->
+    <g id="awning">
+      <!-- Awning soft shadow cast on facade -->
+      <polygon points="274,218 446,148 456,166 286,236" fill="#0C1420" opacity="0.22"/>
+      <!-- 10 alternating sloped stripes -->
+      <polygon points="272,208 290,201 322,226 304,233" fill="#0C1420"/>
+      <polygon points="290,201 308,193 340,218 322,226" fill="#169285"/>
+      <polygon points="308,193 326,186 358,211 340,218" fill="#0C1420"/>
+      <polygon points="326,186 344,179 376,204 358,211" fill="#169285"/>
+      <polygon points="344,179 362,171 394,196 376,204" fill="#0C1420"/>
+      <polygon points="362,171 380,164 412,189 394,196" fill="#169285"/>
+      <polygon points="380,164 398,157 430,182 412,189" fill="#0C1420"/>
+      <polygon points="398,157 416,149 448,174 430,182" fill="#169285"/>
+      <polygon points="416,149 434,142 466,167 448,174" fill="#0C1420"/>
+      <polygon points="434,142 452,135 484,160 466,167" fill="#169285"/>
+      <!-- Front valance edge -->
+      <polygon points="304,233 322,226 322,237 304,244" fill="#080E17"/>
+      <polygon points="322,226 340,218 340,229 322,237" fill="#0E6F65"/>
+      <polygon points="340,218 358,211 358,222 340,229" fill="#080E17"/>
+      <polygon points="358,211 376,204 376,215 358,222" fill="#0E6F65"/>
+      <polygon points="376,204 394,196 394,207 376,215" fill="#080E17"/>
+      <polygon points="394,196 412,189 412,200 394,207" fill="#0E6F65"/>
+      <polygon points="412,189 430,182 430,193 412,200" fill="#080E17"/>
+      <polygon points="430,182 448,174 448,185 430,193" fill="#0E6F65"/>
+      <polygon points="448,174 466,167 466,178 448,185" fill="#080E17"/>
+      <polygon points="466,167 484,160 484,171 466,178" fill="#0E6F65"/>
+      <!-- Left side awning gusset -->
+      <polygon points="272,208 304,233 304,244 272,220" fill="#080E17" opacity="0.88"/>
+    </g>
+
+    <!-- Warm brass wall lanterns -->
+    <g id="lantern-left">
+      <circle cx="268" cy="240" r="18" fill="url(#lampHalo)"/>
+      <rect x="264" y="232" width="8" height="12" rx="2" fill="#FFE8A8" stroke="#6E4E24" stroke-width="1.3"/>
+      <polygon points="262,232 268,226 274,232" fill="#6E4E24"/>
+    </g>
+    <g id="lantern-right">
+      <circle cx="456" cy="184" r="18" fill="url(#lampHalo)"/>
+      <rect x="452" y="176" width="8" height="12" rx="2" fill="#FFE8A8" stroke="#6E4E24" stroke-width="1.3"/>
+      <polygon points="450,176 456,170 462,176" fill="#6E4E24"/>
+    </g>
+  </g>
+
+  <!-- Potted olive / ficus plant left of steps -->
+  <g id="plant-left">
+    <ellipse cx="262" cy="364" rx="18" ry="7" fill="#0C1420" opacity="0.14"/>
+    <polygon points="246,336 278,336 273,364 251,364" fill="#B86B43"/>
+    <ellipse cx="262" cy="336" rx="16" ry="5.5" fill="#C97E54"/>
+    <ellipse cx="262" cy="336" rx="12" ry="3.5" fill="#5D3E28"/>
+    <line x1="262" y1="336" x2="262" y2="306" stroke="#6B4A2D" stroke-width="2.6"/>
+    <circle cx="262" cy="298" r="16" fill="#3F6E47"/>
+    <circle cx="250" cy="309" r="12" fill="#4E7F55"/>
+    <circle cx="274" cy="308" r="12" fill="#37623E"/>
+    <circle cx="260" cy="290" r="10" fill="#679A6B"/>
+    <circle cx="270" cy="300" r="8" fill="#588A5E"/>
+  </g>
+
+  <!-- Potted plant right of window -->
+  <g id="plant-right">
+    <ellipse cx="476" cy="272" rx="13" ry="5" fill="#0C1420" opacity="0.14"/>
+    <polygon points="465,252 487,252 483,272 469,272" fill="#B86B43"/>
+    <ellipse cx="476" cy="252" rx="11" ry="4" fill="#C97E54"/>
+    <circle cx="476" cy="236" r="12" fill="#3F6E47"/>
+    <circle cx="468" cy="242" r="9" fill="#55875A"/>
+    <circle cx="484" cy="241" r="8.5" fill="#345D3B"/>
+    <circle cx="476" cy="229" r="7" fill="#6FA372"/>
+  </g>
+
+  <!-- Minimal miniature bicycle leaning right -->
+  <g id="bicycle" stroke="#3A4754" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <ellipse cx="466" cy="299" rx="10" ry="12" transform="rotate(-14 466 299)"/>
+    <ellipse cx="504" cy="284" rx="10" ry="12" transform="rotate(-14 504 284)"/>
+    <path d="M 466 299 L 482 292 L 494 275 L 474 282 Z" stroke="#0E8A7D" stroke-width="2"/>
+    <path d="M 494 275 L 504 284"/>
+    <path d="M 494 275 L 492 266 L 498 263"/>
+    <path d="M 474 282 L 472 276"/>
+    <line x1="468" y1="276" x2="476" y2="275" stroke="#5D3B1D" stroke-width="2.2"/>
+  </g>
+</svg>

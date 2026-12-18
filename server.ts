@@ -13,18 +13,33 @@ import type {
   IntegrationConnectionStatus,
   IntegrationHealthRecord,
 } from './src/types/business.ts';
+import {
+  ADDRESS_NOT_LISTED,
+  boundsToInscribedRadiusMeters,
+  boundsToRecommendedRadiusMeters,
+  buildPlacesCacheKey,
+  extractIndianPinCodes,
+  filterPlacesByLocation,
+  formatAreaSummaryLine,
+  getSuburbDisambiguationQueries,
+  inferGranularityFromTypes,
+  isIndianPinQuery,
+  normalizeBounds,
+  normalizeGeoText,
+  parseAddressComponents,
+  radiusToBounds,
+  type AddressComponentLike,
+  type LocationScopeMode,
+  type PlaceGranularity,
+  type ResolvedLocation,
+  type ResolvedLocationCandidate,
+} from './src/engine/locationBoundary.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT) || 3000;
 const ADMIN_EMAIL = 'roshanrajpurohit85@gmail.com';
 
-interface CachedResearchEntry {
-  expiresAt: number;
-  payload: unknown;
-}
-
-const researchCache = new Map<string, CachedResearchEntry>();
 const CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes
 const rateBuckets = new Map<string, { count: number; resetAt: number }>();
 
@@ -186,7 +201,7 @@ const integrationRegistry = new Map<string, IntegrationInternalState>([
         'Customer Voice AI Narrative',
       ],
       recommendedAction:
-        'Set GEMINI_API_KEY on the server to unlock live AI narrative synthesis alongside deterministic engines.',
+        'Set GEMINI_API_KEY on the server to enable live AI narrative synthesis alongside deterministic rules.',
     },
   ],
   [
@@ -569,232 +584,415 @@ function computeAnalyticalRelevance(params: {
   };
 }
 
-async function fetchNominatimGeocode(
-  location: string
-): Promise<{ lat: number; lon: number; displayName: string } | null> {
-  const queries = [location];
-  if (location.includes(',')) {
-    const parts = location.split(',').map((s) => s.trim()).filter(Boolean);
-    if (parts.length > 1) queries.push(parts.slice(-2).join(', '));
-  }
 
-  for (const q of queries) {
-    const startedAt = Date.now();
-    try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 5000);
-      const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=1`;
-      const resp = await fetch(url, {
-        signal: controller.signal,
-        headers: {
-          'User-Agent': 'LocalBizAI/4.5 (https://localbiz.ai)',
-          Accept: 'application/json',
-        },
+
+interface GoogleGeocodeResultItem {
+  place_id?: string;
+  formatted_address?: string;
+  types?: string[];
+  partial_match?: boolean;
+  address_components?: AddressComponentLike[];
+  geometry?: {
+    location?: { lat: number; lng: number };
+    viewport?: { northeast?: { lat: number; lng: number }; southwest?: { lat: number; lng: number } };
+    bounds?: { northeast?: { lat: number; lng: number }; southwest?: { lat: number; lng: number } };
+    location_type?: string;
+  };
+}
+
+function getServerMapsKey(): string | null {
+  const k = process.env.GOOGLE_MAPS_API_KEY?.trim() || process.env.VITE_GOOGLE_MAPS_API_KEY?.trim();
+  return k && k.length > 10 ? k : null;
+}
+
+const strictPlacesCache = new Map<
+  string,
+  { cachedAt: number; expiresAt: number; payload: Record<string, unknown> }
+>();
+const failedPlacesLatch = new Map<string, { until: number; status: number; message: string }>();
+
+function googleGeocodeItemToResolved(item: GoogleGeocodeResultItem, query: string): ResolvedLocation | null {
+  const loc = item.geometry?.location;
+  if (!loc || !Number.isFinite(loc.lat) || !Number.isFinite(loc.lng)) return null;
+  const center = { lat: loc.lat, lng: loc.lng };
+  const parsed = parseAddressComponents(item.address_components);
+  const type = inferGranularityFromTypes(item.types, query);
+  const geomBox = item.geometry?.bounds ?? item.geometry?.viewport;
+  const rawBounds =
+    geomBox?.southwest && geomBox?.northeast
+      ? {
+          south: geomBox.southwest.lat,
+          west: geomBox.southwest.lng,
+          north: geomBox.northeast.lat,
+          east: geomBox.northeast.lng,
+        }
+      : null;
+  const fallbackMeters =
+    type === 'neighbourhood' ? 1200 : type === 'suburb' ? 2200 : type === 'city' ? 6000 : 2000;
+  const bounds = normalizeBounds(center, rawBounds, fallbackMeters);
+  const recommendedRadiusMeters = boundsToRecommendedRadiusMeters(center, bounds, type);
+  const displayName = item.formatted_address || query;
+  const pins = Array.from(
+    new Set([
+      ...(parsed.postalCode ? [parsed.postalCode] : []),
+      ...extractIndianPinCodes(displayName),
+      ...(isIndianPinQuery(query) ? [query.trim()] : []),
+    ])
+  );
+  const primaryName =
+    type === 'postal_code'
+      ? pins[0] || parsed.sublocality || parsed.locality || query
+      : type === 'neighbourhood' || type === 'suburb'
+        ? parsed.sublocality || displayName.split(',')[0]?.trim() || parsed.locality || query
+        : parsed.locality || displayName.split(',')[0]?.trim() || query;
+  const parentParts = [
+    primaryName !== parsed.locality ? parsed.locality : null,
+    parsed.state,
+  ].filter(Boolean);
+  return {
+    placeId: item.place_id || `geo:${center.lat.toFixed(4)},${center.lng.toFixed(4)}`,
+    name: primaryName,
+    displayName,
+    type,
+    center,
+    bounds,
+    pinCodes: pins,
+    parentRegion: parentParts.length > 0 ? parentParts.join(', ') : null,
+    locality: parsed.locality,
+    sublocality: parsed.sublocality,
+    adminArea2: parsed.adminArea2,
+    state: parsed.state,
+    country: parsed.country,
+    recommendedRadiusMeters,
+    partialMatch: Boolean(item.partial_match),
+    provider: 'google-geocoding',
+  };
+}
+
+function inferNominatimGranularity(addresstype?: string, osmType?: string, query?: string): PlaceGranularity {
+  if (query && isIndianPinQuery(query)) return 'postal_code';
+  const t = (addresstype || osmType || '').toLowerCase();
+  if (t === 'postcode' || t === 'postal_code') return 'postal_code';
+  if (['neighbourhood', 'quarter', 'hamlet', 'isolated_dwelling'].includes(t)) return 'neighbourhood';
+  if (['suburb', 'city_district', 'borough', 'village'].includes(t)) return 'suburb';
+  if (['city', 'town', 'municipality'].includes(t)) return 'city';
+  if (['county', 'state_district', 'district'].includes(t)) return 'district';
+  if (['road', 'house', 'building', 'residential'].includes(t)) return 'address';
+  return 'unknown';
+}
+
+async function fetchNominatimCandidates(
+  query: string,
+  countryCode = 'in',
+  limit = 5
+): Promise<ResolvedLocation[]> {
+  const startedAt = Date.now();
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    const cc = /^[a-zA-Z]{2}$/.test(countryCode) ? countryCode.toLowerCase() : 'in';
+    const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=jsonv2&addressdetails=1&countrycodes=${cc}&limit=${Math.max(1, Math.min(8, limit))}`;
+    const resp = await fetch(url, {
+      signal: controller.signal,
+      headers: {
+        'User-Agent': 'LocalBizAI/5.0 (https://localbiz.ai)',
+        Accept: 'application/json',
+      },
+    });
+    clearTimeout(timer);
+    if (!resp.ok) {
+      recordIntegrationFailure('osm-nominatim', `HTTP ${resp.status}`, {
+        rateLimited: resp.status === 429,
+        latencyMs: Date.now() - startedAt,
       });
+      return [];
+    }
+    const data = (await resp.json()) as Array<{
+      place_id?: number;
+      lat: string;
+      lon: string;
+      display_name: string;
+      name?: string;
+      addresstype?: string;
+      type?: string;
+      boundingbox?: [string, string, string, string];
+      address?: Record<string, string>;
+    }>;
+    recordIntegrationSuccess('osm-nominatim', Date.now() - startedAt);
+    if (!Array.isArray(data)) return [];
+    const out: ResolvedLocation[] = [];
+    for (const row of data) {
+      const lat = Number(row.lat);
+      const lng = Number(row.lon);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+      const center = { lat, lng };
+      const type = inferNominatimGranularity(row.addresstype, row.type, query);
+      const bb = row.boundingbox;
+      const rawBounds =
+        Array.isArray(bb) && bb.length === 4
+          ? { south: Number(bb[0]), north: Number(bb[1]), west: Number(bb[2]), east: Number(bb[3]) }
+          : null;
+      const bounds = normalizeBounds(center, rawBounds, type === 'city' ? 6000 : 2000);
+      const addr = row.address || {};
+      const locality = addr.city || addr.town || addr.village || addr.municipality || null;
+      const sublocality = addr.suburb || addr.neighbourhood || addr.quarter || addr.city_district || null;
+      const state = addr.state || null;
+      const pins = Array.from(
+        new Set([
+          ...(addr.postcode ? extractIndianPinCodes(addr.postcode) : []),
+          ...extractIndianPinCodes(row.display_name),
+        ])
+      );
+      const name = row.name || sublocality || locality || row.display_name.split(',')[0]?.trim() || query;
+      const parentParts = [name !== locality ? locality : null, state].filter(Boolean);
+      out.push({
+        placeId: row.place_id ? `osm:${row.place_id}` : `osm:${lat.toFixed(4)},${lng.toFixed(4)}`,
+        name,
+        displayName: row.display_name,
+        type,
+        center,
+        bounds,
+        pinCodes: pins,
+        parentRegion: parentParts.length > 0 ? parentParts.join(', ') : null,
+        locality,
+        sublocality,
+        adminArea2: addr.state_district || addr.county || null,
+        state,
+        country: addr.country || null,
+        recommendedRadiusMeters: boundsToRecommendedRadiusMeters(center, bounds, type),
+        provider: 'osm-nominatim',
+      });
+    }
+    return out;
+  } catch (err) {
+    recordIntegrationFailure(
+      'osm-nominatim',
+      err instanceof Error ? err.message : 'Nominatim lookup timed out',
+      { latencyMs: Date.now() - startedAt }
+    );
+    return [];
+  }
+}
+
+async function resolveStructuredLocation(params: {
+  query?: string;
+  placeId?: string;
+  countryCode?: string;
+}): Promise<{
+  primary: ResolvedLocation | null;
+  candidates: ResolvedLocationCandidate[];
+  ambiguous: boolean;
+  provider: 'google-geocoding' | 'osm-nominatim' | 'none';
+  error?: string;
+  errorStatus?: number;
+}> {
+  const query = (params.query || '').trim().slice(0, 220);
+  const placeId = (params.placeId || '').trim().slice(0, 180);
+  const cc = /^[a-zA-Z]{2}$/.test(params.countryCode || '') ? (params.countryCode || 'IN').toUpperCase() : 'IN';
+  const mapsKey = getServerMapsKey();
+
+  if (mapsKey && (placeId || query)) {
+    const gStart = Date.now();
+    try {
+      const url = placeId && !placeId.startsWith('osm:') && !placeId.startsWith('geo:')
+        ? `https://maps.googleapis.com/maps/api/geocode/json?place_id=${encodeURIComponent(placeId)}&key=${encodeURIComponent(mapsKey)}`
+        : isIndianPinQuery(query) && cc === 'IN'
+          ? `https://maps.googleapis.com/maps/api/geocode/json?components=${encodeURIComponent(`country:IN|postal_code:${query}`)}&region=in&key=${encodeURIComponent(mapsKey)}`
+          : `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(query)}&components=country:${cc}&region=${cc.toLowerCase()}&key=${encodeURIComponent(mapsKey)}`;
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 6000);
+      const gRes = await fetch(url, { signal: controller.signal });
       clearTimeout(timer);
-      if (!resp.ok) {
-        recordIntegrationFailure('osm-nominatim', `HTTP ${resp.status}`, {
-          rateLimited: resp.status === 429,
-          latencyMs: Date.now() - startedAt,
+
+      if (gRes.ok) {
+        const gData = (await gRes.json()) as {
+          status?: string;
+          error_message?: string;
+          results?: GoogleGeocodeResultItem[];
+        };
+        if (gData.status === 'OK' && Array.isArray(gData.results) && gData.results.length > 0) {
+          recordIntegrationSuccess('google-maps-places', Date.now() - gStart);
+          const seen = new Set<string>();
+          const resolvedList: ResolvedLocation[] = [];
+          for (const item of gData.results) {
+            // Skip country-only catch-all matches when user searched a specific city/area
+            const types = item.types || [];
+            if (types.includes('country') && types.length <= 2 && query.length > 3 && !/^india$/i.test(query)) {
+              continue;
+            }
+            const r = googleGeocodeItemToResolved(item, query || item.formatted_address || '');
+            if (!r) continue;
+            const key = r.placeId || normalizeGeoText(r.displayName);
+            if (seen.has(key)) continue;
+            seen.add(key);
+            resolvedList.push(r);
+          }
+
+          if (resolvedList.length > 0) {
+            // Prefer exact locality/sublocality match over partial match if multiple
+            const qNorm = normalizeGeoText(query);
+            resolvedList.sort((a, b) => {
+              const aExact = qNorm && (normalizeGeoText(a.name) === qNorm || normalizeGeoText(a.locality) === qNorm) ? 1 : 0;
+              const bExact = qNorm && (normalizeGeoText(b.name) === qNorm || normalizeGeoText(b.locality) === qNorm) ? 1 : 0;
+              if (aExact !== bExact) return bExact - aExact;
+              const aPartial = a.partialMatch ? 1 : 0;
+              const bPartial = b.partialMatch ? 1 : 0;
+              return aPartial - bPartial;
+            });
+
+            // Disambiguate bare comma-free Indian metro suburbs (e.g. "Vashi" -> Vashi, Navi Mumbai
+            // instead of Vashi village 402107; "Andheri" -> Andheri West/East instead of a 200m pocket).
+            const disambigQueries =
+              !placeId && cc === 'IN' && query && !query.includes(',') && !isIndianPinQuery(query)
+                ? getSuburbDisambiguationQueries(query)
+                : [];
+            if (disambigQueries.length > 0) {
+              const top = resolvedList[0];
+              const topSpanMeters =
+                haversineKm(top.bounds.south, top.bounds.west, top.bounds.north, top.bounds.east) * 1000;
+              const topDisplayNorm = normalizeGeoText(top.displayName);
+              const firstHintCity = normalizeGeoText(disambigQueries[0].split(',').slice(-1)[0] || '');
+              const firstHintPart = normalizeGeoText(disambigQueries[0].split(',')[0] || '');
+              const topMatchesExpected =
+                Boolean(firstHintCity) &&
+                topDisplayNorm.includes(firstHintCity) &&
+                (disambigQueries.length === 1 || topDisplayNorm.includes(firstHintPart)) &&
+                !(top.type === 'neighbourhood' && topSpanMeters < 1200);
+
+              if (!topMatchesExpected || disambigQueries.length > 1) {
+                const preferred: ResolvedLocation[] = [];
+                const fetched = await Promise.all(
+                  disambigQueries.map(async (dq) => {
+                    try {
+                      const dUrl = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(dq)}&components=country:IN&region=in&key=${encodeURIComponent(mapsKey)}`;
+                      const dc = new AbortController();
+                      const dt = setTimeout(() => dc.abort(), 6000);
+                      const dr = await fetch(dUrl, { signal: dc.signal });
+                      clearTimeout(dt);
+                      if (!dr.ok) return null;
+                      const dd = (await dr.json()) as { status?: string; results?: GoogleGeocodeResultItem[] };
+                      if (dd.status !== 'OK' || !Array.isArray(dd.results) || dd.results.length === 0) return null;
+                      return googleGeocodeItemToResolved(dd.results[0], dq);
+                    } catch {
+                      return null;
+                    }
+                  })
+                );
+                for (const pref of fetched) {
+                  if (!pref) continue;
+                  const key = pref.placeId || normalizeGeoText(pref.displayName);
+                  if (!seen.has(key)) {
+                    seen.add(key);
+                    preferred.push(pref);
+                  } else {
+                    const existingIdx = resolvedList.findIndex(
+                      (r) => (r.placeId || normalizeGeoText(r.displayName)) === key
+                    );
+                    if (existingIdx > -1) {
+                      const [existing] = resolvedList.splice(existingIdx, 1);
+                      preferred.push(existing);
+                    }
+                  }
+                }
+                if (preferred.length > 0) {
+                  resolvedList.unshift(...preferred);
+                }
+              }
+            }
+
+            const primary = resolvedList[0];
+            const candidates: ResolvedLocationCandidate[] = resolvedList.slice(0, 5).map((r) => ({
+              placeId: r.placeId,
+              name: r.name,
+              displayName: r.displayName,
+              type: r.type,
+              center: r.center,
+              bounds: r.bounds,
+              pinCodes: r.pinCodes,
+              parentRegion: r.parentRegion,
+            }));
+            const ambiguous = candidates.length > 1 || Boolean(primary.partialMatch);
+            return { primary, candidates, ambiguous, provider: 'google-geocoding' };
+          }
+          return { primary: null, candidates: [], ambiguous: false, provider: 'google-geocoding' };
+        }
+        if (gData.status === 'ZERO_RESULTS') {
+          recordIntegrationSuccess('google-maps-places', Date.now() - gStart);
+          return { primary: null, candidates: [], ambiguous: false, provider: 'google-geocoding' };
+        }
+        const statusErr = gData.status === 'OVER_QUERY_LIMIT' ? 429 : gData.status === 'REQUEST_DENIED' ? 403 : 400;
+        recordIntegrationFailure('google-maps-places', gData.error_message || gData.status || 'Geocode error', {
+          rateLimited: gData.status === 'OVER_QUERY_LIMIT',
+          latencyMs: Date.now() - gStart,
         });
-        continue;
-      }
-      const data = (await resp.json()) as Array<{ lat: string; lon: string; display_name: string }>;
-      recordIntegrationSuccess('osm-nominatim', Date.now() - startedAt);
-      if (!Array.isArray(data) || data.length === 0) continue;
-      const lat = Number(data[0].lat);
-      const lon = Number(data[0].lon);
-      if (Number.isFinite(lat) && Number.isFinite(lon)) {
-        return { lat, lon, displayName: data[0].display_name };
+        // Halt cleanly on 403/429 without silent retry
+        if (statusErr === 429 || statusErr === 403) {
+          return {
+            primary: null,
+            candidates: [],
+            ambiguous: false,
+            provider: 'google-geocoding',
+            error:
+              statusErr === 429
+                ? 'Google Maps rate limit reached. Wait a moment before retrying.'
+                : 'Google Maps Geocoding is not authorised for this key.',
+            errorStatus: statusErr,
+          };
+        }
+      } else {
+        recordIntegrationFailure('google-maps-places', `HTTP ${gRes.status}`, {
+          rateLimited: gRes.status === 429,
+          latencyMs: Date.now() - gStart,
+        });
+        if (gRes.status === 429 || gRes.status === 403 || gRes.status === 400) {
+          return {
+            primary: null,
+            candidates: [],
+            ambiguous: false,
+            provider: 'google-geocoding',
+            error: `Location lookup failed (HTTP ${gRes.status}). Please retry manually.`,
+            errorStatus: gRes.status,
+          };
+        }
       }
     } catch (err) {
       recordIntegrationFailure(
-        'osm-nominatim',
-        err instanceof Error ? err.message : 'Nominatim lookup timed out',
-        { latencyMs: Date.now() - startedAt }
+        'google-maps-places',
+        err instanceof Error ? err.message : 'Google geocode timeout',
+        { latencyMs: Date.now() - gStart }
       );
+      // Fall through to Nominatim only on transient network failure
     }
   }
-  return null;
-}
 
-interface VerifiedLocalPlace {
-  name: string;
-  competitorType: 'direct' | 'indirect';
-  location: string;
-  distanceKm: number | null;
-  category: string;
-  websiteUrl: string | null;
-  openingHours: string | null;
-  phone: string | null;
-  brand: string | null;
-  sourceUrl: string;
-  sourceName: string;
-}
-
-async function fetchOverpassPlaces(
-  center: { lat: number; lon: number },
-  locationLabel: string,
-  spec: OsmTagSpec
-): Promise<VerifiedLocalPlace[]> {
-  const directBlock = spec.overpassClauses
-    .map((c) => `node${c}(around:4500,${center.lat},${center.lon});way${c}(around:4500,${center.lat},${center.lon});`)
-    .join('');
-  const indirectBlock = spec.indirectClauses
-    .map((c) => `node${c}(around:6500,${center.lat},${center.lon});way${c}(around:6500,${center.lat},${center.lon});`)
-    .join('');
-
-  const query = `[out:json][timeout:10];(${directBlock}${indirectBlock});out center 25;`;
-  const endpoints = [
-    'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
-    'https://overpass-api.de/api/interpreter',
-  ];
-
-  for (const endpoint of endpoints) {
-    try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 7500);
-      const resp = await fetch(`${endpoint}?data=${encodeURIComponent(query)}`, {
-        signal: controller.signal,
-        headers: {
-          'User-Agent': 'LocalBizAI/4.5 (https://localbiz.ai)',
-          Accept: 'application/json',
-        },
-      });
-      clearTimeout(timer);
-      if (!resp.ok) continue;
-      const text = await resp.text();
-      if (!text.trim().startsWith('{')) continue;
-      const data = JSON.parse(text) as {
-        elements?: Array<{
-          type: string;
-          id: number;
-          lat?: number;
-          lon?: number;
-          center?: { lat: number; lon: number };
-          tags?: Record<string, string>;
-        }>;
-      };
-      const elements = Array.isArray(data.elements) ? data.elements : [];
-      if (elements.length === 0) continue;
-
-      return elements
-        .filter((el) => Boolean(el.tags?.name && el.tags.name.trim().length > 1))
-        .map((el) => {
-          const tags = el.tags || {};
-          const lat = el.lat ?? el.center?.lat;
-          const lon = el.lon ?? el.center?.lon;
-          const distanceKm =
-            typeof lat === 'number' && typeof lon === 'number'
-              ? haversineKm(center.lat, center.lon, lat, lon)
-              : null;
-          const rawCategory =
-            tags.shop || tags.amenity || tags.office || 'local business';
-          const isIndirect =
-            ['mall', 'department_store', 'food_court', 'wholesale', 'library', 'coworking', 'bank'].includes(
-              rawCategory
-            ) ||
-            (tags.shop === 'supermarket' && !spec.overpassClauses.some((c) => c.includes('supermarket')));
-          const streetParts = [tags['addr:housenumber'], tags['addr:street'], tags['addr:suburb'], tags['addr:city']]
-            .filter(Boolean)
-            .join(', ');
-          return {
-            name: tags.name!.trim(),
-            competitorType: isIndirect ? 'indirect' : 'direct',
-            location: streetParts || locationLabel,
-            distanceKm,
-            category: rawCategory.replace(/_/g, ' '),
-            websiteUrl: sanitizeHttpUrl(tags.website || tags['contact:website'] || tags.url),
-            openingHours: tags.opening_hours || null,
-            phone: tags.phone || tags['contact:phone'] || null,
-            brand: tags.brand || null,
-            sourceUrl: `https://www.openstreetmap.org/${el.type}/${el.id}`,
-            sourceName: 'OpenStreetMap Overpass Directory',
-          };
-        });
-    } catch {
-      // try next Overpass endpoint
-    }
+  if (!query) {
+    return { primary: null, candidates: [], ambiguous: false, provider: 'none' };
   }
-  return [];
+
+  const nomList = await fetchNominatimCandidates(query, cc, 5);
+  if (nomList.length === 0) {
+    return { primary: null, candidates: [], ambiguous: false, provider: 'osm-nominatim' };
+  }
+  const candidates: ResolvedLocationCandidate[] = nomList.map((r) => ({
+    placeId: r.placeId,
+    name: r.name,
+    displayName: r.displayName,
+    type: r.type,
+    center: r.center,
+    bounds: r.bounds,
+    pinCodes: r.pinCodes,
+    parentRegion: r.parentRegion,
+  }));
+  return {
+    primary: nomList[0],
+    candidates,
+    ambiguous: candidates.length > 1,
+    provider: 'osm-nominatim',
+  };
 }
 
-async function fetchPhotonPlaces(
-  center: { lat: number; lon: number },
-  locationLabel: string,
-  spec: OsmTagSpec
-): Promise<VerifiedLocalPlace[]> {
-  const bbox = [center.lon - 0.07, center.lat - 0.07, center.lon + 0.07, center.lat + 0.07].join(',');
-  const results: VerifiedLocalPlace[] = [];
 
-  await Promise.all(
-    spec.photonTags.slice(0, 3).map(async (item) => {
-      try {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 5000);
-        const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(item.q)}&lat=${center.lat}&lon=${center.lon}&bbox=${bbox}&osm_tag=${encodeURIComponent(item.tag)}&limit=6`;
-        const resp = await fetch(url, {
-          signal: controller.signal,
-          headers: { 'User-Agent': 'LocalBizAI/4.5 (https://localbiz.ai)' },
-        });
-        clearTimeout(timer);
-        if (!resp.ok) return;
-        const json = (await resp.json()) as {
-          features?: Array<{
-            geometry?: { coordinates?: [number, number] };
-            properties?: {
-              osm_type?: string;
-              osm_id?: number;
-              name?: string;
-              osm_value?: string;
-              street?: string;
-              district?: string;
-              city?: string;
-            };
-          }>;
-        };
-        for (const f of json.features || []) {
-          const name = f.properties?.name?.trim();
-          if (!name || name.length < 2) continue;
-          const coords = f.geometry?.coordinates;
-          const distanceKm =
-            coords && coords.length === 2
-              ? haversineKm(center.lat, center.lon, coords[1], coords[0])
-              : null;
-          const osmTypeWord =
-            f.properties?.osm_type === 'W'
-              ? 'way'
-              : f.properties?.osm_type === 'R'
-                ? 'relation'
-                : 'node';
-          const sourceUrl = f.properties?.osm_id
-            ? `https://www.openstreetmap.org/${osmTypeWord}/${f.properties.osm_id}`
-            : `https://www.openstreetmap.org/#map=15/${center.lat}/${center.lon}`;
-          const addr = [f.properties?.street, f.properties?.district, f.properties?.city]
-            .filter(Boolean)
-            .join(', ');
-          results.push({
-            name,
-            competitorType: item.type,
-            location: addr || locationLabel,
-            distanceKm,
-            category: (f.properties?.osm_value || item.tag.split(':')[1] || 'local business').replace(/_/g, ' '),
-            websiteUrl: null,
-            openingHours: null,
-            phone: null,
-            brand: null,
-            sourceUrl,
-            sourceName: 'OpenStreetMap Photon Geo-Search',
-          });
-        }
-      } catch {
-        // ignore single tag error
-      }
-    })
-  );
-
-  return results;
-}
 
 function extractJsonObject(rawText: string): Record<string, unknown> | null {
   try {
@@ -821,311 +1019,850 @@ function extractJsonObject(rawText: string): Record<string, unknown> | null {
   }
 }
 
-async function synthesizeVerifiedCompetitorInsights(params: {
-  ai: GoogleGenAI;
-  businessName: string;
-  category: string;
-  location: string;
-  productsOrServices: string;
-  targetSegment: string;
-  verifiedPlaces: VerifiedLocalPlace[];
-}) {
-  if (params.verifiedPlaces.length === 0) return null;
-  try {
-    const compactPlaces = params.verifiedPlaces.slice(0, 9).map((p) => ({
-      name: p.name,
-      competitorType: p.competitorType,
-      category: p.category,
-      location: p.location,
-      distanceKm: p.distanceKm,
-      hasWebsite: Boolean(p.websiteUrl),
-      openingHours: p.openingHours,
-      brand: p.brand,
-    }));
 
-    const prompt = `You are a senior local retail & small business consultant analyzing ONLY verified public directory records near ${params.location}.
 
-OWNER BUSINESS PROFILE:
-- Name: ${params.businessName || 'Unspecified'}
-- Category: ${params.category}
-- Main Offerings: ${params.productsOrServices || params.category}
-- Target Segment: ${params.targetSegment || 'General local customers'}
+interface GooglePlaceNewItem {
+  id?: string;
+  displayName?: { text?: string };
+  formattedAddress?: string;
+  shortFormattedAddress?: string;
+  addressComponents?: AddressComponentLike[];
+  location?: { latitude?: number; longitude?: number };
+  primaryType?: string;
+  primaryTypeDisplayName?: { text?: string };
+  types?: string[];
+  rating?: number;
+  userRatingCount?: number;
+  priceLevel?: string;
+  websiteUri?: string;
+  googleMapsUri?: string;
+  regularOpeningHours?: { weekdayDescriptions?: string[] };
+  businessStatus?: string;
+}
 
-VERIFIED NEARBY COMPETITORS FROM OPENSTREETMAP (DO NOT ADD ANY NEW BUSINESS NAMES OR INVENT RATINGS/REVENUES):
-${JSON.stringify(compactPlaces, null, 2)}
+interface GoogleCategoryQuerySpec {
+  textQuery: string;
+  includedType?: string;
+  includedPrimaryTypes: string[];
+  indirectTypes: string[];
+}
 
-Return ONLY a valid JSON object:
-{
-  "marketOverview": "2 crisp consultant sentences summarizing the real competitive pressure between standalone local peers and nearby malls/chains shown above.",
-  "underservedNeeds": ["2 to 3 realistic underserved customer gaps in this neighborhood based on the mix of stores above"],
-  "annotations": [
-    {
-      "name": "Exact name from VERIFIED NEARBY COMPETITORS",
-      "apparentPositioning": "1-sentence positioning note grounded strictly in its category/brand/store format",
-      "strengths": ["1-2 realistic operational strengths based on proximity, brand recognition, mall footfall, or listed hours"],
-      "weaknessesOrGaps": ["1-2 realistic competitive gaps (e.g. generic assortment, missing website listing, mall price premium, limited specialization)"],
-      "whyRelevant": "1-sentence explanation of why customers comparing ${params.productsOrServices || params.category} consider this competitor"
-    }
-  ]
-}`;
+function mapCategoryToGooglePlacesSpec(category: string, keyword?: string): GoogleCategoryQuerySpec {
+  const c = category.toLowerCase();
+  const kw = (keyword || '').trim().slice(0, 60);
+  if (c.includes('restaurant') || c.includes('cafe')) {
+    return {
+      textQuery: kw || 'restaurant cafe',
+      includedType: 'restaurant',
+      includedPrimaryTypes: ['restaurant', 'cafe', 'bakery', 'fast_food_restaurant', 'indian_restaurant'],
+      indirectTypes: ['meal_takeaway', 'ice_cream_shop', 'food_court'],
+    };
+  }
+  if (c.includes('clothing') || c.includes('fashion')) {
+    return {
+      textQuery: kw || 'clothing store boutique',
+      includedType: 'clothing_store',
+      includedPrimaryTypes: ['clothing_store', 'shoe_store', 'womens_clothing_store', 'mens_clothing_store'],
+      indirectTypes: ['department_store', 'shopping_mall', 'tailor'],
+    };
+  }
+  if (c.includes('grocery') || c.includes('retail')) {
+    return {
+      textQuery: kw || 'supermarket grocery store',
+      includedType: 'grocery_store',
+      includedPrimaryTypes: ['grocery_store', 'supermarket', 'convenience_store'],
+      indirectTypes: ['department_store', 'market', 'bakery'],
+    };
+  }
+  if (c.includes('electronics')) {
+    return {
+      textQuery: kw || 'electronics store mobile shop',
+      includedType: 'electronics_store',
+      includedPrimaryTypes: ['electronics_store', 'cell_phone_store', 'computer_store'],
+      indirectTypes: ['department_store', 'home_goods_store'],
+    };
+  }
+  if (c.includes('beauty') || c.includes('salon')) {
+    return {
+      textQuery: kw || 'beauty salon hair salon',
+      includedType: 'beauty_salon',
+      includedPrimaryTypes: ['beauty_salon', 'hair_salon', 'barber_shop', 'spa'],
+      indirectTypes: ['cosmetics_store', 'skin_care_clinic'],
+    };
+  }
+  if (c.includes('education')) {
+    return {
+      textQuery: kw || 'coaching institute training centre',
+      includedPrimaryTypes: ['school', 'secondary_school', 'university', 'library'],
+      indirectTypes: ['book_store'],
+    };
+  }
+  if (c.includes('professional')) {
+    return {
+      textQuery: kw || 'accounting law consulting office',
+      includedPrimaryTypes: ['accounting', 'lawyer', 'consultant', 'real_estate_agency', 'insurance_agency'],
+      indirectTypes: ['bank'],
+    };
+  }
+  return {
+    textQuery: kw || category || 'store',
+    includedPrimaryTypes: ['store'],
+    indirectTypes: ['shopping_mall', 'department_store'],
+  };
+}
 
-    const text = await createInteractionText(params.ai, {
-      systemInstruction:
-        'You are a senior local retail & small business consultant analyzing ONLY verified public directory records. Never invent business names, star ratings, or private revenues. Return strict valid JSON.',
-      input: prompt,
-      jsonMode: true,
-    });
-    return extractJsonObject(text);
-  } catch (err) {
-    console.error('Gemini synthesis warning:', err instanceof Error ? err.message : err);
-    return null;
+function mapPriceLevelLabel(priceLevel?: string): string {
+  switch (priceLevel) {
+    case 'PRICE_LEVEL_FREE':
+      return 'Free';
+    case 'PRICE_LEVEL_INEXPENSIVE':
+      return 'Budget';
+    case 'PRICE_LEVEL_MODERATE':
+      return 'Mid-Range';
+    case 'PRICE_LEVEL_EXPENSIVE':
+      return 'Premium';
+    case 'PRICE_LEVEL_VERY_EXPENSIVE':
+      return 'Luxury';
+    default:
+      return 'Not listed';
   }
 }
 
-async function runGroundedCompetitorResearch(params: {
-  businessName: string;
-  category: string;
-  location: string;
-  productsOrServices: string;
-  targetSegment: string;
-}) {
-  const ai = getAiClient();
-  const center = await fetchNominatimGeocode(params.location);
-  const spec = mapCategoryToOsmSpec(params.category, params.productsOrServices);
-  const researchedAt = new Date().toISOString();
+interface RawProviderPlace {
+  placeId: string | null;
+  name: string;
+  lat: number | null;
+  lng: number | null;
+  formattedAddress: string | null;
+  shortAddress: string | null;
+  addressComponents: AddressComponentLike[] | null;
+  postalCode: string | null;
+  locality: string | null;
+  sublocality: string | null;
+  primaryType: string | null;
+  categoryLabel: string;
+  types: string[];
+  rating: number | null;
+  reviewCount: number | null;
+  priceLevelLabel: string;
+  websiteUrl: string | null;
+  googleMapsUri: string | null;
+  openingHours: string | null;
+  businessStatus: string | null;
+  sourceName: string;
+  sourceUrl: string;
+  provider: 'google-places' | 'openstreetmap';
+}
 
-  let verifiedPlaces: VerifiedLocalPlace[] = [];
-  if (center) {
-    const [overpassRes, photonRes] = await Promise.all([
-      fetchOverpassPlaces(center, params.location, spec),
-      fetchPhotonPlaces(center, params.location, spec),
-    ]);
-    verifiedPlaces = [...overpassRes, ...photonRes];
+const PLACES_FIELD_MASK = [
+  'places.id',
+  'places.displayName',
+  'places.formattedAddress',
+  'places.shortFormattedAddress',
+  'places.addressComponents',
+  'places.location',
+  'places.primaryType',
+  'places.primaryTypeDisplayName',
+  'places.types',
+  'places.rating',
+  'places.userRatingCount',
+  'places.priceLevel',
+  'places.websiteUri',
+  'places.googleMapsUri',
+  'places.regularOpeningHours.weekdayDescriptions',
+  'places.businessStatus',
+].join(',');
+
+function normalizeGooglePlaceItem(p: GooglePlaceNewItem, fallbackCategory: string): RawProviderPlace | null {
+  const name = p.displayName?.text?.trim();
+  if (!name) return null;
+  const parsed = parseAddressComponents(p.addressComponents);
+  const lat = typeof p.location?.latitude === 'number' ? p.location.latitude : null;
+  const lng = typeof p.location?.longitude === 'number' ? p.location.longitude : null;
+  const placeId = p.id || null;
+  const googleMapsUri =
+    sanitizeHttpUrl(p.googleMapsUri) ||
+    (placeId ? `https://www.google.com/maps/place/?q=place_id:${encodeURIComponent(placeId)}` : null);
+  return {
+    placeId,
+    name,
+    lat,
+    lng,
+    formattedAddress: p.formattedAddress?.trim() || null,
+    shortAddress: p.shortFormattedAddress?.trim() || null,
+    addressComponents: Array.isArray(p.addressComponents) ? p.addressComponents : null,
+    postalCode: parsed.postalCode,
+    locality: parsed.locality,
+    sublocality: parsed.sublocality,
+    primaryType: p.primaryType || null,
+    categoryLabel:
+      p.primaryTypeDisplayName?.text?.trim() ||
+      (p.primaryType ? p.primaryType.replace(/_/g, ' ') : fallbackCategory),
+    types: Array.isArray(p.types) ? p.types : [],
+    rating: typeof p.rating === 'number' && Number.isFinite(p.rating) ? p.rating : null,
+    reviewCount: typeof p.userRatingCount === 'number' && Number.isFinite(p.userRatingCount) ? p.userRatingCount : null,
+    priceLevelLabel: mapPriceLevelLabel(p.priceLevel),
+    websiteUrl: sanitizeHttpUrl(p.websiteUri),
+    googleMapsUri,
+    openingHours: Array.isArray(p.regularOpeningHours?.weekdayDescriptions)
+      ? p.regularOpeningHours.weekdayDescriptions[0] || null
+      : null,
+    businessStatus: p.businessStatus || null,
+    sourceName: 'Google Places',
+    sourceUrl: googleMapsUri || 'https://maps.google.com',
+    provider: 'google-places',
+  };
+}
+
+async function callGooglePlacesNew(
+  endpoint: 'searchText' | 'searchNearby',
+  body: Record<string, unknown>,
+  mapsKey: string
+): Promise<{ ok: true; places: GooglePlaceNewItem[] } | { ok: false; status: number; message: string; fatal: boolean }> {
+  const startedAt = Date.now();
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 7000);
+    const resp = await fetch(`https://places.googleapis.com/v1/places:${endpoint}`, {
+      method: 'POST',
+      signal: controller.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Goog-Api-Key': mapsKey,
+        'X-Goog-FieldMask': PLACES_FIELD_MASK,
+      },
+      body: JSON.stringify(body),
+    });
+    clearTimeout(timer);
+    if (resp.ok) {
+      const json = (await resp.json()) as { places?: GooglePlaceNewItem[] };
+      recordIntegrationSuccess('google-maps-places', Date.now() - startedAt);
+      return { ok: true, places: Array.isArray(json.places) ? json.places : [] };
+    }
+    const errText = await resp.text().catch(() => '');
+    let errMsg = `Google Places returned HTTP ${resp.status}`;
+    try {
+      const parsed = JSON.parse(errText) as { error?: { message?: string } };
+      if (parsed.error?.message) errMsg = parsed.error.message.slice(0, 180);
+    } catch {
+      // keep default
+    }
+    recordIntegrationFailure('google-maps-places', errMsg, {
+      rateLimited: resp.status === 429,
+      latencyMs: Date.now() - startedAt,
+    });
+    const fatal = resp.status === 429 || resp.status === 403 || resp.status === 400;
+    return { ok: false, status: resp.status, message: errMsg, fatal };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Google Places request timed out';
+    recordIntegrationFailure('google-maps-places', msg, { latencyMs: Date.now() - startedAt });
+    return { ok: false, status: 503, message: msg, fatal: false };
   }
+}
 
-  // Deduplicate verified places while prioritizing richer metadata & closer distance
-  const ownerNorm = normalizeName(params.businessName || '');
-  const dedupedRaw = new Map<string, VerifiedLocalPlace>();
-  for (const place of verifiedPlaces) {
-    const norm = normalizeName(place.name);
-    if (!norm || (ownerNorm && norm === ownerNorm)) continue;
-    const existing = dedupedRaw.get(norm);
-    if (!existing) {
-      dedupedRaw.set(norm, place);
-    } else {
-      const existingRichness =
-        (existing.websiteUrl ? 2 : 0) + (existing.openingHours ? 1 : 0) + (existing.distanceKm !== null ? 1 : 0);
-      const candidateRichness =
-        (place.websiteUrl ? 2 : 0) + (place.openingHours ? 1 : 0) + (place.distanceKm !== null ? 1 : 0);
-      if (candidateRichness > existingRichness) {
-        dedupedRaw.set(norm, place);
+async function fetchStrictOverpassFallback(
+  resolved: ResolvedLocation,
+  scopeMode: LocationScopeMode,
+  radiusMeters: number,
+  category: string,
+  keyword?: string
+): Promise<RawProviderPlace[]> {
+  const spec = mapCategoryToOsmSpec(category, keyword);
+  const allClauses = [...spec.overpassClauses, ...spec.indirectClauses.slice(0, 1)];
+  const filterExpr =
+    scopeMode === 'bounds'
+      ? `(${resolved.bounds.south},${resolved.bounds.west},${resolved.bounds.north},${resolved.bounds.east})`
+      : `(around:${Math.round(radiusMeters)},${resolved.center.lat},${resolved.center.lng})`;
+  const body = allClauses.map((c) => `node${c}${filterExpr};way${c}${filterExpr};`).join('');
+  const query = `[out:json][timeout:10];(${body});out center 35;`;
+  const endpoints = [
+    'https://overpass-api.de/api/interpreter',
+    'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+  ];
+  for (const endpoint of endpoints) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 7500);
+      const resp = await fetch(`${endpoint}?data=${encodeURIComponent(query)}`, {
+        signal: controller.signal,
+        headers: { 'User-Agent': 'LocalBizAI/5.0 (https://localbiz.ai)', Accept: 'application/json' },
+      });
+      clearTimeout(timer);
+      if (!resp.ok) continue;
+      const text = await resp.text();
+      if (!text.trim().startsWith('{')) continue;
+      const json = JSON.parse(text) as {
+        elements?: Array<{
+          type: string;
+          id: number;
+          lat?: number;
+          lon?: number;
+          center?: { lat: number; lon: number };
+          tags?: Record<string, string>;
+        }>;
+      };
+      if (!Array.isArray(json.elements)) continue;
+      const out: RawProviderPlace[] = [];
+      for (const el of json.elements) {
+        const tags = el.tags || {};
+        const name = tags.name?.trim();
+        if (!name || name.length < 2) continue;
+        const lat = el.lat ?? el.center?.lat ?? null;
+        const lng = el.lon ?? el.center?.lon ?? null;
+        const rawCat = tags.shop || tags.amenity || tags.office || category;
+        const streetParts = [
+          tags['addr:housenumber'],
+          tags['addr:street'],
+          tags['addr:suburb'],
+          tags['addr:city'],
+          tags['addr:postcode'],
+        ]
+          .filter(Boolean)
+          .join(', ');
+        out.push({
+          placeId: `osm:${el.type}:${el.id}`,
+          name,
+          lat,
+          lng,
+          formattedAddress: streetParts || null, // Never stamp user query onto addressless OSM nodes
+          shortAddress: streetParts || null,
+          addressComponents: null,
+          postalCode: tags['addr:postcode'] || null,
+          locality: tags['addr:city'] || tags['addr:town'] || null,
+          sublocality: tags['addr:suburb'] || tags['addr:neighbourhood'] || null,
+          primaryType: rawCat,
+          categoryLabel: rawCat.replace(/_/g, ' '),
+          types: [rawCat],
+          rating: null,
+          reviewCount: null,
+          priceLevelLabel: 'Not listed',
+          websiteUrl: sanitizeHttpUrl(tags.website || tags['contact:website'] || tags.url),
+          googleMapsUri: null,
+          openingHours: tags.opening_hours || null,
+          businessStatus: null,
+          sourceName: 'OpenStreetMap',
+          sourceUrl: `https://www.openstreetmap.org/${el.type}/${el.id}`,
+          provider: 'openstreetmap',
+        });
       }
+      return out;
+    } catch {
+      // try next mirror
     }
   }
+  return [];
+}
 
-  const directSorted = Array.from(dedupedRaw.values())
-    .filter((p) => p.competitorType === 'direct')
-    .sort((a, b) => (a.distanceKm ?? 99) - (b.distanceKm ?? 99))
-    .slice(0, 6);
-  const indirectSorted = Array.from(dedupedRaw.values())
-    .filter((p) => p.competitorType === 'indirect')
-    .sort((a, b) => (a.distanceKm ?? 99) - (b.distanceKm ?? 99))
-    .slice(0, 3);
-  const selectedPlaces = [...directSorted, ...indirectSorted];
+function toDiscoveredCompetitor(
+  raw: RawProviderPlace,
+  idx: number,
+  distanceKm: number,
+  detectedArea: string | null,
+  postalCode: string | null,
+  spec: GoogleCategoryQuerySpec,
+  searchedAt: string,
+  resolvedName: string,
+  dropReason: string | null = null
+) {
+  const isIndirect =
+    raw.primaryType !== null &&
+    (spec.indirectTypes.includes(raw.primaryType) ||
+      ['shopping_mall', 'department_store', 'mall'].includes(raw.primaryType));
+  const competitorType: 'direct' | 'indirect' = isIndirect ? 'indirect' : 'direct';
+  const rel = computeAnalyticalRelevance({
+    competitorType,
+    distanceKm,
+    hasPublicOfferings: Boolean(raw.categoryLabel),
+    hasPublicPresence: Boolean(raw.websiteUrl || raw.openingHours || raw.rating !== null),
+    priceMatch: !isIndirect,
+  });
+  const addressUnavailable = !raw.formattedAddress;
+  const displayAddress = raw.formattedAddress || ADDRESS_NOT_LISTED;
+  const reviewsUri = raw.placeId && !raw.placeId.startsWith('osm:')
+    ? `https://search.google.com/local/reviews?placeid=${encodeURIComponent(raw.placeId)}`
+    : null;
+  const norm = normalizeName(raw.name) || `place${idx}`;
 
-  let marketOverview = '';
-  let underservedNeeds: string[] = [];
-  const annotationMap = new Map<string, Record<string, unknown>>();
+  return {
+    id: `${raw.placeId ? raw.placeId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 28) : norm.slice(0, 16)}-${idx + 1}`,
+    placeId: raw.placeId,
+    name: raw.name,
+    competitorType,
+    location: displayAddress,
+    lat: raw.lat,
+    lng: raw.lng,
+    distanceKm,
+    category: raw.categoryLabel,
+    primaryType: raw.primaryType,
+    types: raw.types,
+    websiteUrl: raw.websiteUrl,
+    googleMapsUri: raw.googleMapsUri,
+    googleReviewsUri: reviewsUri,
+    businessStatus: raw.businessStatus,
+    publicRating: raw.rating,
+    reviewCount: raw.reviewCount,
+    openingHours: raw.openingHours,
+    pricePositioning: raw.priceLevelLabel,
+    mainOfferings: raw.categoryLabel,
+    apparentPositioning: `${raw.categoryLabel} · ${detectedArea || resolvedName}`,
+    onlineVisibility: raw.websiteUrl ? 'Website listed' : 'Directory only',
+    strengths: [
+      ...(raw.rating !== null && raw.reviewCount !== null
+        ? [`Rated ${raw.rating.toFixed(1)} across ${raw.reviewCount.toLocaleString('en-IN')} reviews`]
+        : []),
+      ...(raw.websiteUrl ? ['Website listed'] : []),
+      ...(raw.openingHours ? [`Hours listed (${raw.openingHours})`] : []),
+    ],
+    weaknessesOrGaps: [
+      ...(!raw.websiteUrl ? ['No website listed on directory'] : []),
+      ...(raw.rating === null ? ['No public rating listed'] : []),
+    ],
+    positiveReviewThemes: [],
+    negativeReviewThemes: [],
+    whyRelevant: dropReason
+      ? `Outside ${resolvedName} (${distanceKm.toFixed(1)} km away${detectedArea ? ` in ${detectedArea}` : ''}).`
+      : `Listed as ${raw.categoryLabel.toLowerCase()} in ${resolvedName} (${distanceKm.toFixed(1)} km from centre).`,
+    relevanceScore: rel.score,
+    relevanceBreakdown: rel.breakdown,
+    confidence: raw.rating !== null || raw.websiteUrl ? ('High' as const) : ('Medium' as const),
+    sources: [
+      {
+        sourceName: raw.sourceName,
+        sourceUrl: raw.sourceUrl,
+        dateAccessed: searchedAt,
+        supportingInfo: `${raw.categoryLabel} · ${distanceKm.toFixed(1)} km`,
+        confidence: 'High' as const,
+      },
+      ...(raw.websiteUrl
+        ? [
+            {
+              sourceName: 'Listed website',
+              sourceUrl: raw.websiteUrl,
+              dateAccessed: searchedAt,
+              supportingInfo: raw.websiteUrl,
+              confidence: 'High' as const,
+            },
+          ]
+        : []),
+    ],
+    detectedArea,
+    postalCode,
+    addressUnavailable,
+    dropReason,
+    lastResearchedAt: searchedAt,
+  };
+}
 
-  if (ai && selectedPlaces.length > 0) {
-    const synthesis = await synthesizeVerifiedCompetitorInsights({
-      ai,
-      businessName: params.businessName,
-      category: params.category,
-      location: params.location,
-      productsOrServices: params.productsOrServices,
-      targetSegment: params.targetSegment,
-      verifiedPlaces: selectedPlaces,
-    });
-    if (synthesis) {
-      if (typeof synthesis.marketOverview === 'string') {
-        marketOverview = synthesis.marketOverview;
+async function searchStrictPlaces(params: {
+  query?: string;
+  placeId?: string;
+  resolvedLocation?: ResolvedLocation | null;
+  category: string;
+  keyword?: string;
+  scopeMode?: LocationScopeMode;
+  radiusMeters?: number;
+  includeOutsideNearest?: boolean;
+  businessName?: string;
+  forceRefresh?: boolean;
+}): Promise<Record<string, unknown>> {
+  const category = (params.category || 'Local Business').trim().slice(0, 100);
+  const keyword = (params.keyword || '').trim().slice(0, 100);
+  const searchedAt = new Date().toISOString();
+
+  let resolved: ResolvedLocation | null = params.resolvedLocation ?? null;
+  let candidates: ResolvedLocationCandidate[] = [];
+  let ambiguous = false;
+
+  if (!resolved) {
+    const resLoc = await resolveStructuredLocation({ query: params.query, placeId: params.placeId });
+    if (resLoc.error) {
+      return {
+        ok: false,
+        connected: false,
+        error: resLoc.error,
+        errorStatus: resLoc.errorStatus || 503,
+        resultState: 'error',
+        inArea: [],
+        outsideArea: [],
+        competitors: [],
+        outsideAreaCompetitors: [],
+        resolvedLocation: null,
+        candidates: [],
+        ambiguous: false,
+        searchedAt,
+      };
+    }
+    resolved = resLoc.primary;
+    candidates = resLoc.candidates;
+    ambiguous = resLoc.ambiguous;
+  }
+
+  if (!resolved) {
+    return {
+      ok: true,
+      connected: true,
+      resultState: 'zero',
+      resolvedLocation: null,
+      candidates: [],
+      ambiguous: false,
+      inArea: [],
+      outsideArea: [],
+      competitors: [],
+      outsideAreaCompetitors: [],
+      filterReport: null,
+      provider: 'none',
+      providerLabel: 'Location resolver',
+      providerWarning: `We could not match "${params.query || ''}" to a place in India. Check the spelling or add a city or PIN code.`,
+      scopeLabel: params.query || 'Unknown area',
+      summaryLine: `No matching location found for "${params.query || ''}".`,
+      searchedAt,
+      cached: false,
+      wideningAvailable: false,
+    };
+  }
+
+  const scopeMode: LocationScopeMode = params.scopeMode === 'radius' ? 'radius' : 'bounds';
+  const radiusMeters = Math.max(
+    500,
+    Math.min(25000, Math.round(params.radiusMeters || resolved.recommendedRadiusMeters || 2500))
+  );
+  const cacheKey = buildPlacesCacheKey({
+    placeId: resolved.placeId,
+    category,
+    keyword,
+    scopeMode,
+    radiusMeters,
+  });
+
+  // Check fatal-error latch (no automatic retries on 429/403/400)
+  const latched = failedPlacesLatch.get(cacheKey);
+  if (latched && latched.until > Date.now() && !params.forceRefresh) {
+    return {
+      ok: false,
+      connected: false,
+      error: latched.message,
+      errorStatus: latched.status,
+      resultState: 'error',
+      resolvedLocation: resolved,
+      candidates,
+      ambiguous,
+      inArea: [],
+      outsideArea: [],
+      competitors: [],
+      outsideAreaCompetitors: [],
+      searchedAt,
+      cached: false,
+    };
+  }
+
+  const cachedEntry = strictPlacesCache.get(cacheKey);
+  if (!params.forceRefresh && cachedEntry && cachedEntry.expiresAt > Date.now()) {
+    return {
+      ...cachedEntry.payload,
+      cached: true,
+      cacheAgeMinutes: Math.max(0, Math.round((Date.now() - cachedEntry.cachedAt) / 60000)),
+      candidates: candidates.length > 0 ? candidates : (cachedEntry.payload.candidates as unknown[]),
+      ambiguous: candidates.length > 0 ? ambiguous : Boolean(cachedEntry.payload.ambiguous),
+    };
+  }
+
+  const spec = mapCategoryToGooglePlacesSpec(category, keyword);
+  const queryRect = scopeMode === 'bounds' ? resolved.bounds : radiusToBounds(resolved.center, radiusMeters);
+  const nearbyRadius =
+    scopeMode === 'bounds'
+      ? boundsToInscribedRadiusMeters(resolved.center, resolved.bounds)
+      : radiusMeters;
+
+  const mapsKey = getServerMapsKey();
+  const rawPlaces: RawProviderPlace[] = [];
+  let providerLabel = 'Google Places';
+  let providerWarning: string | null = null;
+  let googleUsed = false;
+  let googleFailedTransient = false;
+
+  if (mapsKey) {
+    const textBody: Record<string, unknown> = {
+      textQuery: spec.textQuery,
+      regionCode: 'IN',
+      languageCode: 'en',
+      maxResultCount: 20,
+      locationRestriction: {
+        rectangle: {
+          low: { latitude: queryRect.south, longitude: queryRect.west },
+          high: { latitude: queryRect.north, longitude: queryRect.east },
+        },
+      },
+    };
+    if (spec.includedType && !keyword) {
+      textBody.includedType = spec.includedType;
+    }
+
+    const nearbyBody: Record<string, unknown> = {
+      includedTypes: spec.includedPrimaryTypes,
+      regionCode: 'IN',
+      languageCode: 'en',
+      maxResultCount: 20,
+      rankPreference: 'POPULARITY',
+      locationRestriction: {
+        circle: {
+          center: { latitude: resolved.center.lat, longitude: resolved.center.lng },
+          radius: Math.max(200, Math.min(50000, nearbyRadius)),
+        },
+      },
+    };
+
+    // Execute primary searchText first so we halt immediately on 429/403/400 without firing a second call
+    const textRes = await callGooglePlacesNew('searchText', textBody, mapsKey);
+    if (!textRes.ok) {
+      if (textRes.fatal) {
+        failedPlacesLatch.set(cacheKey, {
+          until: Date.now() + 2 * 60 * 1000,
+          status: textRes.status,
+          message:
+            textRes.status === 429
+              ? 'Google Places rate limit reached. Wait briefly and click Retry.'
+              : textRes.status === 403
+                ? 'Google Places API (New) is not authorised for the configured key.'
+                : `Google Places rejected the search parameters (${textRes.message}).`,
+        });
+        return {
+          ok: false,
+          connected: false,
+          error: failedPlacesLatch.get(cacheKey)!.message,
+          errorStatus: textRes.status,
+          resultState: 'error',
+          resolvedLocation: resolved,
+          candidates,
+          ambiguous,
+          inArea: [],
+          outsideArea: [],
+          competitors: [],
+          outsideAreaCompetitors: [],
+          searchedAt,
+          cached: false,
+        };
       }
-      if (Array.isArray(synthesis.underservedNeeds)) {
-        underservedNeeds = synthesis.underservedNeeds.filter((x): x is string => typeof x === 'string');
+      googleFailedTransient = true;
+    } else {
+      googleUsed = true;
+      for (const p of textRes.places) {
+        const norm = normalizeGooglePlaceItem(p, category);
+        if (norm) rawPlaces.push(norm);
       }
-      if (Array.isArray(synthesis.annotations)) {
-        for (const a of synthesis.annotations) {
-          if (a && typeof a === 'object' && typeof (a as Record<string, unknown>).name === 'string') {
-            annotationMap.set(normalizeName(String((a as Record<string, unknown>).name)), a as Record<string, unknown>);
+
+      // Companion strict-circle searchNearby only if primary succeeded
+      if (spec.includedPrimaryTypes.length > 0 && nearbyRadius >= 200) {
+        const nearRes = await callGooglePlacesNew('searchNearby', nearbyBody, mapsKey);
+        if (nearRes.ok) {
+          for (const p of nearRes.places) {
+            const norm = normalizeGooglePlaceItem(p, category);
+            if (norm) rawPlaces.push(norm);
           }
         }
       }
     }
   }
 
-  const sourceReferences: Array<{
-    sourceName: string;
-    sourceUrl: string;
-    dateAccessed: string;
-    summary: string;
-    confidence: 'High' | 'Medium' | 'Low';
-  }> = [];
+  if (!googleUsed && (!mapsKey || googleFailedTransient)) {
+    const osmPlaces = await fetchStrictOverpassFallback(resolved, scopeMode, radiusMeters, category, keyword);
+    rawPlaces.push(...osmPlaces);
+    providerLabel = 'OpenStreetMap';
+    providerWarning = !mapsKey
+      ? 'Google Maps API key is not configured on the server; showing OpenStreetMap listings without public star ratings.'
+      : 'Google Places did not respond in time; showing OpenStreetMap fallback without public star ratings.';
+  }
 
-  const competitors = selectedPlaces.map((place, idx) => {
-    const norm = normalizeName(place.name);
-    const ann = annotationMap.get(norm);
-    const relevance = computeAnalyticalRelevance({
-      competitorType: place.competitorType,
-      distanceKm: place.distanceKm,
-      hasPublicOfferings: Boolean(place.category),
-      hasPublicPresence: Boolean(place.websiteUrl || place.openingHours),
-      priceMatch: place.competitorType === 'direct',
-    });
-
-    const strengths =
-      Array.isArray(ann?.strengths) && ann.strengths.length > 0
-        ? ann.strengths.map(String)
-        : [
-            place.distanceKm !== null
-              ? `Located ~${place.distanceKm} km from ${params.location}`
-              : `Active local presence in ${params.location}`,
-            ...(place.openingHours ? [`Published hours: ${place.openingHours}`] : []),
-            ...(place.websiteUrl ? ['Public website listed on directory'] : []),
-          ];
-
-    const weaknessesOrGaps =
-      Array.isArray(ann?.weaknessesOrGaps) && ann.weaknessesOrGaps.length > 0
-        ? ann.weaknessesOrGaps.map(String)
-        : [
-            !place.websiteUrl
-              ? 'No public website tagged on OpenStreetMap directory (digital discovery opportunity)'
-              : 'Public pricing and customer review ratings are not disclosed in open directory metadata',
-          ];
-
-    sourceReferences.push({
-      sourceName: `${place.sourceName}: ${place.name}`,
-      sourceUrl: place.websiteUrl || place.sourceUrl,
-      dateAccessed: researchedAt,
-      summary: `Verified ${place.competitorType} ${place.category} record near ${params.location}${place.distanceKm !== null ? ` (${place.distanceKm} km)` : ''}.`,
-      confidence: 'High',
-    });
-
-    return {
-      id: `disc-${norm.slice(0, 16)}-${idx + 1}`,
-      name: place.name,
-      competitorType: place.competitorType,
-      location: place.location,
-      distanceKm: place.distanceKm,
-      category: place.category,
-      websiteUrl: place.websiteUrl,
-      publicRating: null,
-      reviewCount: null,
-      openingHours: place.openingHours,
-      pricePositioning: 'Not publicly available',
-      mainOfferings: `${place.category}${place.brand ? ` (${place.brand})` : ''} listed in OpenStreetMap`,
-      apparentPositioning:
-        typeof ann?.apparentPositioning === 'string' && ann.apparentPositioning.trim()
-          ? ann.apparentPositioning.trim()
-          : place.competitorType === 'indirect'
-            ? 'Multi-brand retail or mall destination competing for the same shopper trip'
-            : `Local ${place.category} storefront operating in ${params.location}`,
-      onlineVisibility: place.websiteUrl ? 'Website Listed' : 'Directory Listed Only',
-      strengths,
-      weaknessesOrGaps,
-      positiveReviewThemes: [],
-      negativeReviewThemes: [],
-      whyRelevant:
-        typeof ann?.whyRelevant === 'string' && ann.whyRelevant.trim()
-          ? ann.whyRelevant.trim()
-          : place.competitorType === 'indirect'
-            ? `Indirect alternative capturing local ${params.category.toLowerCase()} footfall near ${params.location}.`
-            : `Direct nearby ${place.category} peer serving overlapping buyers in ${params.location}.`,
-      relevanceScore: relevance.score,
-      relevanceBreakdown: relevance.breakdown,
-      confidence: place.websiteUrl || place.openingHours ? 'High' : 'Medium',
-      sources: [
-        {
-          sourceName: place.sourceName,
-          sourceUrl: place.sourceUrl,
-          dateAccessed: researchedAt,
-          supportingInfo: `Public OpenStreetMap record (${place.category})${place.openingHours ? ` · Hours: ${place.openingHours}` : ''}`,
-          confidence: 'High',
-        },
-        ...(place.websiteUrl
-          ? [
-              {
-                sourceName: 'Official Listed Website',
-                sourceUrl: place.websiteUrl,
-                dateAccessed: researchedAt,
-                supportingInfo: `Publicly tagged website for ${place.name}`,
-                confidence: 'High',
-              },
-            ]
-          : []),
-      ],
-      lastResearchedAt: researchedAt,
-    };
+  const filtered = filterPlacesByLocation(resolved, rawPlaces, {
+    scopeMode,
+    radiusMeters,
+    ownerName: params.businessName || null,
+    maxOutside: 8,
   });
 
-  competitors.sort((a, b) => b.relevanceScore - a.relevanceScore);
+  // Explicit separate outside-area lookup ONLY when user requested includeOutsideNearest and both lists are empty
+  let outsideEntries = filtered.outsideArea;
+  if (filtered.inArea.length === 0 && outsideEntries.length === 0 && params.includeOutsideNearest !== false && mapsKey && googleUsed) {
+    const widerMeters = Math.min(50000, Math.max(radiusMeters * 3, 30000));
+    const wideRes = await callGooglePlacesNew(
+      'searchNearby',
+      {
+        includedTypes: spec.includedPrimaryTypes,
+        regionCode: 'IN',
+        languageCode: 'en',
+        maxResultCount: 10,
+        rankPreference: 'POPULARITY',
+        locationRestriction: {
+          circle: {
+            center: { latitude: resolved.center.lat, longitude: resolved.center.lng },
+            radius: widerMeters,
+          },
+        },
+      },
+      mapsKey
+    );
+    let widePlacesRaw = wideRes.ok ? wideRes.places : [];
+    if (widePlacesRaw.length === 0) {
+      const wideRect = radiusToBounds(resolved.center, widerMeters);
+      const wideTextRes = await callGooglePlacesNew(
+        'searchText',
+        {
+          textQuery: spec.textQuery,
+          regionCode: 'IN',
+          languageCode: 'en',
+          maxResultCount: 10,
+          locationRestriction: {
+            rectangle: {
+              low: { latitude: wideRect.south, longitude: wideRect.west },
+              high: { latitude: wideRect.north, longitude: wideRect.east },
+            },
+          },
+        },
+        mapsKey
+      );
+      if (wideTextRes.ok) {
+        widePlacesRaw = wideTextRes.places;
+      }
+    }
+    if (widePlacesRaw.length > 0) {
+      const wideRaw = widePlacesRaw
+        .map((p) => normalizeGooglePlaceItem(p, category))
+        .filter((x): x is RawProviderPlace => Boolean(x));
+      // Filter against the ORIGINAL target so none are falsely merged into inArea
+      const wideFiltered = filterPlacesByLocation(resolved, wideRaw, {
+        scopeMode,
+        radiusMeters,
+        ownerName: params.businessName || null,
+        maxOutside: 6,
+      });
+      outsideEntries = wideFiltered.outsideArea;
+    }
+  }
 
-  const connected = competitors.length > 0;
-  const fallbackLinks = [
-    {
-      label: `Search ${params.category} in ${params.location} on Google Maps`,
-      url: `https://www.google.com/maps/search/${encodeURIComponent(`${spec.keyword} in ${params.location}`)}`,
-    },
-    {
-      label: `Browse ${params.location} area on OpenStreetMap`,
-      url: center
-        ? `https://www.openstreetmap.org/#map=14/${center.lat}/${center.lon}`
-        : `https://www.openstreetmap.org/search?query=${encodeURIComponent(params.location)}`,
-    },
-    {
-      label: `Search local business listings on Google`,
-      url: `https://www.google.com/search?q=${encodeURIComponent(`${spec.keyword} near ${params.location} reviews`)}`,
-    },
-  ];
+  const inArea = filtered.inArea
+    .map((entry, idx) =>
+      toDiscoveredCompetitor(
+        entry.item,
+        idx,
+        entry.distanceKm,
+        entry.detectedArea,
+        entry.postalCode,
+        spec,
+        searchedAt,
+        resolved!.name,
+        null
+      )
+    )
+    .sort((a, b) => b.relevanceScore - a.relevanceScore || (a.distanceKm ?? 99) - (b.distanceKm ?? 99));
 
-  const researchLimitations = [
-    'Private financial metrics (competitor monthly revenue, profit margins, marketing spend, and true market share) are never publicly disclosed and are never fabricated.',
-    'Analytical Relevance Score (0–100) is LocalBiz AI’s deterministic composite of category similarity, proximity, customer overlap, and public evidence depth—not a market-share figure.',
-    'Verified local competitors are retrieved live from OpenStreetMap Overpass & Photon directories; public star ratings and review counts are left explicitly unavailable because OpenStreetMap does not store customer review scores.',
-  ];
+  const outsideArea = outsideEntries.map((entry, idx) =>
+    toDiscoveredCompetitor(
+      entry.item,
+      idx + 100,
+      entry.distanceKm,
+      entry.detectedArea,
+      entry.item.postalCode,
+      spec,
+      searchedAt,
+      resolved!.name,
+      entry.dropReason
+    )
+  );
 
-  return {
-    connected,
-    providerSummary: connected
-      ? ai && annotationMap.size > 0
-        ? 'OpenStreetMap Live Directory + AI Competitive Synthesis'
-        : 'OpenStreetMap Live Public Directory (Overpass & Photon)'
-      : 'Not Connected',
-    statusMessage: connected
-      ? `Discovered ${competitors.length} verified direct and indirect local competitors near ${params.location}.`
-      : 'Live competitor discovery is not currently connected. The report below uses the available business information and should not be interpreted as live market research.',
+  const resultState: 'normal' | 'few' | 'zero' =
+    inArea.length === 0 ? 'zero' : inArea.length <= 3 ? 'few' : 'normal';
+  const scopeLabel =
+    scopeMode === 'radius'
+      ? `Within ${(radiusMeters / 1000).toFixed(radiusMeters % 1000 === 0 ? 0 : 1)} km of ${resolved.name}`
+      : `${resolved.name} boundary`;
+  const summaryLine = formatAreaSummaryLine({
+    count: inArea.length,
+    category,
+    areaName: resolved.name,
+    updatedAtIso: searchedAt,
+    providerLabel,
+    scopeMode,
+    radiusMeters,
+  });
+
+  console.info(
+    `[places:search] area="${resolved.name}" type=${resolved.type} mode=${scopeMode} radius=${radiusMeters}m received=${filtered.report.totalReceived} kept=${filtered.report.keptCount} dropped=${filtered.report.droppedCount} reasons=${JSON.stringify(filtered.report.droppedByReason)} provider="${providerLabel}"`
+  );
+
+  const researchState = {
+    ok: true,
+    connected: true,
+    provider: googleUsed ? 'google-places' : 'openstreetmap',
+    providerLabel,
+    providerSummary: providerLabel,
+    providerWarning,
+    statusMessage: summaryLine,
+    summaryLine,
+    scopeLabel,
+    resultState,
     marketOverview:
-      marketOverview ||
-      (connected
-        ? `Live public directory research around ${params.location} verified ${competitors.filter((c) => c.competitorType === 'direct').length} direct neighborhood peers and ${competitors.filter((c) => c.competitorType === 'indirect').length} indirect shopping/anchor destinations.`
-        : ''),
-    underservedNeeds:
-      underservedNeeds.length > 0
-        ? underservedNeeds
-        : connected
-          ? [
-              `Clear online pricing & instant WhatsApp inquiry (many nearby ${params.category.toLowerCase()} listings lack a public website)`,
-              `Hyper-local personalization & faster fulfillment compared to generic mall/chain outlets around ${params.location}`,
-            ]
-          : [],
-    researchedAt,
+      inArea.length > 0
+        ? `${inArea.length} listed ${category.toLowerCase()} ${inArea.length === 1 ? 'business' : 'businesses'} verified inside ${scopeLabel}. ${inArea.filter((c) => !c.websiteUrl).length} list no website.`
+        : `No ${category.toLowerCase()} listings were returned inside ${scopeLabel}.`,
+    researchedAt: searchedAt,
+    searchedAt,
     cached: false,
-    locationCenter: center,
-    competitors,
-    sources: sourceReferences.slice(0, 12),
-    fallbackLinks,
-    researchLimitations,
+    cacheAgeMinutes: 0,
+    cacheKey,
+    resolvedLocation: resolved,
+    searchArea: {
+      query: params.query || resolved.displayName,
+      formattedAddress: resolved.displayName,
+      locality: resolved.name,
+      lat: resolved.center.lat,
+      lng: resolved.center.lng,
+      radiusMeters,
+      selectionMode: 'locality' as const,
+      placeId: resolved.placeId,
+      bounds: resolved.bounds,
+      type: resolved.type,
+      pinCodes: resolved.pinCodes,
+      parentRegion: resolved.parentRegion,
+      scopeMode,
+    },
+    candidates,
+    ambiguousCandidates: candidates,
+    ambiguous,
+    inArea,
+    outsideArea,
+    competitors: inArea,
+    outsideAreaCompetitors: outsideArea,
+    filterReport: filtered.report,
+    wideningAvailable: radiusMeters < 15000,
+    sources: inArea.slice(0, 12).map((c) => ({
+      sourceName: `${providerLabel}: ${c.name}`,
+      sourceUrl: c.googleMapsUri || c.websiteUrl || 'https://maps.google.com',
+      dateAccessed: searchedAt,
+      summary: `${c.category} · ${c.distanceKm !== null ? `${c.distanceKm} km` : 'in area'}`,
+      confidence: c.confidence,
+    })),
+    fallbackLinks: [
+      {
+        label: `Open ${category} in ${resolved.name} on Google Maps`,
+        url: `https://www.google.com/maps/search/${encodeURIComponent(`${spec.textQuery} in ${resolved.name}`)}`,
+      },
+    ],
+    researchLimitations: [
+      'Private revenue, profit, ad spend, and market share are never disclosed by directories and are not estimated here.',
+      'Only businesses listed online and passing the area boundary and address checks appear in counts, averages, and charts.',
+      ...(providerWarning ? [providerWarning] : []),
+    ],
   };
+
+  if (strictPlacesCache.size > 300) {
+    strictPlacesCache.clear();
+  }
+  strictPlacesCache.set(cacheKey, {
+    cachedAt: Date.now(),
+    expiresAt: Date.now() + CACHE_TTL_MS,
+    payload: researchState,
+  });
+
+  return researchState;
 }
 
 async function startServer() {
@@ -1332,6 +2069,78 @@ async function startServer() {
     });
   });
 
+  app.post('/api/location/resolve', async (req: Request, res: Response) => {
+    if (!checkRateLimit(`locres:${getClientIp(req)}`, 60, 15 * 60 * 1000)) {
+      res.status(429).json({ ok: false, error: 'Too many location requests. Please wait briefly.' });
+      return;
+    }
+    const body = req.body as Record<string, unknown>;
+    const query = typeof body?.query === 'string' ? body.query.trim().slice(0, 220) : '';
+    const placeId = typeof body?.placeId === 'string' ? body.placeId.trim().slice(0, 180) : '';
+    const countryCode = typeof body?.countryCode === 'string' ? body.countryCode.trim().slice(0, 4) : 'IN';
+    if (!query && !placeId) {
+      res.status(400).json({ ok: false, error: 'Enter a neighbourhood, city, address, or PIN code.' });
+      return;
+    }
+    const resolved = await resolveStructuredLocation({ query, placeId, countryCode });
+    if (resolved.error) {
+      res.status(resolved.errorStatus || 503).json({ ok: false, error: resolved.error });
+      return;
+    }
+    res.json({
+      ok: true,
+      primary: resolved.primary,
+      candidates: resolved.candidates,
+      ambiguous: resolved.ambiguous,
+      provider: resolved.provider,
+      resolvedAt: new Date().toISOString(),
+    });
+  });
+
+  app.post('/api/places/search', async (req: Request, res: Response) => {
+    if (!checkRateLimit(`places:${getClientIp(req)}`, 40, 15 * 60 * 1000)) {
+      res.status(429).json({ ok: false, error: 'Too many searches right now. Please pause briefly.' });
+      return;
+    }
+    const body = req.body as Record<string, unknown>;
+    const query = typeof body?.query === 'string' ? body.query.trim().slice(0, 220) : '';
+    const placeId = typeof body?.placeId === 'string' ? body.placeId.trim().slice(0, 180) : '';
+    const category = typeof body?.category === 'string' ? body.category.trim().slice(0, 100) : '';
+    const keyword = typeof body?.keyword === 'string' ? body.keyword.trim().slice(0, 100) : '';
+    const businessName = typeof body?.businessName === 'string' ? body.businessName.trim().slice(0, 120) : '';
+    const scopeMode: LocationScopeMode = body?.scopeMode === 'radius' || body?.mode === 'radius' ? 'radius' : 'bounds';
+    const rawRadius = Number(body?.radiusMeters);
+    const radiusMeters = Number.isFinite(rawRadius) && rawRadius >= 300 ? Math.min(25000, rawRadius) : undefined;
+    const forceRefresh = Boolean(body?.forceRefresh);
+    const includeOutsideNearest = body?.includeOutsideNearest !== false;
+
+    if (!category) {
+      res.status(400).json({ ok: false, error: 'Business category is required.' });
+      return;
+    }
+    if (!query && !placeId) {
+      res.status(400).json({ ok: false, error: 'Enter a location or PIN code to search.' });
+      return;
+    }
+
+    const result = await searchStrictPlaces({
+      query,
+      placeId,
+      category,
+      keyword,
+      scopeMode,
+      radiusMeters,
+      includeOutsideNearest,
+      businessName,
+      forceRefresh,
+    });
+    if (result.ok === false) {
+      res.status(Number(result.errorStatus) || 503).json(result);
+      return;
+    }
+    res.json(result);
+  });
+
   app.post('/api/maps/geocode', async (req: Request, res: Response) => {
     if (!checkRateLimit(`geo:${getClientIp(req)}`, 45, 15 * 60 * 1000)) {
       res.status(429).json({ ok: false, error: 'Too many geocoding requests. Please wait briefly.' });
@@ -1343,75 +2152,26 @@ async function startServer() {
       res.status(400).json({ ok: false, error: 'Address or locality is required.' });
       return;
     }
-
-    const mapsKey =
-      process.env.GOOGLE_MAPS_API_KEY?.trim() || process.env.VITE_GOOGLE_MAPS_API_KEY?.trim();
-    if (mapsKey) {
-      const gStart = Date.now();
-      try {
-        const gRes = await fetch(
-          `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(address)}&key=${encodeURIComponent(mapsKey)}`
-        );
-        if (gRes.ok) {
-          const gData = (await gRes.json()) as {
-            status?: string;
-            error_message?: string;
-            results?: Array<{
-              formatted_address?: string;
-              geometry?: { location?: { lat: number; lng: number } };
-              address_components?: Array<{ long_name: string; types: string[] }>;
-            }>;
-          };
-          const first = gData.results?.[0];
-          if (gData.status === 'OK' && first?.geometry?.location) {
-            recordIntegrationSuccess('google-maps-places', Date.now() - gStart);
-            const sub = first.address_components?.find(
-              (c) =>
-                c.types.includes('sublocality_level_1') ||
-                c.types.includes('sublocality') ||
-                c.types.includes('locality')
-            )?.long_name;
-            res.json({
-              ok: true,
-              lat: first.geometry.location.lat,
-              lng: first.geometry.location.lng,
-              formattedAddress: first.formatted_address || address,
-              locality: sub || first.formatted_address || address,
-              provider: 'google-geocoding',
-            });
-            return;
-          }
-          if (gData.status && gData.status !== 'ZERO_RESULTS') {
-            recordIntegrationFailure(
-              'google-maps-places',
-              gData.error_message || gData.status,
-              { rateLimited: gData.status === 'OVER_QUERY_LIMIT', latencyMs: Date.now() - gStart }
-            );
-          }
-        }
-      } catch (err) {
-        recordIntegrationFailure(
-          'google-maps-places',
-          err instanceof Error ? err.message : 'Google geocode failed',
-          { latencyMs: Date.now() - gStart }
-        );
-      }
-    }
-
-    const nom = await fetchNominatimGeocode(address);
-    if (nom) {
-      res.json({
-        ok: true,
-        lat: nom.lat,
-        lng: nom.lon,
-        formattedAddress: nom.displayName,
-        locality: address,
-        provider: 'nominatim',
-      });
+    const resolved = await resolveStructuredLocation({ query: address, countryCode: 'IN' });
+    if (resolved.error) {
+      res.status(resolved.errorStatus || 503).json({ ok: false, error: resolved.error });
       return;
     }
-
-    res.status(404).json({ ok: false, error: 'Location could not be resolved.' });
+    if (!resolved.primary) {
+      res.status(404).json({ ok: false, error: 'Location could not be resolved.' });
+      return;
+    }
+    res.json({
+      ok: true,
+      lat: resolved.primary.center.lat,
+      lng: resolved.primary.center.lng,
+      formattedAddress: resolved.primary.displayName,
+      locality: resolved.primary.name,
+      provider: resolved.primary.provider,
+      resolvedLocation: resolved.primary,
+      candidates: resolved.candidates,
+      ambiguous: resolved.ambiguous,
+    });
   });
 
   app.post('/api/maps/reverse-geocode', async (req: Request, res: Response) => {
@@ -1919,7 +2679,7 @@ async function startServer() {
             ? p.competitorType
             : 'direct',
         category: String(p.category || category).slice(0, 80),
-        location: String(p.location || areaLabel).slice(0, 140),
+        location: String(p.location || ADDRESS_NOT_LISTED).slice(0, 140),
         distanceKm: typeof p.distanceKm === 'number' ? p.distanceKm : null,
         publicRating: typeof p.publicRating === 'number' ? p.publicRating : null,
         reviewCount: typeof p.reviewCount === 'number' ? p.reviewCount : null,
@@ -2202,54 +2962,47 @@ Return ONLY valid JSON:
   });
 
   app.post('/api/research/competitors', async (req: Request, res: Response) => {
-    if (!checkRateLimit(`research:${getClientIp(req)}`, 20, 15 * 60 * 1000)) {
+    if (!checkRateLimit(`research:${getClientIp(req)}`, 25, 15 * 60 * 1000)) {
       res.status(429).json({
-        error: 'Rate limit reached for market scans. Please pause briefly and try again.',
+        error: 'Rate limit reached for area searches. Please pause briefly and try again.',
       });
       return;
     }
     const body = req.body as Record<string, unknown>;
     const category = typeof body?.category === 'string' ? body.category.trim().slice(0, 120) : '';
     const location = typeof body?.location === 'string' ? body.location.trim().slice(0, 160) : '';
+    const placeId = typeof body?.placeId === 'string' ? body.placeId.trim().slice(0, 180) : '';
     const businessName =
       typeof body?.businessName === 'string' ? body.businessName.trim().slice(0, 120) : '';
-    const productsOrServices =
-      typeof body?.productsOrServices === 'string'
-        ? body.productsOrServices.trim().slice(0, 160)
-        : '';
-    const targetSegment =
-      typeof body?.targetSegment === 'string' ? body.targetSegment.trim().slice(0, 120) : '';
+    const searchKeywords =
+      typeof body?.searchKeywords === 'string' ? body.searchKeywords.trim().slice(0, 100) : '';
+    const scopeMode: LocationScopeMode = body?.scopeMode === 'radius' ? 'radius' : 'bounds';
+    const rawRadius = Number(body?.radiusMeters);
+    const radiusMeters = Number.isFinite(rawRadius) && rawRadius >= 300 ? Math.min(25000, rawRadius) : undefined;
     const forceRefresh = Boolean(body?.forceRefresh);
 
-    if (!category || !location) {
+    if (!category || (!location && !placeId)) {
       res.status(400).json({
-        error: 'Both business category and location are required for autonomous competitor discovery.',
+        error: 'Both business category and location are required.',
       });
       return;
     }
 
-    const cacheKey = `${category.toLowerCase()}|${location.toLowerCase()}|${productsOrServices.toLowerCase()}`;
-    const existing = researchCache.get(cacheKey);
-    if (!forceRefresh && existing && existing.expiresAt > Date.now()) {
-      res.json({ ...(existing.payload as Record<string, unknown>), cached: true });
-      return;
-    }
-
-    const result = await runGroundedCompetitorResearch({
-      businessName,
+    const result = await searchStrictPlaces({
+      query: location,
+      placeId,
       category,
-      location,
-      productsOrServices,
-      targetSegment,
+      keyword: searchKeywords,
+      scopeMode,
+      radiusMeters,
+      businessName,
+      forceRefresh,
+      includeOutsideNearest: true,
     });
-
-    if (result.connected) {
-      researchCache.set(cacheKey, {
-        expiresAt: Date.now() + CACHE_TTL_MS,
-        payload: result,
-      });
+    if (result.ok === false) {
+      res.status(Number(result.errorStatus) || 503).json(result);
+      return;
     }
-
     res.json(result);
   });
 

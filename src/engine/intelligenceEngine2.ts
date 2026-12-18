@@ -86,7 +86,7 @@ const INDUSTRY_FRAMEWORKS: Record<BusinessCategory, IndustryFrameworkSpec> = {
   Other: {
     frameworkName: 'Local Business Unit Economics & Repeat Demand Framework',
     diagnosticFocus: [
-      'Fixed occupancy/payroll absorption vs. gross contribution margin',
+      'Fixed rent and payroll load vs. money left after direct costs',
       'First-visit discovery clarity vs. structured post-visit repeat retention',
       'Operational bottlenecks hurting word-of-mouth before paid reach',
     ],

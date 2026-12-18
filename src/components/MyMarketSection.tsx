@@ -1,15 +1,5 @@
 import React, { Suspense, lazy, useMemo, useState } from 'react';
-import { Globe, Plus, Trash2, Upload } from 'lucide-react';
-import {
-  CartesianGrid,
-  ResponsiveContainer,
-  Scatter,
-  ScatterChart,
-  Tooltip as RechartsTooltip,
-  XAxis,
-  YAxis,
-  ZAxis,
-} from 'recharts';
+import { ArrowRight, Globe, MapPin, Plus, Star, Trash2, Upload } from 'lucide-react';
 import type {
   AnalysisResult,
   BusinessProfile,
@@ -23,17 +13,16 @@ import { analyzeCustomerVoice } from '../engine/customerVoiceEngine';
 import { MarketTab } from '../routing/routes';
 import { parseCsvText, validateCsvFile } from '../utils/csv';
 import { formatShortDate } from '../utils/formatters';
+import { CompetitorPositionMap, HorizontalBarChart } from './charts';
 import {
   Badge,
   Button,
-  Card,
   ChartWrapper,
   DataTable,
   Drawer,
   EmptyState,
   ErrorState,
   Input,
-  MetricTile,
   NextTabFooter,
   SectionHeader,
   Select,
@@ -41,12 +30,8 @@ import {
   Tabs,
   Textarea,
 } from './ds';
-import {
-  EmptyStateArtwork,
-  MarketLayersVisual,
-  SentimentNetworkGraphic,
-} from './graphics/LocalBizVisuals';
 import { MarketAnalysisReport } from './MarketAnalysisReport';
+import { Reveal, StaggerGroup, StaggerItem } from './motion';
 
 const CompetitorsPage = lazy(() =>
   import('./CompetitorsPage').then((m) => ({ default: m.CompetitorsPage }))
@@ -66,21 +51,6 @@ const ALL_NINE_TOPICS: CustomerVoiceTopicKey[] = [
   'Service speed',
   'Value for money',
 ];
-
-const LAYER_DETAILS: Record<1 | 2 | 3, { label: string; note: string }> = {
-  1: {
-    label: 'Online listings',
-    note: 'Layer 1 · Public directory peers retrieved from live searches (rating, review count, website status).',
-  },
-  2: {
-    label: 'Street corridors',
-    note: 'Layer 2 · OpenStreetMap retail corridor context — useful for clustering, never treated as exact offline totals.',
-  },
-  3: {
-    label: 'Field survey',
-    note: 'Layer 3 · Owner walk-by counts and unlisted neighbourhood rivals you record directly.',
-  },
-};
 
 interface MyMarketSectionProps {
   activeTab: MarketTab;
@@ -129,13 +99,12 @@ export const MyMarketSection: React.FC<MyMarketSectionProps> = ({
   onNavigatePath,
 }) => {
   const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [presenceOpen, setPresenceOpen] = useState(false);
-  const [activeLayer, setActiveLayer] = useState<1 | 2 | 3>(1);
 
-  // Manual feedback form state
   const [fbText, setFbText] = useState('');
   const [fbRating, setFbRating] = useState('4');
-  const [fbSource, setFbSource] = useState('In-store / WhatsApp');
+  const [fbSource, setFbSource] = useState('WhatsApp / counter');
   const [fbCsvErr, setFbCsvErr] = useState<string | null>(null);
   const [replyTargetId, setReplyTargetId] = useState<string | null>(null);
   const [replyDraftText, setReplyDraftText] = useState('');
@@ -144,25 +113,61 @@ export const MyMarketSection: React.FC<MyMarketSectionProps> = ({
   const scanDate = profile.discoveredResearch?.researchedAt
     ? formatShortDate(profile.discoveredResearch.researchedAt)
     : null;
-  const provider = profile.discoveredResearch?.providerSummary || 'Public directory';
+  const provider =
+    profile.discoveredResearch?.providerLabel ||
+    profile.discoveredResearch?.providerSummary ||
+    'Public directory';
 
   const comparedPeers = useMemo(
     () => discovered.filter((c) => compareIds.includes(c.id)).slice(0, 3),
     [discovered, compareIds]
   );
 
-  const ratedPeers = useMemo(
+  const plotPoints = useMemo(
     () =>
       discovered
-        .filter((c) => typeof c.distanceKm === 'number' && typeof c.publicRating === 'number')
+        .filter((c) => typeof c.publicRating === 'number')
         .map((c) => ({
           id: c.id,
           name: c.name,
-          distanceKm: Number((c.distanceKm as number).toFixed(2)),
-          publicRating: c.publicRating as number,
+          rating: c.publicRating as number,
           reviewCount: c.reviewCount ?? 0,
+          priceTier: c.pricePositioning || 'Unlisted',
+          distanceKm: c.distanceKm,
         })),
     [discovered]
+  );
+
+  const avgPlotRating = useMemo(() => {
+    if (plotPoints.length === 0) return null;
+    const sum = plotPoints.reduce((s, p) => s + p.rating, 0);
+    return (sum / plotPoints.length).toFixed(1);
+  }, [plotPoints]);
+
+  const sortedRatedPeers = useMemo(
+    () =>
+      [...plotPoints].sort((a, b) =>
+        b.rating !== a.rating ? b.rating - a.rating : b.reviewCount - a.reviewCount
+      ),
+    [plotPoints]
+  );
+
+  const topPeer = sortedRatedPeers[0] ?? null;
+
+  const topRatedBars = useMemo(
+    () =>
+      sortedRatedPeers.slice(0, 6).map((p, idx) => ({
+        id: p.id,
+        label: p.name,
+        value: p.rating,
+        valueLabel: `${p.rating.toFixed(1)} / 5`,
+        meta:
+          p.reviewCount > 0
+            ? `${p.reviewCount.toLocaleString('en-IN')} reviews · ${p.priceTier}`
+            : p.priceTier,
+        highlight: idx === 0,
+      })),
+    [sortedRatedPeers]
   );
 
   const toggleCompare = (id: string) => {
@@ -173,7 +178,6 @@ export const MyMarketSection: React.FC<MyMarketSectionProps> = ({
     });
   };
 
-  // Customer voice analysis (all 9 themes)
   const voiceAnalysis = useMemo(
     () => analyzeCustomerVoice(feedbackRecords, profile.businessName, profile.category),
     [feedbackRecords, profile.businessName, profile.category]
@@ -196,10 +200,10 @@ export const MyMarketSection: React.FC<MyMarketSectionProps> = ({
           worseningOverTime: false,
           confidence: 'Low' as const,
           evidenceQuotes: [],
-          recommendedAction: `Ask 3 customers specifically about ${topic.toLowerCase()} this week.`,
+          recommendedAction: `Ask 3 customers about ${topic.toLowerCase()} this week.`,
         }
       );
-    });
+    }).sort((a, b) => b.mentionCount - a.mentionCount);
   }, [voiceAnalysis]);
 
   const handleAddFeedback = (e: React.FormEvent) => {
@@ -207,7 +211,13 @@ export const MyMarketSection: React.FC<MyMarketSectionProps> = ({
     if (fbText.trim().length < 4) return;
     const ratingNum = fbRating ? Number(fbRating) : null;
     const sentiment: CustomerFeedbackRecord['sentiment'] =
-      ratingNum !== null ? (ratingNum >= 4 ? 'Positive' : ratingNum <= 2 ? 'Negative' : 'Neutral') : 'Neutral';
+      ratingNum !== null
+        ? ratingNum >= 4
+          ? 'Positive'
+          : ratingNum <= 2
+            ? 'Negative'
+            : 'Neutral'
+        : 'Neutral';
     onAddFeedbackBatch([
       {
         id: `fb-${Date.now()}`,
@@ -261,7 +271,7 @@ export const MyMarketSection: React.FC<MyMarketSectionProps> = ({
         });
       });
       if (records.length === 0) {
-        setFbCsvErr('Could not find any usable text cells (at least 4 characters).');
+        setFbCsvErr('No usable text cells found (minimum 4 characters).');
         return;
       }
       setFbCsvErr(null);
@@ -272,16 +282,14 @@ export const MyMarketSection: React.FC<MyMarketSectionProps> = ({
   };
 
   return (
-    <div className="space-y-6 ds-enter">
+    <div className="space-y-8 ds-enter">
       <SectionHeader
-        eyebrow="My Market"
         title="My Market"
-        description="Competitors, customers, and market report."
-        whyItMatters="Every competitor figure is stamped with its source and date. Start with Competitors, then Customers."
+        description="Verified listings inside your area, customer remarks, and a sourced market report."
         action={
           activeTab === 'competitors' ? (
-            <Button variant="secondary" onClick={() => setPresenceOpen(true)}>
-              <Globe className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+            <Button variant="secondary" size="sm" onClick={() => setPresenceOpen(true)}>
+              <Globe className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
               <span>Audit my listing</span>
             </Button>
           ) : undefined
@@ -295,209 +303,14 @@ export const MyMarketSection: React.FC<MyMarketSectionProps> = ({
         items={[
           { id: 'competitors', label: 'Competitors', count: discovered.length },
           { id: 'customers', label: 'Customers', count: feedbackRecords.length },
-          { id: 'market-analysis', label: 'Market Analysis' },
+          { id: 'market-analysis', label: 'Market report' },
         ]}
       />
 
       {/* TAB 1: COMPETITORS */}
       {activeTab === 'competitors' && (
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <Card padding="md" className="lg:col-span-5 flex flex-col justify-between gap-3 h-full">
-              <div className="space-y-1">
-                <h2 className="type-card text-[#10131B]">Three-layer market view</h2>
-                <p className="text-[12.5px] text-[#575E6B]">
-                  Select a layer to see what each source can and cannot prove.
-                </p>
-              </div>
-              <MarketLayersVisual
-                activeLayer={activeLayer}
-                onSelectLayer={setActiveLayer}
-                className="max-w-[340px] mx-auto"
-              />
-              <div className="space-y-2">
-                <div className="flex flex-wrap gap-1.5" role="group" aria-label="Market data layers">
-                  {([1, 2, 3] as const).map((layer) => (
-                    <button
-                      key={layer}
-                      type="button"
-                      aria-pressed={activeLayer === layer}
-                      onClick={() => setActiveLayer(layer)}
-                      className={`px-2.5 py-1 rounded-[6px] text-[11.5px] font-medium border transition-colors cursor-pointer ${
-                        activeLayer === layer
-                          ? 'bg-[#10131B] text-white border-[#10131B]'
-                          : 'bg-white text-[#575E6B] border-[#E7E9EE] hover:text-[#10131B]'
-                      }`}
-                    >
-                      {layer}. {LAYER_DETAILS[layer].label}
-                    </button>
-                  ))}
-                </div>
-                <p className="text-[12.5px] text-[#575E6B] leading-[1.45]">
-                  {LAYER_DETAILS[activeLayer].note}
-                </p>
-              </div>
-            </Card>
-
-            <div className="lg:col-span-7">
-              {ratedPeers.length >= 2 ? (
-                <ChartWrapper
-                  findingTitle="Competitor positioning: distance vs. public rating"
-                  period={`${ratedPeers.length} rated peer(s)`}
-                  source={scanDate ? `${provider}, ${scanDate}` : provider}
-                  provenanceVariant={profile.isDemo ? 'sample' : 'source'}
-                  footnote="Bubble size reflects public review count. Only listings with both distance and rating are plotted."
-                  className="h-full"
-                >
-                  <div className="h-[220px] w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <ScatterChart margin={{ top: 10, right: 18, bottom: 4, left: -12 }}>
-                        <CartesianGrid stroke="#E7E9EE" strokeDasharray="3 3" />
-                        <XAxis
-                          type="number"
-                          dataKey="distanceKm"
-                          name="Distance"
-                          unit=" km"
-                          tick={{ fontSize: 11.5, fill: '#575E6B' }}
-                        />
-                        <YAxis
-                          type="number"
-                          dataKey="publicRating"
-                          name="Rating"
-                          domain={[1, 5]}
-                          ticks={[1, 2, 3, 4, 5]}
-                          tick={{ fontSize: 11.5, fill: '#575E6B' }}
-                        />
-                        <ZAxis type="number" dataKey="reviewCount" range={[56, 240]} name="Reviews" />
-                        <RechartsTooltip
-                          cursor={{ strokeDasharray: '3 3', stroke: '#CBD1DC' }}
-                          content={({ active, payload }) => {
-                            if (!active || !payload?.length) return null;
-                            const pt = payload[0].payload as (typeof ratedPeers)[number];
-                            return (
-                              <div className="rounded-[8px] border border-[#E7E9EE] bg-white px-3 py-2 text-[12px] shadow-sm space-y-0.5">
-                                <div className="font-semibold text-[#10131B]">{pt.name}</div>
-                                <div className="text-[#575E6B] tabular-nums">
-                                  Rating: {pt.publicRating.toFixed(1)} / 5 ·{' '}
-                                  {pt.reviewCount.toLocaleString('en-IN')} review(s)
-                                </div>
-                                <div className="text-[#575E6B] tabular-nums">
-                                  Distance: {pt.distanceKm.toFixed(1)} km
-                                </div>
-                              </div>
-                            );
-                          }}
-                        />
-                        <Scatter name="Nearby peers" data={ratedPeers} fill="#18243A" fillOpacity={0.82} />
-                      </ScatterChart>
-                    </ResponsiveContainer>
-                  </div>
-                </ChartWrapper>
-              ) : (
-                <Card padding="md" className="h-full flex flex-col justify-center space-y-2">
-                  <div className="type-meta text-[#575E6B]">Competitor positioning</div>
-                  <h3 className="type-card text-[#10131B]">Distance vs. public rating</h3>
-                  <p className="text-[13.5px] text-[#575E6B] max-w-md leading-[1.5]">
-                    This scatter plot appears automatically once at least two nearby peers have both
-                    a distance and a public rating from a search below.
-                  </p>
-                </Card>
-              )}
-            </div>
-          </div>
-          {/* Compare up to 3 side by side */}
-          {discovered.length > 0 && (
-            <Card padding="md" className="space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-[16px] font-semibold text-[#10131B]">
-                    Compare up to 3 nearby competitors
-                  </h2>
-                  <p className="text-[12px] text-[#575E6B]">
-                    Select up to three listings below to inspect side by side.
-                  </p>
-                </div>
-                {scanDate && (
-                  <Badge variant="source">
-                    From {provider}, {scanDate}
-                  </Badge>
-                )}
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                {discovered.slice(0, 12).map((c) => {
-                  const selected = compareIds.includes(c.id);
-                  return (
-                    <button
-                      key={c.id}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => toggleCompare(c.id)}
-                      className={`px-3 py-1.5 rounded-[8px] border text-[12px] font-medium transition-colors cursor-pointer ${
-                        selected
-                          ? 'bg-[#10131B] text-white border-[#10131B]'
-                          : 'bg-white text-[#171B24] border-[#E7E9EE] hover:border-[#CBD1DC]'
-                      }`}
-                    >
-                      {c.name}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {comparedPeers.length > 0 && (
-                <DataTable
-                  caption="Side-by-side competitor comparison"
-                  rows={[
-                    {
-                      field: 'Distance',
-                      vals: comparedPeers.map((c) =>
-                        c.distanceKm !== null ? `${c.distanceKm.toFixed(1)} km` : '—'
-                      ),
-                    },
-                    {
-                      field: 'Public rating',
-                      vals: comparedPeers.map((c) =>
-                        c.publicRating !== null ? `${c.publicRating.toFixed(1)} / 5` : 'Not listed'
-                      ),
-                    },
-                    {
-                      field: 'Review count',
-                      vals: comparedPeers.map((c) =>
-                        c.reviewCount !== null ? c.reviewCount.toLocaleString('en-IN') : '—'
-                      ),
-                    },
-                    {
-                      field: 'Price level',
-                      vals: comparedPeers.map((c) => c.pricePositioning || 'Not listed'),
-                    },
-                    {
-                      field: 'Website',
-                      vals: comparedPeers.map((c) => (c.websiteUrl ? 'Listed' : 'None listed')),
-                    },
-                    {
-                      field: 'Source & date',
-                      vals: comparedPeers.map((c) =>
-                        `${c.sources?.[0]?.sourceName || provider}, ${formatShortDate(c.lastResearchedAt || scanDate)}`
-                      ),
-                    },
-                  ]}
-                  rowKey={(r) => r.field}
-                  columns={[
-                    { key: 'field', header: 'Attribute', render: (r) => <span className="font-medium">{r.field}</span> },
-                    ...comparedPeers.map((c, idx) => ({
-                      key: c.id,
-                      header: c.name,
-                      render: (r: { field: string; vals: string[] }) => r.vals[idx],
-                    })),
-                  ]}
-                />
-              )}
-            </Card>
-          )}
-
-          {/* Preserved live discovery & map component */}
-          <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+        <div className="space-y-8">
+          <Suspense fallback={<Skeleton className="h-80 w-full" />}>
             <CompetitorsPage
               profile={profile}
               analysis={analysis}
@@ -507,39 +320,322 @@ export const MyMarketSection: React.FC<MyMarketSectionProps> = ({
               onRunResearch={onRunResearch}
               onSaveResearchState={onSaveResearchState}
               onUpdateCompetitors={onUpdateCompetitors}
+              compareIds={compareIds}
+              onToggleCompare={toggleCompare}
+              selectedId={selectedId}
+              onSelectCompetitor={setSelectedId}
             />
           </Suspense>
 
-          {/* Honest change alerts & Coming soon notice for unverified offline/geospatial footfall */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Card tone="subtle" padding="md" className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-[14px] font-semibold text-[#10131B]">Change alerts</h3>
-                <Badge variant="info">Real history only</Badge>
+          {discovered.length > 0 && (
+            <StaggerGroup stagger={0.08} className="grid grid-cols-1 md:grid-cols-3 gap-4 text-left">
+              <StaggerItem className="h-full">
+                <div className="h-full rounded-[16px] border border-[#E2E5DF] bg-white p-6 ds-elevation-sm card-lifted-hover space-y-2.5">
+                  <div className="font-sans text-[11px] font-semibold uppercase tracking-[0.06em] text-[#545F6C]">
+                    IN-AREA LISTINGS
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="font-mono text-[26px] font-semibold tracking-[-0.02em] text-[#0C1420] tabular-nums">
+                      {discovered.length}
+                    </span>
+                    <span className="inline-flex rounded-full px-2.5 py-0.5 bg-[#E5F4F0] text-[#006B5F] font-mono text-[11px] font-medium whitespace-nowrap">
+                      {plotPoints.length} rated
+                    </span>
+                  </div>
+                  <p className="text-[12.5px] text-[#545F6C] truncate">
+                    {scanDate ? `${provider} · ${scanDate}` : provider}
+                  </p>
+                </div>
+              </StaggerItem>
+
+              <StaggerItem className="h-full">
+                <div className="h-full rounded-[16px] border border-[#E2E5DF] bg-white p-6 ds-elevation-sm card-lifted-hover space-y-2.5">
+                  <div className="font-sans text-[11px] font-semibold uppercase tracking-[0.06em] text-[#545F6C]">
+                    AVERAGE PUBLIC RATING
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="font-mono text-[26px] font-semibold tracking-[-0.02em] text-[#0C1420] tabular-nums">
+                      {avgPlotRating ? `${avgPlotRating} / 5` : '—'}
+                    </span>
+                    <span className="inline-flex rounded-full px-2.5 py-0.5 bg-[#E5F4F0] text-[#006B5F] font-mono text-[11px] font-medium whitespace-nowrap">
+                      In-area peers
+                    </span>
+                  </div>
+                  <p className="text-[12.5px] text-[#545F6C]">
+                    Mean across rated listings inside your boundary
+                  </p>
+                </div>
+              </StaggerItem>
+
+              <StaggerItem className="h-full">
+                <div className="h-full rounded-[16px] border border-[#E2E5DF] bg-white p-6 ds-elevation-sm card-lifted-hover space-y-2.5">
+                  <div className="font-sans text-[11px] font-semibold uppercase tracking-[0.06em] text-[#545F6C]">
+                    TOP-RATED PEER
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="font-mono text-[26px] font-semibold tracking-[-0.02em] text-[#0C1420] tabular-nums">
+                      {topPeer ? `${topPeer.rating.toFixed(1)} ★` : '—'}
+                    </span>
+                    {topPeer && topPeer.reviewCount > 0 && (
+                      <span className="inline-flex rounded-full px-2.5 py-0.5 bg-[#FFEEDF] text-[#835416] font-mono text-[11px] font-medium tabular-nums whitespace-nowrap">
+                        {topPeer.reviewCount.toLocaleString('en-IN')} reviews
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[12.5px] text-[#545F6C] truncate">
+                    {topPeer ? topPeer.name : 'No rated peer yet'}
+                  </p>
+                </div>
+              </StaggerItem>
+            </StaggerGroup>
+          )}
+
+          {plotPoints.length >= 2 && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              <Reveal className="lg:col-span-8 min-w-0">
+                <ChartWrapper
+                  findingTitle={`Average rating is ${avgPlotRating} / 5 across ${plotPoints.length} rated in-area listings`}
+                  period="Price tier vs. public rating · circle size shows review count"
+                  source={scanDate ? `${provider}, ${scanDate}` : provider}
+                  provenanceVariant={profile.isDemo ? 'sample' : 'source'}
+                  footnote="Includes only rated listings inside your selected area. Click a point to inspect."
+                >
+                  <CompetitorPositionMap
+                    points={plotPoints}
+                    selectedId={selectedId}
+                    onSelect={(id) => setSelectedId(id)}
+                  />
+                </ChartWrapper>
+              </Reveal>
+
+              <Reveal delay={0.08} className="lg:col-span-4 min-w-0">
+                <aside className="rounded-[16px] border border-[#E3E8E3] bg-white p-5 sm:p-6 space-y-5 text-left">
+                <div className="space-y-1">
+                  <p className="type-label text-[#0C7A6E]">In-area summary</p>
+                  <h2 className="type-card text-[#17222D]">Market insight &amp; opportunities</h2>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="rounded-[12px] bg-[#F5F6F2] border border-[#E3E8E3] p-3.5">
+                    <div className="type-label text-[#566374]">Listings</div>
+                    <div className="text-[24px] font-semibold tracking-[-0.02em] tabular-nums text-[#17222D] mt-1">
+                      {discovered.length}
+                    </div>
+                  </div>
+                  <div className="rounded-[12px] bg-[#F5F6F2] border border-[#E3E8E3] p-3.5">
+                    <div className="type-label text-[#566374]">Avg. rating</div>
+                    <div className="text-[24px] font-semibold tracking-[-0.02em] tabular-nums text-[#17222D] mt-1">
+                      {avgPlotRating}
+                      <span className="text-[13px] font-normal text-[#566374]"> / 5</span>
+                    </div>
+                  </div>
+                </div>
+
+                {topPeer && (
+                  <div className="rounded-[12px] border border-[#E3E8E3] p-3.5 space-y-1">
+                    <div className="flex items-center gap-1.5 type-label text-[#566374]">
+                      <Star className="w-3.5 h-3.5 text-[#D49A56]" strokeWidth={1.75} aria-hidden="true" />
+                      <span>Highest-rated peer</span>
+                    </div>
+                    <p className="text-[14px] font-semibold text-[#17222D] truncate">{topPeer.name}</p>
+                    <p className="text-[13px] text-[#566374] tabular-nums">
+                      {topPeer.rating.toFixed(1)} / 5
+                      {topPeer.reviewCount > 0
+                        ? ` · ${topPeer.reviewCount.toLocaleString('en-IN')} reviews`
+                        : ''}
+                      {` · ${topPeer.priceTier}`}
+                    </p>
+                  </div>
+                )}
+
+                {analysis.competitorSynthesis?.positioningSummary && (
+                  <p className="text-[13.5px] leading-[1.55] text-[#566374]">
+                    {analysis.competitorSynthesis.positioningSummary}
+                  </p>
+                )}
+
+                {analysis.competitorSynthesis?.differentiationOpportunities &&
+                  analysis.competitorSynthesis.differentiationOpportunities.length > 0 && (
+                    <div className="space-y-2 pt-3 border-t border-[#E3E8E3]">
+                      <div className="type-label text-[#566374]">Observed opportunities</div>
+                      <ul className="space-y-1.5 text-[13px] leading-[1.5] text-[#17222D]">
+                        {analysis.competitorSynthesis.differentiationOpportunities
+                          .slice(0, 3)
+                          .map((opp) => (
+                            <li key={opp} className="flex items-start gap-2">
+                              <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[#109889] shrink-0" />
+                              <span>{opp}</span>
+                            </li>
+                          ))}
+                      </ul>
+                    </div>
+                  )}
+
+                <div className="pt-3 border-t border-[#E3E8E3] flex items-center gap-1.5 text-[12px] text-[#566374]">
+                  <MapPin className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                  <span>
+                    {scanDate ? `${provider} · ${scanDate}` : provider} · In-area only
+                  </span>
+                </div>
+                </aside>
+              </Reveal>
+            </div>
+          )}
+
+          {topRatedBars.length >= 2 && (
+            <Reveal>
+              <ChartWrapper
+                findingTitle={`Public rating comparison across top ${topRatedBars.length} in-area listings`}
+                period="Scale: 0 to 5.0 public rating"
+                source={scanDate ? `${provider}, ${scanDate}` : provider}
+                provenanceVariant={profile.isDemo ? 'sample' : 'source'}
+                footnote="Sorted by public rating, then review count. Only rated listings inside your selected area are included."
+              >
+                <HorizontalBarChart
+                  items={topRatedBars}
+                  maxValue={5}
+                  ariaLabel="Public rating comparison across top in-area listings"
+                />
+              </ChartWrapper>
+            </Reveal>
+          )}
+
+          {comparedPeers.length > 0 && (
+            <section className="space-y-3 text-left">
+              <div className="flex items-baseline justify-between gap-2">
+                <h2 className="type-lead text-[#0C1420]">
+                  Side-by-side comparison ({comparedPeers.length}/3)
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setCompareIds([])}
+                  className="text-[13px] text-[#566374] hover:text-[#17222D] cursor-pointer"
+                >
+                  Clear
+                </button>
               </div>
-              <p className="text-[14px] text-[#575E6B]">
-                We only flag a competitor change when you have run two searches on different dates
-                and a rating, count, or status actually moved. No simulated alerts are shown.
-              </p>
-            </Card>
-            <Card tone="subtle" padding="md" className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-[14px] font-semibold text-[#10131B]">
-                  Offline footfall &amp; unlisted-shop counts
-                </h3>
-                <Badge variant="neutral">Coming soon</Badge>
+              <DataTable
+                caption="Side-by-side competitor comparison"
+                rows={[
+                  {
+                    field: 'Distance',
+                    vals: comparedPeers.map((c) =>
+                      typeof c.distanceKm === 'number' ? `${c.distanceKm.toFixed(1)} km` : '—'
+                    ),
+                  },
+                  {
+                    field: 'Rating',
+                    vals: comparedPeers.map((c) =>
+                      typeof c.publicRating === 'number' ? `${c.publicRating.toFixed(1)} / 5` : 'Unlisted'
+                    ),
+                  },
+                  {
+                    field: 'Reviews',
+                    vals: comparedPeers.map((c) =>
+                      typeof c.reviewCount === 'number' ? c.reviewCount.toLocaleString('en-IN') : '—'
+                    ),
+                  },
+                  {
+                    field: 'Price tier',
+                    vals: comparedPeers.map((c) => c.pricePositioning || 'Unlisted'),
+                  },
+                  {
+                    field: 'Website',
+                    vals: comparedPeers.map((c) => (c.websiteUrl ? 'Listed' : 'None')),
+                  },
+                ]}
+                rowKey={(r) => r.field}
+                columns={[
+                  { key: 'field', header: 'Attribute', render: (r) => <span className="font-medium">{r.field}</span> },
+                  ...comparedPeers.map((c, idx) => ({
+                    key: c.id,
+                    header: c.name,
+                    render: (r: { field: string; vals: string[] }) => r.vals[idx],
+                  })),
+                ]}
+              />
+            </section>
+          )}
+
+          {/* 2-column opportunity cards (Stitch 05 polarity — strictly from competitorSynthesis) */}
+          {analysis.competitorSynthesis &&
+            (analysis.competitorSynthesis.differentiationOpportunities?.length > 0 ||
+              analysis.competitorSynthesis.positioningSummary) && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-left">
+                <Reveal delay={0} className="h-full">
+                  <div className="h-full group rounded-[16px] border border-[#E2E5DF] bg-white p-6 ds-elevation-sm card-lifted-hover flex flex-col justify-between gap-5">
+                    <div className="space-y-3">
+                      <span className="inline-flex rounded-full px-2.5 py-1 bg-[#E5F4F0] text-[#006B5F] font-mono text-[10.5px] font-semibold uppercase tracking-[0.07em]">
+                        GROWTH OPPORTUNITY
+                      </span>
+                      <h3 className="text-[17px] font-semibold text-[#0C1420] leading-snug">
+                        Stand out inside {profile.location || 'your area'}
+                      </h3>
+                      <p className="text-[13.5px] text-[#545F6C] leading-[1.6]">
+                        {analysis.competitorSynthesis.differentiationOpportunities?.[0] ||
+                          analysis.competitorSynthesis.positioningSummary}
+                      </p>
+                    </div>
+                    <div className="flex items-center justify-end">
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        onClick={() => onNavigatePath('/my-business/profitability')}
+                      >
+                        <span>Model margin impact</span>
+                        <ArrowRight
+                          className="w-3.5 h-3.5 transition-transform duration-[160ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1"
+                          strokeWidth={2}
+                          aria-hidden="true"
+                        />
+                      </Button>
+                    </div>
+                  </div>
+                </Reveal>
+
+                <Reveal delay={0.1} className="h-full">
+                  <div className="h-full group rounded-[16px] border border-[#26313D] bg-[#0C1420] text-[#F5F6F2] p-6 shadow-[0_14px_30px_rgba(12,20,32,0.16)] card-lifted-hover flex flex-col justify-between gap-5">
+                    <div className="space-y-3">
+                      <span className="inline-flex rounded-full px-2.5 py-1 bg-[#3A2710] text-[#F4B86A] font-mono text-[10.5px] font-semibold uppercase tracking-[0.07em]">
+                        MARKET SIGNAL
+                      </span>
+                      <h3 className="text-[17px] font-semibold text-[#F5F6F2] leading-snug">
+                        Local positioning summary
+                      </h3>
+                      <p className="text-[13.5px] text-[#A1ACBB] leading-[1.6]">
+                        {analysis.competitorSynthesis.positioningSummary ||
+                          analysis.competitorSynthesis.differentiationOpportunities?.[1] ||
+                          analysis.competitorSynthesis.differentiationOpportunities?.[0]}
+                      </p>
+                    </div>
+                    <div className="flex items-center justify-end">
+                      <Button
+                        variant="primary-bright"
+                        size="sm"
+                        onClick={() => onNavigatePath('/assistant')}
+                      >
+                        <span>Discuss with advisor</span>
+                        <ArrowRight
+                          className="w-3.5 h-3.5 transition-transform duration-[160ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1"
+                          strokeWidth={2}
+                          aria-hidden="true"
+                        />
+                      </Button>
+                    </div>
+                  </div>
+                </Reveal>
               </div>
-              <p className="text-[14px] text-[#575E6B]">
-                Verified street-level footfall and unlisted shop counts require an on-foot street
-                survey or licensed geospatial data. OpenStreetMap points alone are incomplete and
-                are never presented as exact offline totals.
-              </p>
-            </Card>
+            )}
+
+          {/* Single quiet hairline row for unavailable offline footfall */}
+          <div className="border-t border-b border-[#E2E5DF] py-3 flex flex-wrap items-center justify-between gap-2 text-[13px] text-[#545F6C] text-left">
+            <span>Street-level footfall and unlisted offline shop counts require licensed field data.</span>
+            <span className="type-label text-[#545F6C]">Coming soon</span>
           </div>
 
           <NextTabFooter
             nextLabel="Customers"
-            hint="Group real customer remarks into nine themes and turn issues into tasks."
+            hint="Group customer remarks into nine themes and turn complaints into tasks."
             onNext={() => onChangeTab('customers')}
           />
         </div>
@@ -547,70 +643,37 @@ export const MyMarketSection: React.FC<MyMarketSectionProps> = ({
 
       {/* TAB 2: CUSTOMERS */}
       {activeTab === 'customers' && (
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-            <MetricTile
-              label="Total remarks"
-              value={String(voiceAnalysis.totalSamples)}
-              subtext={
-                voiceAnalysis.duplicateCount
-                  ? `${voiceAnalysis.duplicateCount} duplicate(s) skipped`
-                  : 'Owner-entered or CSV'
-              }
-              provenance={{ variant: profile.isDemo ? 'sample' : 'entered' }}
-            />
-            <MetricTile
-              label="Positive"
-              value={String(voiceAnalysis.positiveCount)}
-              valueTone="positive"
-              provenance={{ variant: 'calculated' }}
-            />
-            <MetricTile
-              label="Neutral"
-              value={String(voiceAnalysis.neutralCount)}
-              provenance={{ variant: 'calculated' }}
-            />
-            <MetricTile
-              label="Negative"
-              value={String(voiceAnalysis.negativeCount)}
-              valueTone={voiceAnalysis.negativeCount > 0 ? 'negative' : 'default'}
-              provenance={{ variant: 'calculated' }}
-            />
-          </div>
-
-          {voiceAnalysis.totalSamples > 0 && (
-            <Card padding="md" className="space-y-2.5">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="type-card text-[#10131B]">Sentiment balance</h2>
-                <span className="text-[12.5px] text-[#575E6B] tabular-nums">
-                  {voiceAnalysis.totalSamples} remark(s) analysed
-                </span>
-              </div>
-              <SentimentNetworkGraphic
-                positive={voiceAnalysis.positiveCount}
-                neutral={voiceAnalysis.neutralCount}
-                negative={voiceAnalysis.negativeCount}
-                className="max-w-[540px]"
-              />
-            </Card>
-          )}
+        <div className="space-y-8 text-left">
+          <StaggerGroup immediate stagger={0.08} className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            {[
+              { label: 'Total remarks', value: String(voiceAnalysis.totalSamples), tone: 'text-[#17222D]' },
+              { label: 'Positive', value: String(voiceAnalysis.positiveCount), tone: 'text-[#168B72]' },
+              { label: 'Neutral', value: String(voiceAnalysis.neutralCount), tone: 'text-[#566374]' },
+              {
+                label: 'Negative',
+                value: String(voiceAnalysis.negativeCount),
+                tone: voiceAnalysis.negativeCount > 0 ? 'text-[#C45C58]' : 'text-[#566374]',
+              },
+            ].map((s) => (
+              <StaggerItem key={s.label}>
+                <div className="rounded-[14px] border border-[#E3E8E3] bg-white p-4 sm:p-5 card-lifted-hover">
+                  <div className="type-label text-[#566374]">{s.label}</div>
+                  <div className={`type-kpi mt-1.5 ${s.tone}`}>{s.value}</div>
+                </div>
+              </StaggerItem>
+            ))}
+          </StaggerGroup>
 
           {voiceAnalysis.sampleSizeWarning && (
-            <p className="text-[12px] text-[#575E6B]">{voiceAnalysis.sampleSizeWarning}</p>
+            <p className="text-[13px] text-[#566374]">{voiceAnalysis.sampleSizeWarning}</p>
           )}
 
-          {/* Add feedback manually or CSV */}
-          <Card padding="md" className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="space-y-0.5">
-                <h2 className="text-[16px] font-semibold text-[#10131B]">Add customer feedback</h2>
-                <p className="text-[12px] text-[#575E6B]">
-                  Enter remarks shared directly with you (in store, WhatsApp, or survey). Do not
-                  paste bulk Google Maps reviews.
-                </p>
-              </div>
-              <label className="inline-flex items-center gap-1.5 h-9 px-3 rounded-[8px] border border-[#E7E9EE] bg-white text-[12px] font-semibold text-[#171B24] hover:bg-[#F0F2F5] cursor-pointer">
-                <Upload className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+          {/* Add feedback form */}
+          <section className="rounded-[16px] border border-[#E3E8E3] bg-white p-5 sm:p-6 space-y-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="type-card text-[#17222D]">Log customer feedback</h2>
+              <label className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#0C7A6E] hover:underline cursor-pointer">
+                <Upload className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
                 <span>Import CSV</span>
                 <input
                   type="file"
@@ -620,6 +683,9 @@ export const MyMarketSection: React.FC<MyMarketSectionProps> = ({
                 />
               </label>
             </div>
+            <p className="text-[13px] text-[#566374]">
+              Enter remarks shared directly via WhatsApp, counter, or survey. Do not paste bulk Google Maps reviews.
+            </p>
             {fbCsvErr && <ErrorState title="CSV import issue" reason={fbCsvErr} />}
             <form onSubmit={handleAddFeedback} className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
               <Input
@@ -650,86 +716,104 @@ export const MyMarketSection: React.FC<MyMarketSectionProps> = ({
               />
               <div className="md:col-span-2">
                 <Button type="submit" variant="primary" fullWidth>
-                  <Plus className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                  <Plus className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
                   <span>Add</span>
                 </Button>
               </div>
             </form>
-          </Card>
-
-          {/* All 9 themes */}
-          <section className="space-y-3">
-            <h2 className="ds-section-title text-[#10131B]">All 9 customer themes</h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {topicRows.map((t) => (
-                <Card key={t.topic} padding="md" className="h-full flex flex-col justify-between gap-3">
-                  <div className="space-y-2">
-                    <div className="flex flex-wrap items-center justify-between gap-1.5">
-                      <h3 className="text-[14px] font-semibold text-[#10131B]">{t.topic}</h3>
-                      <div className="flex items-center gap-2">
-                        {t.worseningOverTime && (
-                          <span className="text-[11.5px] font-semibold text-[#B42318]">
-                            Worsening
-                          </span>
-                        )}
-                        <Badge
-                          variant={
-                            t.mentionCount === 0
-                              ? 'neutral'
-                              : t.sentiment === 'Negative'
-                                ? 'danger'
-                                : t.sentiment === 'Positive'
-                                  ? 'success'
-                                  : 'warning'
-                          }
-                        >
-                          {t.mentionCount === 0 ? 'No mentions' : `${t.mentionCount} · ${t.sentiment}`}
-                        </Badge>
-                      </div>
-                    </div>
-
-                    {t.evidenceQuotes.length > 0 ? (
-                      <p className="text-[12px] text-[#575E6B] italic line-clamp-2">
-                        &ldquo;{t.evidenceQuotes[0]}&rdquo;
-                      </p>
-                    ) : (
-                      <p className="text-[12px] text-[#575E6B]">No remarks mention this yet.</p>
-                    )}
-
-                    <p className="text-[12px] text-[#171B24]">{t.recommendedAction}</p>
-                  </div>
-
-                  {t.mentionCount > 0 && t.sentiment !== 'Positive' && (
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => onCreateTaskFromTopic(t.topic, t.recommendedAction)}
-                    >
-                      Create task
-                    </Button>
-                  )}
-                </Card>
-              ))}
-            </div>
           </section>
 
-          {/* Individual feedback list with reply draft */}
+          {/* 9 themes in a single dense sortable table */}
           <section className="space-y-3">
-            <h2 className="ds-section-title text-[#10131B]">Recorded remarks</h2>
+            <h2 className="type-lead text-[#0C1420]">Themes across logged remarks</h2>
+            <DataTable
+              caption="Customer feedback grouped into nine themes"
+              rows={topicRows}
+              rowKey={(r) => r.topic}
+              columns={[
+                {
+                  key: 'topic',
+                  header: 'Theme',
+                  sortValue: (r) => r.topic,
+                  render: (r) => (
+                    <div>
+                      <span className="font-medium text-[#0C1420]">{r.topic}</span>
+                      {r.worseningOverTime && (
+                        <span className="ml-2 text-[11px] uppercase tracking-[0.06em] font-semibold text-[#9F3C38]">
+                          Worsening
+                        </span>
+                      )}
+                    </div>
+                  ),
+                },
+                {
+                  key: 'mentions',
+                  header: 'Mentions',
+                  align: 'right',
+                  sortValue: (r) => r.mentionCount,
+                  render: (r) => r.mentionCount,
+                },
+                {
+                  key: 'tone',
+                  header: 'Overall tone',
+                  sortValue: (r) => r.sentiment,
+                  render: (r) =>
+                    r.mentionCount === 0 ? (
+                      <span className="text-[#566374]">—</span>
+                    ) : (
+                      <Badge
+                        variant={
+                          r.sentiment === 'Negative'
+                            ? 'danger'
+                            : r.sentiment === 'Positive'
+                              ? 'success'
+                              : 'warning'
+                        }
+                      >
+                        {r.sentiment}
+                      </Badge>
+                    ),
+                },
+                {
+                  key: 'action',
+                  header: 'Suggested check',
+                  render: (r) => <span className="text-[13px] text-[#566374]">{r.recommendedAction}</span>,
+                },
+                {
+                  key: 'task',
+                  header: '',
+                  align: 'right',
+                  render: (r) =>
+                    r.mentionCount > 0 && r.sentiment !== 'Positive' ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => onCreateTaskFromTopic(r.topic, r.recommendedAction)}
+                      >
+                        Create task
+                      </Button>
+                    ) : null,
+                },
+              ]}
+            />
+          </section>
+
+          {/* Recorded remarks hairline list */}
+          <section className="space-y-3">
+            <h2 className="type-lead text-[#0C1420]">Recorded remarks</h2>
             {feedbackRecords.length === 0 ? (
               <EmptyState
-                illustration={<EmptyStateArtwork />}
-                title="No customer remarks yet"
-                description="Add five remarks from WhatsApp or the counter above to see real patterns across all nine themes."
+                title="No customer remarks yet."
+                description="Add a few remarks from WhatsApp or the counter above to see recurring themes."
               />
             ) : (
-              <div className="space-y-2">
+              <ul className="rounded-[16px] border border-[#E3E8E3] bg-white px-5 divide-y divide-[#E3E8E3]">
                 {feedbackRecords.map((rec) => {
                   const isEditingReply = replyTargetId === rec.id;
                   return (
-                    <Card key={rec.id} padding="sm" className="space-y-2">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-2 text-[12px] text-[#575E6B]">
+                    <li key={rec.id} className="py-4 space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-[#566374]">
+                        <div className="flex flex-wrap items-center gap-2">
                           <Badge
                             variant={
                               rec.sentiment === 'Positive'
@@ -744,38 +828,38 @@ export const MyMarketSection: React.FC<MyMarketSectionProps> = ({
                           <span>{rec.sourceLabel}</span>
                           <span>· {rec.feedbackDate}</span>
                         </div>
-                        <div className="flex items-center gap-2">
-                          <Button
-                            variant="ghost"
-                            size="sm"
+                        <div className="flex items-center gap-3">
+                          <button
+                            type="button"
                             onClick={() => {
                               setReplyTargetId(isEditingReply ? null : rec.id);
                               setReplyDraftText(
                                 rec.replyDraft ||
-                                  `Thank you for sharing this with ${profile.businessName}. We appreciate your note and are looking into it right away.`
+                                  `Thank you for sharing this with ${profile.businessName}. We appreciate your note and are looking into it.`
                               );
                             }}
+                            className="text-[13px] font-medium text-[#0C7A6E] hover:underline cursor-pointer"
                           >
                             {rec.replyDraft ? 'Edit reply' : 'Draft reply'}
-                          </Button>
+                          </button>
                           <button
                             type="button"
                             onClick={() => onDeleteFeedback(rec.id)}
                             aria-label="Delete feedback"
-                            className="text-[#575E6B] hover:text-[#B42318] cursor-pointer"
+                            className="text-[#566374] hover:text-[#9F3C38] cursor-pointer"
                           >
-                            <Trash2 className="w-4 h-4" strokeWidth={1.75} />
+                            <Trash2 className="w-4 h-4" strokeWidth={1.5} />
                           </button>
                         </div>
                       </div>
-                      <p className="text-[14px] text-[#171B24]">{rec.customerText}</p>
+                      <p className="text-[15px] text-[#17222D] max-w-[65ch]">{rec.customerText}</p>
                       {rec.replyDraft && !isEditingReply && (
-                        <p className="text-[12px] text-[#575E6B] pt-1 border-t border-[#E7E9EE]">
-                          <strong className="text-[#10131B]">Saved reply:</strong> {rec.replyDraft}
+                        <p className="text-[13px] text-[#566374]">
+                          Saved reply: <span className="text-[#17222D]">{rec.replyDraft}</span>
                         </p>
                       )}
                       {isEditingReply && (
-                        <div className="pt-2 border-t border-[#E7E9EE] space-y-2">
+                        <div className="pt-2 space-y-2 max-w-2xl">
                           <Textarea
                             rows={2}
                             value={replyDraftText}
@@ -786,11 +870,15 @@ export const MyMarketSection: React.FC<MyMarketSectionProps> = ({
                               variant="dark"
                               size="sm"
                               onClick={() => {
-                                onUpdateFeedback({ ...rec, replyDraft: replyDraftText.trim(), replied: true });
+                                onUpdateFeedback({
+                                  ...rec,
+                                  replyDraft: replyDraftText.trim(),
+                                  replied: true,
+                                });
                                 setReplyTargetId(null);
                               }}
                             >
-                              Save reply draft
+                              Save reply
                             </Button>
                             <Button variant="ghost" size="sm" onClick={() => setReplyTargetId(null)}>
                               Cancel
@@ -798,38 +886,37 @@ export const MyMarketSection: React.FC<MyMarketSectionProps> = ({
                           </div>
                         </div>
                       )}
-                    </Card>
+                    </li>
                   );
                 })}
-              </div>
+              </ul>
             )}
           </section>
 
           <NextTabFooter
-            nextLabel="Market Analysis"
-            hint="Read the unified 11-section market report with source stamps."
+            nextLabel="Market report"
+            hint="Read the sourced market report for your category and area."
             onNext={() => onChangeTab('market-analysis')}
           />
         </div>
       )}
 
-      {/* TAB 3: MARKET ANALYSIS */}
+      {/* TAB 3: MARKET REPORT */}
       {activeTab === 'market-analysis' && (
-        <div className="space-y-6">
+        <div className="space-y-8">
           <MarketAnalysisReport profile={profile} analysis={analysis} />
           <NextTabFooter
             nextLabel="Assistant"
-            hint="Ask plain-English questions grounded in your shop's numbers and competitors."
+            hint="Ask plain-English questions using your shop's numbers and retrieved listings."
             onNext={() => onNavigatePath('/assistant')}
           />
         </div>
       )}
 
-      {/* Online listing audit drawer (PresenceHubPage) */}
       <Drawer
         open={presenceOpen}
         onClose={() => setPresenceOpen(false)}
-        title="Online listing & description audit"
+        title="Online listing audit"
         description="Check your shop's public details and save editable drafts."
         widthClass="max-w-2xl"
       >

@@ -73,16 +73,16 @@ export const AccountSettingsPage: React.FC<AccountSettingsPageProps> = ({
   return (
     <div className="space-y-6">
       {/* Account Overview */}
-      <section className="bg-white border border-[#E7E9EE] rounded-[16px] elevation-1 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <section className="bg-white border border-[#E3E8E3] rounded-[16px] elevation-1 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2 text-xs font-semibold text-[#0F766E]">
             <UserCheck className="w-4 h-4" />
             <span>Workspace Account &amp; Subscription</span>
           </div>
-          <h2 className="font-display font-bold text-2xl text-[#10131B]">
+          <h2 className="font-display font-semibold text-2xl text-[#0C1420]">
             {user ? account?.displayName || user.displayName || 'Business Owner' : 'Local Demo Session'}
           </h2>
-          <p className="text-sm text-[#727987]">
+          <p className="text-sm text-[#566374]">
             {user
               ? `${user.email}${isAdmin ? ' · Verified Platform Admin' : ''}`
               : 'Sign in with Google to persist businesses, tasks, KPIs, and AI history to the cloud.'}
@@ -93,7 +93,7 @@ export const AccountSettingsPage: React.FC<AccountSettingsPageProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('connections')}
-            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-[#0F766E] bg-[#13B8A6]/10 border border-[#13B8A6]/25 hover:bg-[#13B8A6]/20 rounded-[10px] cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-[#0F766E] bg-[#16B8A6]/10 border border-[#16B8A6]/25 hover:bg-[#16B8A6]/20 rounded-[10px] cursor-pointer"
           >
             <Plug className="w-3.5 h-3.5" />
             <span>Data Connections</span>
@@ -102,7 +102,7 @@ export const AccountSettingsPage: React.FC<AccountSettingsPageProps> = ({
             <button
               type="button"
               onClick={() => void signOut().then(() => onNavigate('landing'))}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-[#10131B] border border-[#E7E9EE] hover:bg-slate-50 rounded-[10px] cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-[#0C1420] border border-[#E3E8E3] hover:bg-slate-50 rounded-[10px] cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Sign Out</span>
@@ -111,7 +111,7 @@ export const AccountSettingsPage: React.FC<AccountSettingsPageProps> = ({
             <button
               type="button"
               onClick={() => void signInWithGoogle()}
-              className="px-4 py-2 text-xs font-semibold text-white bg-[#10131B] hover:bg-[#18243A] rounded-[10px] cursor-pointer"
+              className="px-4 py-2 text-xs font-semibold text-white bg-[#0C1420] hover:bg-[#172538] rounded-[10px] cursor-pointer"
             >
               Sign In with Google
             </button>
@@ -120,18 +120,18 @@ export const AccountSettingsPage: React.FC<AccountSettingsPageProps> = ({
       </section>
 
       {/* Active Plan & Usage Meters */}
-      <section className="bg-white border border-[#E7E9EE] rounded-[16px] elevation-1 p-6 space-y-5">
+      <section className="bg-white border border-[#E3E8E3] rounded-[16px] elevation-1 p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div className="text-xs font-semibold text-[#0F766E]">Active Tier</div>
-            <h3 className="font-display font-bold text-xl text-[#10131B]">
+            <h3 className="font-display font-semibold text-xl text-[#0C1420]">
               {plan.name} Plan ({plan.monthlyPriceInr === 0 ? 'Free' : `₹${plan.monthlyPriceInr.toLocaleString('en-IN')}/mo`})
             </h3>
           </div>
           <button
             type="button"
             onClick={() => onNavigate('pricing')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#10131B] bg-[#F5F6F8] hover:bg-slate-200 border border-[#E7E9EE] rounded-[10px] cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0C1420] bg-[#F5F6F2] hover:bg-slate-200 border border-[#E3E8E3] rounded-[10px] cursor-pointer"
           >
             <CreditCard className="w-3.5 h-3.5 text-[#0F766E]" />
             <span>Compare Plans</span>
@@ -139,16 +139,16 @@ export const AccountSettingsPage: React.FC<AccountSettingsPageProps> = ({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-          <div className="p-4 rounded-[16px] bg-[#F5F6F8] border border-[#E7E9EE] space-y-2">
-            <div className="flex justify-between font-medium text-[#727987]">
+          <div className="p-4 rounded-[16px] bg-[#F5F6F2] border border-[#E3E8E3] space-y-2">
+            <div className="flex justify-between font-medium text-[#566374]">
               <span>Business Profiles</span>
-              <span className="font-mono-num font-bold text-[#10131B]">
+              <span className="font-mono-num font-semibold text-[#0C1420]">
                 {savedProfiles.filter((p) => !p.isDemo).length} / {plan.entitlements.maxBusinesses}
               </span>
             </div>
             <div className="h-2 bg-slate-200 rounded-full overflow-hidden">
               <div
-                className="h-full bg-[#13B8A6]"
+                className="h-full bg-[#16B8A6]"
                 style={{
                   width: `${Math.min(
                     100,
@@ -160,16 +160,16 @@ export const AccountSettingsPage: React.FC<AccountSettingsPageProps> = ({
             </div>
           </div>
 
-          <div className="p-4 rounded-[16px] bg-[#F5F6F8] border border-[#E7E9EE] space-y-2">
-            <div className="flex justify-between font-medium text-[#727987]">
+          <div className="p-4 rounded-[16px] bg-[#F5F6F2] border border-[#E3E8E3] space-y-2">
+            <div className="flex justify-between font-medium text-[#566374]">
               <span>Local Market Scans (Month)</span>
-              <span className="font-mono-num font-bold text-[#10131B]">
+              <span className="font-mono-num font-semibold text-[#0C1420]">
                 {scansUsed} / {plan.entitlements.monthlyMarketScans}
               </span>
             </div>
             <div className="h-2 bg-slate-200 rounded-full overflow-hidden">
               <div
-                className="h-full bg-[#10131B]"
+                className="h-full bg-[#0C1420]"
                 style={{
                   width: `${Math.min(
                     100,
@@ -180,10 +180,10 @@ export const AccountSettingsPage: React.FC<AccountSettingsPageProps> = ({
             </div>
           </div>
 
-          <div className="p-4 rounded-[16px] bg-[#F5F6F8] border border-[#E7E9EE] space-y-2">
-            <div className="flex justify-between font-medium text-[#727987]">
+          <div className="p-4 rounded-[16px] bg-[#F5F6F2] border border-[#E3E8E3] space-y-2">
+            <div className="flex justify-between font-medium text-[#566374]">
               <span>AI Consultant Prompts (Today)</span>
-              <span className="font-mono-num font-bold text-[#10131B]">
+              <span className="font-mono-num font-semibold text-[#0C1420]">
                 {chatsUsed} / {plan.entitlements.dailyConsultantMessages}
               </span>
             </div>
@@ -202,8 +202,8 @@ export const AccountSettingsPage: React.FC<AccountSettingsPageProps> = ({
         </div>
 
         {user && plan.id !== 'professional' && (
-          <div className="pt-4 border-t border-[#E7E9EE] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="text-xs text-[#727987]">
+          <div className="pt-4 border-t border-[#E3E8E3] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="text-xs text-[#566374]">
               Need higher scan limits or multiple locations? Submit a plan upgrade request for
               account activation.
             </div>
@@ -214,7 +214,7 @@ export const AccountSettingsPage: React.FC<AccountSettingsPageProps> = ({
                   type="button"
                   disabled={upgradeLoading || upgradeRequestedPlan === opt.id}
                   onClick={() => void handleRequestUpgrade(opt.id)}
-                  className="px-3.5 py-2 text-xs font-semibold text-white bg-[#10131B] hover:bg-[#18243A] rounded-[10px] cursor-pointer disabled:opacity-60"
+                  className="px-3.5 py-2 text-xs font-semibold text-white bg-[#0C1420] hover:bg-[#172538] rounded-[10px] cursor-pointer disabled:opacity-60"
                 >
                   {upgradeRequestedPlan === opt.id
                     ? `${opt.name} Request Sent`
@@ -237,15 +237,15 @@ export const AccountSettingsPage: React.FC<AccountSettingsPageProps> = ({
       </section>
 
       {/* Data Privacy, Export & Deletion */}
-      <section className="bg-white border border-[#E7E9EE] rounded-[16px] elevation-1 p-6 space-y-4">
+      <section className="bg-white border border-[#E3E8E3] rounded-[16px] elevation-1 p-6 space-y-4">
         <div className="flex items-center gap-2 text-xs font-semibold text-[#0F766E]">
           <ShieldCheck className="w-4 h-4" />
           <span>Data Portability &amp; Deletion Controls</span>
         </div>
-        <h3 className="font-display font-bold text-lg text-[#10131B]">
+        <h3 className="font-display font-semibold text-lg text-[#0C1420]">
           Your Data Belongs Strictly to You
         </h3>
-        <p className="text-sm text-[#727987] max-w-2xl">
+        <p className="text-sm text-[#566374] max-w-2xl">
           Download a complete JSON export of your account metadata, business profiles, KPI history,
           and sanitized market intelligence, or permanently erase all saved workspaces.
         </p>
@@ -254,7 +254,7 @@ export const AccountSettingsPage: React.FC<AccountSettingsPageProps> = ({
           <button
             type="button"
             onClick={() => exportUserDataJson(account, savedProfiles)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#10131B] bg-[#F5F6F8] hover:bg-slate-200 border border-[#E7E9EE] rounded-[10px] cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#0C1420] bg-[#F5F6F2] hover:bg-slate-200 border border-[#E3E8E3] rounded-[10px] cursor-pointer"
           >
             <Download className="w-4 h-4 text-[#0F766E]" />
             <span>Export All Data (JSON)</span>
@@ -287,7 +287,7 @@ export const AccountSettingsPage: React.FC<AccountSettingsPageProps> = ({
               <button
                 type="button"
                 onClick={() => setConfirmDelete(false)}
-                className="px-4 py-2 text-xs font-semibold text-[#10131B] bg-white border border-[#E7E9EE] rounded-[10px] cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold text-[#0C1420] bg-white border border-[#E3E8E3] rounded-[10px] cursor-pointer"
               >
                 Cancel
               </button>

@@ -231,28 +231,28 @@ export const PresenceHubPage: React.FC<PresenceHubPageProps> = ({
   return (
     <div className="space-y-6">
       {/* Header + Profile Quality Score */}
-      <section className="bg-white border border-[#E7E9EE] rounded-[16px] elevation-1 p-6 space-y-5">
+      <section className="bg-white border border-[#E3E8E3] rounded-[16px] elevation-1 p-6 space-y-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <div className="text-xs font-medium text-[#0F766E]">
               Business Presence &amp; Data Quality Hub · Single Source of Truth
             </div>
-            <h2 className="mt-1 font-display font-bold text-2xl text-[#10131B]">
+            <h2 className="mt-1 font-display font-semibold text-2xl text-[#0C1420]">
               Central Business Profile, Consistency &amp; Content Studio
             </h2>
-            <p className="mt-1 text-sm text-[#727987] max-w-2xl">
+            <p className="mt-1 text-sm text-[#566374] max-w-2xl">
               Maintain one clean record of contact details, hours, offerings, market keywords, and
               currency across all LocalBiz AI diagnostics and drafts.
             </p>
           </div>
 
-          <div className="border border-[#E7E9EE] rounded-[16px] px-5 py-4 bg-[#F5F6F8] min-w-[260px]">
-            <div className="text-xs text-[#727987]">Profile Quality Score</div>
+          <div className="border border-[#E3E8E3] rounded-[16px] px-5 py-4 bg-[#F5F6F2] min-w-[260px]">
+            <div className="text-xs text-[#566374]">Profile Quality Score</div>
             <div className="mt-1 flex items-baseline gap-2">
-              <span className="font-mono-num text-3xl font-bold text-[#10131B]">
+              <span className="font-mono-num text-3xl font-semibold text-[#0C1420]">
                 {audit.profileQualityScore}
               </span>
-              <span className="text-xs text-[#727987] font-mono-num">/ 100</span>
+              <span className="text-xs text-[#566374] font-mono-num">/ 100</span>
             </div>
             <div className="mt-1 text-xs text-[#0F766E] font-medium">
               {audit.completenessPct}% Complete · {audit.consistencyPct}% Consistent
@@ -260,7 +260,7 @@ export const PresenceHubPage: React.FC<PresenceHubPageProps> = ({
           </div>
         </div>
 
-        <div className="p-3.5 rounded-[10px] bg-[#F5F6F8] border border-[#E7E9EE] text-xs text-[#727987] flex items-start gap-2">
+        <div className="p-3.5 rounded-[10px] bg-[#F5F6F2] border border-[#E3E8E3] text-xs text-[#566374] flex items-start gap-2">
           <ShieldCheck className="w-4 h-4 text-[#0F766E] shrink-0 mt-0.5" />
           <span>{audit.scoreDisclaimer}</span>
         </div>
@@ -269,14 +269,14 @@ export const PresenceHubPage: React.FC<PresenceHubPageProps> = ({
       {/* Central Profile Editor */}
       <form
         onSubmit={handleSaveHub}
-        className="bg-white border border-[#E7E9EE] rounded-[16px] elevation-1 p-6 space-y-5"
+        className="bg-white border border-[#E3E8E3] rounded-[16px] elevation-1 p-6 space-y-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="font-display font-bold text-lg text-[#10131B]">
+            <h3 className="font-display font-semibold text-lg text-[#0C1420]">
               Business Information Hub
             </h3>
-            <p className="text-xs text-[#727987]">
+            <p className="text-xs text-[#566374]">
               {profile.presenceLastVerifiedAt
                 ? `Last reviewed ${new Date(profile.presenceLastVerifiedAt).toLocaleDateString('en-IN')}`
                 : 'Updates flow directly into Market Intelligence, Presence Audit, and Copy Drafts'}
@@ -284,7 +284,7 @@ export const PresenceHubPage: React.FC<PresenceHubPageProps> = ({
           </div>
           <button
             type="submit"
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#10131B] hover:bg-[#18243A] rounded-[10px] cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0C1420] hover:bg-[#172538] rounded-[10px] cursor-pointer"
           >
             <Save className="w-3.5 h-3.5" />
             <span>Save Information Hub</span>
@@ -293,24 +293,24 @@ export const PresenceHubPage: React.FC<PresenceHubPageProps> = ({
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
           <div>
-            <label className="block text-xs font-semibold text-[#727987] mb-1">
+            <label className="block text-xs font-semibold text-[#566374] mb-1">
               Business Name
             </label>
             <input
               type="text"
               value={businessName}
               onChange={(e) => setBusinessName(e.target.value)}
-              className="w-full px-3 py-2 border border-[#E7E9EE] rounded-[10px] text-sm"
+              className="w-full px-3 py-2 border border-[#E3E8E3] rounded-[10px] text-sm"
               required
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#727987] mb-1">Category</label>
+            <label className="block text-xs font-semibold text-[#566374] mb-1">Category</label>
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value as BusinessProfile['category'])}
-              className="w-full px-3 py-2 border border-[#E7E9EE] rounded-[10px] text-sm bg-white"
+              className="w-full px-3 py-2 border border-[#E3E8E3] rounded-[10px] text-sm bg-white"
             >
               {BUSINESS_CATEGORIES.map((c) => (
                 <option key={c} value={c}>
@@ -321,7 +321,7 @@ export const PresenceHubPage: React.FC<PresenceHubPageProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#727987] mb-1">
+            <label className="block text-xs font-semibold text-[#566374] mb-1">
               Niche / Specialization
             </label>
             <input
@@ -329,12 +329,12 @@ export const PresenceHubPage: React.FC<PresenceHubPageProps> = ({
               value={industry}
               onChange={(e) => setIndustry(e.target.value)}
               placeholder="e.g., Men's casual & festive ethnic wear"
-              className="w-full px-3 py-2 border border-[#E7E9EE] rounded-[10px] text-sm"
+              className="w-full px-3 py-2 border border-[#E3E8E3] rounded-[10px] text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#727987] mb-1">
+            <label className="block text-xs font-semibold text-[#566374] mb-1">
               Primary Area / Address
             </label>
             <input
@@ -342,12 +342,12 @@ export const PresenceHubPage: React.FC<PresenceHubPageProps> = ({
               value={location}
               onChange={(e) => setLocation(e.target.value)}
               placeholder="Sector 17, Vashi, Navi Mumbai"
-              className="w-full px-3 py-2 border border-[#E7E9EE] rounded-[10px] text-sm"
+              className="w-full px-3 py-2 border border-[#E3E8E3] rounded-[10px] text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#727987] mb-1">
+            <label className="block text-xs font-semibold text-[#566374] mb-1">
               Phone / WhatsApp Number
             </label>
             <input
@@ -355,12 +355,12 @@ export const PresenceHubPage: React.FC<PresenceHubPageProps> = ({
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="+91 98XXXXXXXX"
-              className="w-full px-3 py-2 border border-[#E7E9EE] rounded-[10px] text-sm"
+              className="w-full px-3 py-2 border border-[#E3E8E3] rounded-[10px] text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#727987] mb-1">
+            <label className="block text-xs font-semibold text-[#566374] mb-1">
               Website or Storefront URL
             </label>
             <input
@@ -368,12 +368,12 @@ export const PresenceHubPage: React.FC<PresenceHubPageProps> = ({
               value={website}
               onChange={(e) => setWebsite(e.target.value)}
               placeholder="https://yourstore.in"
-              className="w-full px-3 py-2 border border-[#E7E9EE] rounded-[10px] text-sm"
+              className="w-full px-3 py-2 border border-[#E3E8E3] rounded-[10px] text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#727987] mb-1">
+            <label className="block text-xs font-semibold text-[#566374] mb-1">
               Opening Hours
             </label>
             <input
@@ -381,12 +381,12 @@ export const PresenceHubPage: React.FC<PresenceHubPageProps> = ({
               value={openingHours}
               onChange={(e) => setOpeningHours(e.target.value)}
               placeholder="Mon–Sun 10:30 AM – 9:30 PM"
-              className="w-full px-3 py-2 border border-[#E7E9EE] rounded-[10px] text-sm"
+              className="w-full px-3 py-2 border border-[#E3E8E3] rounded-[10px] text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#727987] mb-1">
+            <label className="block text-xs font-semibold text-[#566374] mb-1">
               Market &amp; Currency
             </label>
             <div className="grid grid-cols-2 gap-2">
@@ -395,12 +395,12 @@ export const PresenceHubPage: React.FC<PresenceHubPageProps> = ({
                 value={country}
                 onChange={(e) => setCountry(e.target.value)}
                 placeholder="India"
-                className="px-3 py-2 border border-[#E7E9EE] rounded-[10px] text-sm"
+                className="px-3 py-2 border border-[#E3E8E3] rounded-[10px] text-sm"
               />
               <select
                 value={currencyCode}
                 onChange={(e) => setCurrencyCode(e.target.value as CurrencyCode)}
-                className="px-2 py-2 border border-[#E7E9EE] rounded-[10px] text-sm bg-white"
+                className="px-2 py-2 border border-[#E3E8E3] rounded-[10px] text-sm bg-white"
               >
                 {CURRENCIES.map((c) => (
                   <option key={c.code} value={c.code}>
@@ -412,7 +412,7 @@ export const PresenceHubPage: React.FC<PresenceHubPageProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#727987] mb-1">
+            <label className="block text-xs font-semibold text-[#566374] mb-1">
               Local Search Keywords
             </label>
             <input
@@ -420,14 +420,14 @@ export const PresenceHubPage: React.FC<PresenceHubPageProps> = ({
               value={searchKeywords}
               onChange={(e) => setSearchKeywords(e.target.value)}
               placeholder="casual menswear, linen shirts Vashi"
-              className="w-full px-3 py-2 border border-[#E7E9EE] rounded-[10px] text-sm"
+              className="w-full px-3 py-2 border border-[#E3E8E3] rounded-[10px] text-sm"
             />
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
           <div className="md:col-span-2">
-            <label className="block text-xs font-semibold text-[#727987] mb-1">
+            <label className="block text-xs font-semibold text-[#566374] mb-1">
               Public Business Description
             </label>
             <textarea
@@ -435,18 +435,18 @@ export const PresenceHubPage: React.FC<PresenceHubPageProps> = ({
               value={businessDescription}
               onChange={(e) => setBusinessDescription(e.target.value)}
               placeholder="2 concise sentences explaining who you serve, key products, and what makes the store easy to choose..."
-              className="w-full px-3 py-2 border border-[#E7E9EE] rounded-[10px] text-sm"
+              className="w-full px-3 py-2 border border-[#E3E8E3] rounded-[10px] text-sm"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#727987] mb-1">
+            <label className="block text-xs font-semibold text-[#566374] mb-1">
               Preferred Brand Tone
             </label>
             <select
               value={brandTone}
               onChange={(e) => setBrandTone(e.target.value as BrandTone)}
-              className="w-full px-3 py-2 border border-[#E7E9EE] rounded-[10px] text-sm bg-white"
+              className="w-full px-3 py-2 border border-[#E3E8E3] rounded-[10px] text-sm bg-white"
             >
               {BRAND_TONES.map((t) => (
                 <option key={t} value={t}>
@@ -458,7 +458,7 @@ export const PresenceHubPage: React.FC<PresenceHubPageProps> = ({
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-[#727987] mb-1">
+          <label className="block text-xs font-semibold text-[#566374] mb-1">
             Key Products / Services (comma-separated)
           </label>
           <input
@@ -466,19 +466,19 @@ export const PresenceHubPage: React.FC<PresenceHubPageProps> = ({
             value={servicesText}
             onChange={(e) => setServicesText(e.target.value)}
             placeholder="Cotton Shirts, Kurta Sets, Custom Alterations, Express Neighborhood Delivery"
-            className="w-full px-3 py-2 border border-[#E7E9EE] rounded-[10px] text-sm"
+            className="w-full px-3 py-2 border border-[#E3E8E3] rounded-[10px] text-sm"
           />
         </div>
       </form>
 
       {/* Data Quality Centre */}
-      <section className="bg-white border border-[#E7E9EE] rounded-[16px] elevation-1 p-6 space-y-4">
+      <section className="bg-white border border-[#E3E8E3] rounded-[16px] elevation-1 p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 className="font-display font-bold text-lg text-[#10131B]">
+            <h3 className="font-display font-semibold text-lg text-[#0C1420]">
               Data Quality &amp; Provenance Centre
             </h3>
-            <p className="text-xs text-[#727987]">
+            <p className="text-xs text-[#566374]">
               {audit.verifiedCount} verified/entered · {audit.missingCount} missing ·{' '}
               {audit.conflictCount} conflicting · {audit.outdatedCount} outdated
             </p>
@@ -491,8 +491,8 @@ export const PresenceHubPage: React.FC<PresenceHubPageProps> = ({
                 onClick={() => setQualityFilter(tab)}
                 className={`px-3 py-1.5 rounded-[10px] font-medium border cursor-pointer ${
                   qualityFilter === tab
-                    ? 'bg-[#10131B] text-white border-[#10131B]'
-                    : 'bg-white text-[#727987] border-[#E7E9EE] hover:bg-slate-50'
+                    ? 'bg-[#0C1420] text-white border-[#0C1420]'
+                    : 'bg-white text-[#566374] border-[#E3E8E3] hover:bg-slate-50'
                 }`}
               >
                 {tab === 'all' ? 'All Checks' : tab === 'issues' ? 'Needs Attention' : 'Verified'}
@@ -504,7 +504,7 @@ export const PresenceHubPage: React.FC<PresenceHubPageProps> = ({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-[#E7E9EE] text-[#727987]">
+              <tr className="border-b border-[#E3E8E3] text-[#566374]">
                 <th className="py-2 pr-4 font-semibold">Field / Check</th>
                 <th className="py-2 pr-4 font-semibold">Current Value</th>
                 <th className="py-2 pr-4 font-semibold">Status &amp; Source</th>
@@ -512,11 +512,11 @@ export const PresenceHubPage: React.FC<PresenceHubPageProps> = ({
                 <th className="py-2 font-semibold">Action Needed</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E7E9EE]">
+            <tbody className="divide-y divide-[#E3E8E3]">
               {filteredFields.map((f) => (
                 <tr key={f.key}>
-                  <td className="py-3 pr-4 font-semibold text-[#10131B]">{f.label}</td>
-                  <td className="py-3 pr-4 text-[#171B24] max-w-[220px]">{f.valueSummary}</td>
+                  <td className="py-3 pr-4 font-semibold text-[#0C1420]">{f.label}</td>
+                  <td className="py-3 pr-4 text-[#17222D] max-w-[220px]">{f.valueSummary}</td>
                   <td className="py-3 pr-4 whitespace-nowrap">
                     <span
                       className={`inline-flex items-center gap-1 font-semibold ${
@@ -534,10 +534,10 @@ export const PresenceHubPage: React.FC<PresenceHubPageProps> = ({
                       )}
                       {f.status}
                     </span>
-                    <div className="text-[11px] text-[#727987]">{f.trustCategory}</div>
+                    <div className="text-[11px] text-[#566374]">{f.trustCategory}</div>
                   </td>
-                  <td className="py-3 pr-4 text-[#727987]">{f.usedInModules.join(' · ')}</td>
-                  <td className="py-3 text-[#727987]">
+                  <td className="py-3 pr-4 text-[#566374]">{f.usedInModules.join(' · ')}</td>
+                  <td className="py-3 text-[#566374]">
                     {f.issueNote || <span className="text-emerald-700">Ready</span>}
                   </td>
                 </tr>
@@ -548,19 +548,19 @@ export const PresenceHubPage: React.FC<PresenceHubPageProps> = ({
       </section>
 
       {/* AI-Assisted Business Content Studio */}
-      <section className="bg-white border border-[#B9A0F5]/45 rounded-[16px] elevation-1 p-6 space-y-5">
+      <section className="bg-white border border-[#16B8A6]/45 rounded-[16px] elevation-1 p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div className="text-xs font-semibold text-[#6D28D9] flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5 text-[#7C3AED]" />
               <span>AI-Assisted Business Content Studio · Drafts Only (Never Auto-Published)</span>
             </div>
-            <h3 className="mt-1 font-display font-bold text-lg text-[#10131B]">
+            <h3 className="mt-1 font-display font-semibold text-lg text-[#0C1420]">
               Generate Grounded Store Descriptions, Updates &amp; Service Summaries
             </h3>
           </div>
           {draftMode && (
-            <span className="text-xs text-[#727987]">
+            <span className="text-xs text-[#566374]">
               Source: {draftMode === 'ai' ? 'Gemini Draft Assistant' : 'Template Rule Engine'}
             </span>
           )}
@@ -568,11 +568,11 @@ export const PresenceHubPage: React.FC<PresenceHubPageProps> = ({
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-sm">
           <div>
-            <label className="block text-xs font-semibold text-[#727987] mb-1">Draft Type</label>
+            <label className="block text-xs font-semibold text-[#566374] mb-1">Draft Type</label>
             <select
               value={draftType}
               onChange={(e) => setDraftType(e.target.value as ContentDraftRecord['draftType'])}
-              className="w-full px-3 py-2 border border-[#E7E9EE] rounded-[10px] text-sm bg-white"
+              className="w-full px-3 py-2 border border-[#E3E8E3] rounded-[10px] text-sm bg-white"
             >
               {DRAFT_TYPES.map((dt) => (
                 <option key={dt} value={dt}>
@@ -583,11 +583,11 @@ export const PresenceHubPage: React.FC<PresenceHubPageProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#727987] mb-1">Tone</label>
+            <label className="block text-xs font-semibold text-[#566374] mb-1">Tone</label>
             <select
               value={draftTone}
               onChange={(e) => setDraftTone(e.target.value as BrandTone)}
-              className="w-full px-3 py-2 border border-[#E7E9EE] rounded-[10px] text-sm bg-white"
+              className="w-full px-3 py-2 border border-[#E3E8E3] rounded-[10px] text-sm bg-white"
             >
               {BRAND_TONES.map((t) => (
                 <option key={t} value={t}>
@@ -598,7 +598,7 @@ export const PresenceHubPage: React.FC<PresenceHubPageProps> = ({
           </div>
 
           <div className="md:col-span-2">
-            <label className="block text-xs font-semibold text-[#727987] mb-1">
+            <label className="block text-xs font-semibold text-[#566374] mb-1">
               Optional Topic / Specific Announcement
             </label>
             <div className="flex gap-2">
@@ -607,7 +607,7 @@ export const PresenceHubPage: React.FC<PresenceHubPageProps> = ({
                 value={topicNote}
                 onChange={(e) => setTopicNote(e.target.value)}
                 placeholder="e.g., Weekend linen arrivals + complimentary minor alterations"
-                className="flex-1 px-3 py-2 border border-[#E7E9EE] rounded-[10px] text-sm"
+                className="flex-1 px-3 py-2 border border-[#E3E8E3] rounded-[10px] text-sm"
               />
               <button
                 type="button"
@@ -623,29 +623,29 @@ export const PresenceHubPage: React.FC<PresenceHubPageProps> = ({
         </div>
 
         {draftContent && (
-          <div className="border border-[#E7E9EE] rounded-[16px] p-4 bg-[#F5F6F8] space-y-3">
+          <div className="border border-[#E3E8E3] rounded-[16px] p-4 bg-[#F5F6F2] space-y-3">
             <input
               type="text"
               value={draftTitle}
               onChange={(e) => setDraftTitle(e.target.value)}
-              className="w-full px-3 py-2 border border-[#E7E9EE] rounded-[10px] text-sm font-semibold bg-white"
+              className="w-full px-3 py-2 border border-[#E3E8E3] rounded-[10px] text-sm font-semibold bg-white"
               placeholder="Draft title"
             />
             <textarea
               rows={4}
               value={draftContent}
               onChange={(e) => setDraftContent(e.target.value)}
-              className="w-full px-3 py-2 border border-[#E7E9EE] rounded-[10px] text-sm bg-white leading-relaxed"
+              className="w-full px-3 py-2 border border-[#E3E8E3] rounded-[10px] text-sm bg-white leading-relaxed"
             />
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs text-[#727987]">
+              <span className="text-xs text-[#566374]">
                 Edit freely before copying to Google Business Profile, WhatsApp, or Instagram.
               </span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => void handleCopyText(draftContent, 'editor')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#10131B] bg-white border border-[#E7E9EE] hover:bg-slate-50 rounded-[10px] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#0C1420] bg-white border border-[#E3E8E3] hover:bg-slate-50 rounded-[10px] cursor-pointer"
                 >
                   {copiedId === 'editor' ? (
                     <Check className="w-3.5 h-3.5 text-emerald-700" />
@@ -657,7 +657,7 @@ export const PresenceHubPage: React.FC<PresenceHubPageProps> = ({
                 <button
                   type="button"
                   onClick={handleSaveCurrentDraft}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#10131B] hover:bg-[#18243A] rounded-[10px] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#0C1420] hover:bg-[#172538] rounded-[10px] cursor-pointer"
                 >
                   <FileText className="w-3.5 h-3.5" />
                   <span>Save Draft</span>
@@ -669,27 +669,27 @@ export const PresenceHubPage: React.FC<PresenceHubPageProps> = ({
 
         {/* Saved Drafts List */}
         {drafts.length > 0 && (
-          <div className="pt-4 border-t border-[#E7E9EE] space-y-3">
-            <div className="text-xs font-semibold text-[#727987]">
+          <div className="pt-4 border-t border-[#E3E8E3] space-y-3">
+            <div className="text-xs font-semibold text-[#566374]">
               Saved Content Drafts ({drafts.length})
             </div>
-            <div className="divide-y divide-[#E7E9EE] border border-[#E7E9EE] rounded-[10px]">
+            <div className="divide-y divide-[#E3E8E3] border border-[#E3E8E3] rounded-[10px]">
               {drafts.map((d) => (
                 <div
                   key={d.id}
                   className="p-3.5 flex flex-col sm:flex-row sm:items-start justify-between gap-3 bg-white"
                 >
                   <div className="space-y-1 min-w-0">
-                    <div className="text-xs font-semibold text-[#10131B]">
+                    <div className="text-xs font-semibold text-[#0C1420]">
                       {d.title} · <span className="text-[#0F766E]">{d.draftType}</span> · {d.tone}
                     </div>
-                    <p className="text-xs text-[#727987] whitespace-pre-line">{d.content}</p>
+                    <p className="text-xs text-[#566374] whitespace-pre-line">{d.content}</p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <button
                       type="button"
                       onClick={() => void handleCopyText(d.content, d.id)}
-                      className="px-2.5 py-1 text-xs border border-[#E7E9EE] rounded hover:bg-slate-50 cursor-pointer"
+                      className="px-2.5 py-1 text-xs border border-[#E3E8E3] rounded hover:bg-slate-50 cursor-pointer"
                     >
                       {copiedId === d.id ? 'Copied' : 'Copy'}
                     </button>

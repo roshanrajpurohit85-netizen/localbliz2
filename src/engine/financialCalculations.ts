@@ -84,7 +84,7 @@ export function calculateFinancialMetrics(profile: BusinessProfile): FinancialMe
       breakEvenNote = `Estimated assuming fixed commitments (Rent + Payroll + Marketing = ${formatCurrency(fixed, currency)}) and variable/other costs of ${formatCurrency(variable, currency)} (${formatPercent(variableRatio * 100)} of revenue).`;
     } else {
       breakEvenNote =
-        'Variable operating costs consume nearly all revenue (contribution margin ≤ 5%), making fixed-cost break-even unstable until direct costs are reduced.';
+        'Variable operating costs consume nearly all sales (5% or less left after direct costs), making break-even unstable until direct costs are reduced.';
     }
   }
 
@@ -182,7 +182,7 @@ export function generateFinancialAlerts(
         id: 'fin-moderate-margin',
         severity: 'info',
         title: 'Moderate operating cushion with cost sensitivity',
-        detail: `Estimated gross operating surplus is ${formatMoney(metrics.grossOperatingSurplus)} (${formatPercent(metrics.operatingMarginPct)} margin). Small dips in demand or supplier hikes could compress surplus quickly.`,
+        detail: `Estimated operating profit is ${formatMoney(metrics.grossOperatingSurplus)} (${formatPercent(metrics.operatingMarginPct)} margin). Small dips in demand or supplier hikes could squeeze profit quickly.`,
         metricContext: `Operating Margin: ${formatPercent(metrics.operatingMarginPct)}`,
       });
     } else {
@@ -210,7 +210,7 @@ export function generateFinancialAlerts(
     alerts.push({
       id: 'fin-high-payroll',
       severity: 'warning',
-      title: 'Staffing expenses are elevated relative to turnover',
+      title: 'Staffing expenses are high relative to sales',
       detail: `Employee costs (${formatMoney(metrics.employeeExpenses)}) absorb ${formatPercent(metrics.employeeCostToRevenuePct)} of monthly revenue. Track revenue generated per staff member and align shift schedules to peak hours.`,
       metricContext: `Payroll / Revenue: ${formatPercent(metrics.employeeCostToRevenuePct)}`,
     });

@@ -102,6 +102,12 @@ export interface SearchAreaConfig {
   lng: number;
   radiusMeters: number;
   selectionMode: 'locality' | 'address' | 'map';
+  placeId?: string;
+  bounds?: { south: number; west: number; north: number; east: number };
+  type?: 'neighbourhood' | 'suburb' | 'city' | 'district' | 'postal_code' | 'address' | 'unknown';
+  pinCodes?: string[];
+  parentRegion?: string | null;
+  scopeMode?: 'bounds' | 'radius';
 }
 
 export interface IndependentFeedbackAnalysis {
@@ -148,6 +154,20 @@ export interface DiscoveredCompetitor {
   confidenceReasoning?: string;
   sources: CompetitorSourceRef[];
   competitiveActionPlan?: CompetitiveActionPlan;
+  // Strict location provenance (never stamped from user query)
+  detectedArea?: string | null;
+  postalCode?: string | null;
+  addressUnavailable?: boolean;
+  dropReason?:
+    | 'missing_coords'
+    | 'outside_bounds'
+    | 'outside_radius'
+    | 'address_mismatch'
+    | 'pin_mismatch'
+    | 'owner_self'
+    | 'closed_permanently'
+    | 'duplicate'
+    | null;
   // Session-only verbatim Google Maps data — NEVER persisted to localStorage or sent to external LLMs
   sessionGoogleReviews?: SessionGoogleReviewItem[];
   sessionReviewSummary?: SessionGoogleReviewSummary | null;
@@ -275,6 +295,49 @@ export interface CompetitorResearchState {
   underservedNeeds?: string[];
   independentReviewAnalysis?: IndependentFeedbackAnalysis | null;
   offlineIntelligence?: OfflineMarketIntelligenceReport | null;
+  // Strict location resolution & filtering metadata (v3)
+  resolvedLocation?: {
+    placeId: string;
+    name: string;
+    displayName: string;
+    type: 'neighbourhood' | 'suburb' | 'city' | 'district' | 'postal_code' | 'address' | 'unknown';
+    center: { lat: number; lng: number };
+    bounds: { south: number; west: number; north: number; east: number };
+    pinCodes: string[];
+    parentRegion: string | null;
+    locality: string | null;
+    sublocality: string | null;
+    adminArea2: string | null;
+    state: string | null;
+    country: string | null;
+    recommendedRadiusMeters: number;
+    partialMatch?: boolean;
+    provider: 'google-geocoding' | 'osm-nominatim';
+  } | null;
+  ambiguousCandidates?: Array<{
+    placeId: string;
+    name: string;
+    displayName: string;
+    type: 'neighbourhood' | 'suburb' | 'city' | 'district' | 'postal_code' | 'address' | 'unknown';
+    center: { lat: number; lng: number };
+    bounds: { south: number; west: number; north: number; east: number };
+    pinCodes: string[];
+    parentRegion: string | null;
+  }>;
+  outsideAreaCompetitors?: DiscoveredCompetitor[];
+  filterReport?: {
+    totalReceived: number;
+    keptCount: number;
+    droppedCount: number;
+    droppedByReason: Record<string, number>;
+    scopeMode: 'bounds' | 'radius';
+    radiusMeters: number;
+  } | null;
+  resultState?: 'normal' | 'few' | 'zero' | 'error';
+  scopeLabel?: string;
+  providerLabel?: string;
+  providerWarning?: string | null;
+  wideningAvailable?: boolean;
 }
 
 export interface CompetitorEntry {

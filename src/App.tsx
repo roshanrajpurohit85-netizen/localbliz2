@@ -6,7 +6,7 @@ import { LandingPage } from './components/LandingPage';
 import { QuickOnboardingPage } from './components/QuickOnboardingPage';
 import { PublicInfoPage } from './components/website/PublicInfoPage';
 import { WorkspaceLayout } from './components/WorkspaceLayout';
-import { MotionConfig } from 'motion/react';
+import { AnimatePresence, MotionConfig } from 'motion/react';
 import { Skeleton } from './components/ds';
 import { PageTransition } from './components/motion';
 import { useAuth } from './contexts/AuthContext';
@@ -434,49 +434,38 @@ function AppInner() {
     if (!targetProfile.location.trim() || !targetProfile.category) return;
     setResearchingIds((prev) => ({ ...prev, [targetProfile.id]: true }));
     try {
-      const res = await fetch('/api/research/competitors', {
+      const res = await fetch('/api/places/search', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           businessName: targetProfile.businessName,
           category: targetProfile.category,
-          location: targetProfile.location,
-          productsOrServices: targetProfile.industry || targetProfile.category,
-          targetSegment: targetProfile.targetCustomerCategory,
-          searchKeywords: targetProfile.searchKeywords,
+          query: targetProfile.location,
+          keyword: targetProfile.searchKeywords,
+          scopeMode: 'bounds',
           forceRefresh,
+          includeOutsideNearest: true,
         }),
       });
-      const payload = (await res.json()) as CompetitorResearchState;
+      const payload = (await res.json()) as CompetitorResearchState & { ok?: boolean; error?: string };
       const latest = savedProfilesRef.current.find((p) => p.id === targetProfile.id) ?? targetProfile;
-      persistProfileChange({ ...latest, discoveredResearch: payload });
-      if (payload.connected) {
-        showToast(`Found ${payload.competitors.length} nearby business(es) in ${targetProfile.location}`);
+      if (res.ok && payload.ok !== false) {
+        persistProfileChange({
+          ...latest,
+          ...(payload.resolvedLocation ? { locationCoords: payload.resolvedLocation.center } : {}),
+          discoveredResearch: payload,
+        });
+        const areaName = payload.resolvedLocation?.name || targetProfile.location;
+        showToast(
+          payload.competitors.length > 0
+            ? `Found ${payload.competitors.length} listing(s) inside ${areaName}`
+            : `No listings found inside ${areaName}`
+        );
       } else {
-        showToast('Open My Market → Competitors to search with Google Maps');
+        showToast(payload.error || 'Could not search this area right now');
       }
     } catch {
-      const latest = savedProfilesRef.current.find((p) => p.id === targetProfile.id) ?? targetProfile;
-      persistProfileChange({
-        ...latest,
-        discoveredResearch: {
-          connected: false,
-          providerSummary: 'Offline / Unreachable',
-          statusMessage: 'Could not reach the directory lookup service right now.',
-          marketOverview: '',
-          researchedAt: new Date().toISOString(),
-          cached: false,
-          competitors: [],
-          sources: [],
-          fallbackLinks: [
-            {
-              label: `Search ${targetProfile.category} in ${targetProfile.location} on Google Maps`,
-              url: `https://www.google.com/maps/search/${encodeURIComponent(`${targetProfile.category} in ${targetProfile.location}`)}`,
-            },
-          ],
-          researchLimitations: ['Lookup endpoint was unreachable in this session.'],
-        },
-      });
+      showToast('Directory lookup service could not be reached');
     } finally {
       setResearchingIds((prev) => ({ ...prev, [targetProfile.id]: false }));
     }
@@ -860,7 +849,7 @@ function AppInner() {
   };
 
   const quotaBanner = gmpQuotaExceeded ? (
-    <div className="sticky top-0 z-50 bg-[#FDF6EC] border-b border-[#F3D19C] px-4 py-2 text-[12px] text-[#8A4F0B] flex flex-wrap items-center justify-between gap-2">
+    <div className="sticky top-0 z-50 bg-[#FBF1E2] border-b border-[#F3D19C] px-4 py-2 text-[12px] text-[#8F5A16] flex flex-wrap items-center justify-between gap-2">
       <span>Google Maps demo quota exceeded. Your saved workspace data is safe; try map search again later.</span>
       <button
         type="button"
@@ -1020,7 +1009,8 @@ function AppInner() {
       onSelectProfile={handleSelectProfile}
       onCreateNew={handleStartNewAnalysis}
     >
-      <PageTransition key={workspaceRouteKey}>
+      <AnimatePresence mode="wait" initial={false}>
+        <PageTransition key={workspaceRouteKey}>
         {route.kind === 'home' && (
         <DashboardOverview
           profile={activeProfile}
@@ -1030,6 +1020,7 @@ function AppInner() {
           onNavigatePath={navigatePath}
           onStartRecommendation={handleConvertRecommendationToTask}
           onRemoveSampleData={activeProfile.isDemo ? handleRemoveSampleData : undefined}
+          onLoadSampleDemo={handleLoadSampleDemo}
         />
       )}
 
@@ -1122,7 +1113,8 @@ function AppInner() {
 
         {route.kind === 'admin' && <AdminConsolePage />}
         </Suspense>
-      </PageTransition>
+        </PageTransition>
+      </AnimatePresence>
     </WorkspaceLayout>
   );
 

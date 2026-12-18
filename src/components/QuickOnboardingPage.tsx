@@ -277,8 +277,8 @@ export const QuickOnboardingPage: React.FC<QuickOnboardingPageProps> = ({
   );
 
   return (
-    <div className="min-h-screen bg-[#F5F6F8] text-[#171B24] flex flex-col">
-      <header className="bg-white border-b border-[#E7E9EE]">
+    <div className="min-h-screen bg-[#F5F6F2] text-[#17222D] flex flex-col">
+      <header className="bg-white border-b border-[#E3E8E3]">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <BrandLogo variant="dark" size="sm" />
           <Button variant="ghost" size="sm" onClick={onCancel}>
@@ -290,25 +290,25 @@ export const QuickOnboardingPage: React.FC<QuickOnboardingPageProps> = ({
       <main className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-10 space-y-6">
         {/* Progress indicator */}
         <div className="flex items-center gap-3 text-[14px]">
-          <span className="inline-flex items-center gap-1.5 font-semibold text-[#10131B]">
+          <span className="inline-flex items-center gap-1.5 font-semibold text-[#0C1420]">
             <span
               className={`w-6 h-6 rounded-[8px] inline-flex items-center justify-center text-[12px] ds-num ${
-                step === 2 ? 'bg-[#ECFDF3] text-[#067647]' : 'bg-[#10131B] text-white'
+                step === 2 ? 'bg-[#E3F3ED] text-[#168B72]' : 'bg-[#0C1420] text-white'
               }`}
             >
               {step === 2 ? <Check className="w-3.5 h-3.5" strokeWidth={2} /> : '1'}
             </span>
             <span>About your shop</span>
           </span>
-          <span className="h-px flex-1 bg-[#E7E9EE]" />
+          <span className="h-px flex-1 bg-[#E3E8E3]" />
           <span
             className={`inline-flex items-center gap-1.5 font-semibold ${
-              step === 2 ? 'text-[#10131B]' : 'text-[#575E6B]'
+              step === 2 ? 'text-[#0C1420]' : 'text-[#566374]'
             }`}
           >
             <span
               className={`w-6 h-6 rounded-[8px] inline-flex items-center justify-center text-[12px] ds-num ${
-                step === 2 ? 'bg-[#10131B] text-white' : 'bg-[#E7E9EE] text-[#575E6B]'
+                step === 2 ? 'bg-[#0C1420] text-white' : 'bg-[#E3E8E3] text-[#566374]'
               }`}
             >
               2
@@ -320,8 +320,8 @@ export const QuickOnboardingPage: React.FC<QuickOnboardingPageProps> = ({
         {step === 1 ? (
           <Card padding="lg" className="space-y-6">
             <div className="space-y-1.5">
-              <h1 className="ds-page-title text-[#10131B]">Tell us about your business</h1>
-              <p className="text-[14px] text-[#575E6B]">
+              <h1 className="ds-page-title text-[#0C1420]">Tell us about your business</h1>
+              <p className="text-[14px] text-[#566374]">
                 Five quick questions so recommendations match your shop type, area, and team size.
               </p>
             </div>
@@ -378,7 +378,7 @@ export const QuickOnboardingPage: React.FC<QuickOnboardingPageProps> = ({
 
               {step1Error && <ErrorState title="Missing details" reason={step1Error} />}
 
-              <div className="pt-4 border-t border-[#E7E9EE] flex flex-wrap items-center justify-between gap-3">
+              <div className="pt-4 border-t border-[#E3E8E3] flex flex-wrap items-center justify-between gap-3">
                 <Button variant="ghost" onClick={onLoadSampleDemo}>
                   Try sample shop instead
                 </Button>
@@ -392,8 +392,8 @@ export const QuickOnboardingPage: React.FC<QuickOnboardingPageProps> = ({
         ) : (
           <Card padding="lg" className="space-y-6">
             <div className="space-y-1.5">
-              <h1 className="ds-page-title text-[#10131B]">Add your monthly numbers</h1>
-              <p className="text-[14px] text-[#575E6B]">
+              <h1 className="ds-page-title text-[#0C1420]">Add your monthly numbers</h1>
+              <p className="text-[14px] text-[#566374]">
                 Choose whichever is easiest. Rough figures are fine—you can edit them anytime.
               </p>
             </div>
@@ -429,17 +429,17 @@ export const QuickOnboardingPage: React.FC<QuickOnboardingPageProps> = ({
                     aria-pressed={active}
                     className={`p-4 rounded-[8px] border text-left space-y-1.5 transition-colors cursor-pointer ${
                       active
-                        ? 'bg-[#10131B] text-white border-[#10131B]'
-                        : 'bg-white text-[#171B24] border-[#E7E9EE] hover:border-[#CBD1DC]'
+                        ? 'bg-[#0C1420] text-white border-[#0C1420]'
+                        : 'bg-white text-[#17222D] border-[#E3E8E3] hover:border-[#D4DCD6]'
                     }`}
                   >
                     <Icon
-                      className={`w-4 h-4 ${active ? 'text-[#13B8A6]' : 'text-[#575E6B]'}`}
+                      className={`w-4 h-4 ${active ? 'text-[#16B8A6]' : 'text-[#566374]'}`}
                       strokeWidth={1.75}
                       aria-hidden="true"
                     />
                     <div className="text-[14px] font-semibold">{title}</div>
-                    <div className={`text-[12px] ${active ? 'text-[#A8B0BE]' : 'text-[#575E6B]'}`}>
+                    <div className={`text-[12px] ${active ? 'text-[#AEBBC8]' : 'text-[#566374]'}`}>
                       {note}
                     </div>
                   </button>
@@ -465,7 +465,7 @@ export const QuickOnboardingPage: React.FC<QuickOnboardingPageProps> = ({
                     hint="Leave blank to sum rent + staff + ads below"
                   />
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-[#E7E9EE]">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-[#E3E8E3]">
                   <CurrencyField
                     label="Shop rent (optional)"
                     value={rent}
@@ -498,12 +498,12 @@ export const QuickOnboardingPage: React.FC<QuickOnboardingPageProps> = ({
 
             {mode === 'csv' && (
               <div className="space-y-4 pt-2">
-                <div className="p-4 rounded-[8px] border border-[#E7E9EE] bg-[#F9FAFB] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="p-4 rounded-[8px] border border-[#E3E8E3] bg-[#F5F6F2] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="space-y-0.5">
-                    <div className="text-[14px] font-semibold text-[#10131B]">
+                    <div className="text-[14px] font-semibold text-[#0C1420]">
                       Need a starting file?
                     </div>
-                    <div className="text-[12px] text-[#575E6B]">
+                    <div className="text-[12px] text-[#566374]">
                       Download our sample CSV template (max 2 MB, 2,000 rows).
                     </div>
                   </div>
@@ -519,11 +519,11 @@ export const QuickOnboardingPage: React.FC<QuickOnboardingPageProps> = ({
                   </Button>
                 </div>
 
-                <label className="block p-6 rounded-[8px] border border-dashed border-[#CBD1DC] bg-white hover:bg-[#F9FAFB] text-left cursor-pointer">
-                  <span className="block text-[14px] font-semibold text-[#10131B]">
+                <label className="block p-6 rounded-[8px] border border-dashed border-[#D4DCD6] bg-white hover:bg-[#F5F6F2] text-left cursor-pointer">
+                  <span className="block text-[14px] font-semibold text-[#0C1420]">
                     {csvFileName ? `Selected: ${csvFileName}` : 'Choose a .csv file'}
                   </span>
-                  <span className="block text-[12px] text-[#575E6B] mt-1">
+                  <span className="block text-[12px] text-[#566374] mt-1">
                     Parsed locally in your browser. Nothing is uploaded until you finish setup.
                   </span>
                   <input
@@ -537,9 +537,9 @@ export const QuickOnboardingPage: React.FC<QuickOnboardingPageProps> = ({
                 {csvError && <ErrorState title="Could not use that file" reason={csvError} />}
 
                 {csvTable && (
-                  <div className="space-y-4 pt-2 border-t border-[#E7E9EE]">
+                  <div className="space-y-4 pt-2 border-t border-[#E3E8E3]">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[14px] font-semibold text-[#10131B]">
+                      <span className="text-[14px] font-semibold text-[#0C1420]">
                         Match your columns
                       </span>
                       <Badge variant="calculated">
@@ -547,7 +547,7 @@ export const QuickOnboardingPage: React.FC<QuickOnboardingPageProps> = ({
                       </Badge>
                     </div>
                     {csvTable.truncated && (
-                      <p className="text-[12px] text-[#8A4F0B]">
+                      <p className="text-[12px] text-[#8F5A16]">
                         File had more than 2,000 rows. Only the first 2,000 rows will be read.
                       </p>
                     )}
@@ -589,20 +589,20 @@ export const QuickOnboardingPage: React.FC<QuickOnboardingPageProps> = ({
                       />
                     </div>
 
-                    <div className="overflow-x-auto rounded-[8px] border border-[#E7E9EE]">
+                    <div className="overflow-x-auto rounded-[8px] border border-[#E3E8E3]">
                       <table className="w-full text-left text-[12px]">
-                        <thead className="bg-[#F9FAFB] border-b border-[#E7E9EE]">
+                        <thead className="bg-[#F5F6F2] border-b border-[#E3E8E3]">
                           <tr>
-                            <th className="px-3 py-2 font-semibold text-[#575E6B]">Month</th>
-                            <th className="px-3 py-2 font-semibold text-[#575E6B] text-right">
+                            <th className="px-3 py-2 font-semibold text-[#566374]">Month</th>
+                            <th className="px-3 py-2 font-semibold text-[#566374] text-right">
                               Revenue
                             </th>
-                            <th className="px-3 py-2 font-semibold text-[#575E6B] text-right">
+                            <th className="px-3 py-2 font-semibold text-[#566374] text-right">
                               Expenses
                             </th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#E7E9EE]">
+                        <tbody className="divide-y divide-[#E3E8E3]">
                           {parsedCsvKpis.slice(0, 3).map((r) => (
                             <tr key={r.id}>
                               <td className="px-3 py-2">{r.monthLabel}</td>
@@ -623,9 +623,9 @@ export const QuickOnboardingPage: React.FC<QuickOnboardingPageProps> = ({
             )}
 
             {mode === 'sample' && (
-              <div className="p-5 rounded-[8px] border border-[#F3D19C] bg-[#FDF6EC] space-y-2">
+              <div className="p-5 rounded-[8px] border border-[#F3D19C] bg-[#FBF1E2] space-y-2">
                 <Badge variant="sample">Sample data · Fictional shop</Badge>
-                <p className="text-[14px] text-[#171B24]">
+                <p className="text-[14px] text-[#17222D]">
                   Opens <strong>Urban Threads</strong>, a fictional clothing store in Indiranagar
                   with sample monthly numbers, competitors, and customer notes. You can delete it in
                   one click from Home or Settings once you are ready for your own shop.
@@ -633,7 +633,7 @@ export const QuickOnboardingPage: React.FC<QuickOnboardingPageProps> = ({
               </div>
             )}
 
-            <div className="pt-4 border-t border-[#E7E9EE] flex flex-wrap items-center justify-between gap-3">
+            <div className="pt-4 border-t border-[#E3E8E3] flex flex-wrap items-center justify-between gap-3">
               <Button variant="secondary" onClick={() => setStep(1)}>
                 <ArrowLeft className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
                 <span>Back</span>

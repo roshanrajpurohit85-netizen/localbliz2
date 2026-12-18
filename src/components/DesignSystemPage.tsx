@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import {
+  BRAND_DESCRIPTION_15,
+  BRAND_TAGLINE,
   CHART_SERIES,
   COLOR_TOKENS,
   CONTRAST_AUDIT,
@@ -11,9 +13,16 @@ import {
   TYPE_SCALE,
 } from '../styles/tokens';
 import {
+  CompetitorPositionMap,
+  CostShareChart,
+  ExpenseDonutChart,
+  HorizontalBarChart,
+  ProfitWaterfallChart,
+  TrendLineChart,
+} from './charts';
+import {
   Badge,
   Button,
-  Card,
   ChartWrapper,
   CurrencyField,
   DataTable,
@@ -34,38 +43,64 @@ import {
   Toast,
 } from './ds';
 import { BrandLogo } from './BrandLogo';
-import {
-  ConsultantContextEmblem,
-  EmptyStateArtwork,
-  FinancialCompositionGraphic,
-  GrowthOpportunityDiagram,
-  MarketLayersVisual,
-  OnboardingConstellationGraphic,
-  ReportPublicationSeal,
-  SentimentNetworkGraphic,
-} from './graphics/LocalBizVisuals';
 
 interface DesignSystemPageProps {
   onBack: () => void;
 }
 
 const SWATCHES: Array<{ name: string; token: string; hex: string; usage: string }> = [
-  { name: 'Midnight', token: '--color-midnight', hex: COLOR_TOKENS.midnight, usage: 'Primary navigation sidebar, dark bands' },
-  { name: 'Navy', token: '--color-navy', hex: COLOR_TOKENS.navy, usage: 'Active sidebar surface, primary chart series' },
-  { name: 'Background', token: '--color-bg', hex: COLOR_TOKENS.bg, usage: 'App canvas' },
-  { name: 'Surface', token: '--color-surface', hex: COLOR_TOKENS.surface, usage: 'Cards, inputs, tables, top bar' },
-  { name: 'Border', token: '--color-border', hex: COLOR_TOKENS.border, usage: '1px dividers and card strokes' },
-  { name: 'Text primary', token: '--color-text-primary', hex: COLOR_TOKENS.textPrimary, usage: 'Headings and body copy' },
-  { name: 'Text secondary', token: '--color-text-secondary', hex: COLOR_TOKENS.textSecondary, usage: 'Muted labels (WCAG AA darkened)' },
-  { name: 'Teal (CTA fill)', token: '--color-teal', hex: COLOR_TOKENS.teal, usage: 'Single primary CTA per screen (with Midnight text)' },
-  { name: 'Teal text', token: '--color-teal-text', hex: COLOR_TOKENS.tealText, usage: 'Links and teal text on light backgrounds' },
-  { name: 'Lavender', token: '--color-lavender', hex: COLOR_TOKENS.lavender, usage: 'AI-related elements on dark only' },
-  { name: 'Lavender text', token: '--color-lavender-text', hex: COLOR_TOKENS.lavenderText, usage: 'AI badge text on light surfaces' },
-  { name: 'Amber', token: '--color-amber', hex: COLOR_TOKENS.amber, usage: 'Warning indicator fill only' },
-  { name: 'Amber text', token: '--color-amber-text', hex: COLOR_TOKENS.amberText, usage: 'Warning text on light surfaces' },
-  { name: 'Success', token: '--color-success', hex: COLOR_TOKENS.success, usage: 'Positive metric change / completed' },
-  { name: 'Danger', token: '--color-danger', hex: COLOR_TOKENS.danger, usage: 'Deficit, error, destructive action' },
-  { name: 'Info', token: '--color-info', hex: COLOR_TOKENS.info, usage: 'Source-attributed neutral metadata' },
+  { name: 'Brand 950', token: '--brand-950', hex: COLOR_TOKENS.brand950, usage: 'Marketing hero, public chrome, workspace sidebar' },
+  { name: 'Brand 900', token: '--brand-900', hex: COLOR_TOKENS.brand900, usage: 'Secondary dark marketing bands' },
+  { name: 'Brand 800', token: '--brand-800', hex: COLOR_TOKENS.brand800, usage: 'Dark cards, business switcher, active surfaces' },
+  { name: 'Canvas', token: '--canvas', hex: COLOR_TOKENS.canvas, usage: 'Warm neutral workspace background' },
+  { name: 'Surface', token: '--surface', hex: COLOR_TOKENS.surface, usage: 'Cards, tables, forms, drawers, topbar' },
+  { name: 'Border', token: '--border', hex: COLOR_TOKENS.border, usage: '1px structural borders and dividers' },
+  { name: 'Text primary', token: '--text-primary', hex: COLOR_TOKENS.textPrimary, usage: 'Headings and body copy on light' },
+  { name: 'Text secondary', token: '--text-secondary', hex: COLOR_TOKENS.textSecondary, usage: 'Supporting copy on white (#566374 on canvas for AA)' },
+  { name: 'Teal 500', token: '--teal-500', hex: COLOR_TOKENS.teal500, usage: 'Primary CTA fill and active sidebar indicator' },
+  { name: 'Teal 600', token: '--teal-600', hex: COLOR_TOKENS.teal600, usage: 'Hover state and active tab rule (#0C7A6E for small text)' },
+  { name: 'Amber 500', token: '--amber-500', hex: COLOR_TOKENS.amber500, usage: 'Expense series and warm editorial highlight' },
+  { name: 'Success', token: '--success', hex: COLOR_TOKENS.success, usage: 'Positive deltas and healthy indicators' },
+  { name: 'Warning', token: '--warning', hex: COLOR_TOKENS.warning, usage: 'Caution states and threshold alerts' },
+  { name: 'Danger', token: '--danger', hex: COLOR_TOKENS.danger, usage: 'Real losses, errors, destructive actions' },
+];
+
+const DEMO_TREND = [
+  { label: 'Oct 2026', revenue: 185000, expenses: 148000, profit: 37000 },
+  { label: 'Nov 2026', revenue: 192000, expenses: 156000, profit: 36000 },
+  { label: 'Dec 2026', revenue: 210000, expenses: 180200, profit: 29800 },
+];
+
+const DEMO_WATERFALL = [
+  { label: 'Sales', amount: 210000, kind: 'start' as const },
+  { label: 'Stock', amount: 98200, kind: 'subtract' as const },
+  { label: 'Rent', amount: 42000, kind: 'subtract' as const },
+  { label: 'Staff', amount: 40000, kind: 'subtract' as const },
+  { label: 'Profit', amount: 29800, kind: 'total' as const },
+];
+
+const DEMO_COSTS = [
+  { label: 'Stock & utilities', amount: 98200, sharePct: 46.8, note: 'Variable', tone: 'amber' as const },
+  { label: 'Rent', amount: 42000, sharePct: 20.0, note: 'Fixed', tone: 'navy' as const },
+  { label: 'Staff pay', amount: 40000, sharePct: 19.0, note: 'Fixed', tone: 'navy' as const },
+];
+
+const DEMO_POINTS = [
+  { id: 'd1', name: 'Sample A', rating: 4.4, reviewCount: 280, priceTier: 'Mid-Range', distanceKm: 0.5 },
+  { id: 'd2', name: 'Sample B', rating: 4.1, reviewCount: 120, priceTier: 'Budget', distanceKm: 0.8 },
+  { id: 'd3', name: 'Sample C', rating: 4.7, reviewCount: 490, priceTier: 'Premium', distanceKm: 1.2 },
+];
+
+const DEMO_DONUT = [
+  { label: 'Stock & utilities', amount: 98200, color: '#172538' },
+  { label: 'Rent', amount: 42000, color: '#16B8A6' },
+  { label: 'Staff pay', amount: 40000, color: '#D49A56' },
+];
+
+const DEMO_BARS = [
+  { id: 'b1', label: 'Sample C', value: 4.7, valueLabel: '4.7 / 5', meta: '490 reviews · Premium', highlight: true },
+  { id: 'b2', label: 'Sample A', value: 4.4, valueLabel: '4.4 / 5', meta: '280 reviews · Mid-Range' },
+  { id: 'b3', label: 'Sample B', value: 4.1, valueLabel: '4.1 / 5', meta: '120 reviews · Budget' },
 ];
 
 export const DesignSystemPage: React.FC<DesignSystemPageProps> = ({ onBack }) => {
@@ -77,75 +112,125 @@ export const DesignSystemPage: React.FC<DesignSystemPageProps> = ({ onBack }) =>
   const [amount, setAmount] = useState('125000');
 
   return (
-    <div className="min-h-screen bg-[#F5F6F8] text-[#171B24]">
-      <header className="bg-white border-b border-[#E7E9EE] sticky top-0 z-30">
+    <div className="min-h-screen bg-[#F5F6F2] text-[#17222D] text-left">
+      <header className="bg-white border-b border-[#E3E8E3] sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
             <BrandLogo variant="dark" size="sm" />
-            <span className="text-[12px] text-[#575E6B] border-l border-[#E7E9EE] pl-4">
-              Design system
-            </span>
+            <span className="text-[13px] text-[#566374]">· Design system</span>
           </div>
           <Button variant="secondary" size="sm" onClick={onBack}>
-            <ArrowLeft className="w-4 h-4" strokeWidth={1.75} />
+            <ArrowLeft className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
             <span>Back to app</span>
           </Button>
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-10 space-y-12">
-        <section className="space-y-2">
-          <p className="type-annotation text-[#0B7A6F]">LocalBiz AI · Foundations</p>
-          <h1 className="type-report text-[#10131B]">Design system &amp; components</h1>
-          <p className="type-body text-[#575E6B] max-w-2xl">
-            Three-font hierarchy, 15 semantic type styles, WCAG AA contrast tokens, disciplined
-            motion curves, crisp 1px paper cards, selective Midnight stages, and original graphics.
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-12 space-y-16">
+        <section className="space-y-3 border-b border-[#E3E8E3] pb-8">
+          <p className="text-[11px] uppercase tracking-[0.06em] font-semibold text-[#0C7A6E]">
+            LocalBiz AI · Foundations
           </p>
+          <h1 className="type-page text-[#17222D]">Design system &amp; components</h1>
+          <p className="text-[15px] text-[#566374] max-w-[65ch]">
+            Three typefaces, an editorial-to-operational type scale, WCAG AA colours across dark
+            marketing and warm light workspace environments, calm restrained motion, and six custom
+            SVG charts.
+          </p>
+          <div className="pt-2 text-[13px] text-[#566374]">
+            <span className="font-semibold text-[#17222D]">Tagline:</span> {BRAND_TAGLINE} ·{' '}
+            <span className="font-semibold text-[#17222D]">Description:</span>{' '}
+            {BRAND_DESCRIPTION_15}
+          </div>
         </section>
 
-        {/* Colours */}
-        <section className="space-y-4">
-          <h2 className="ds-section-title text-[#10131B]">Colour palette</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {SWATCHES.map((s) => (
-              <Card key={s.token} padding="none" className="overflow-hidden">
-                <div className="h-16 border-b border-[#E7E9EE]" style={{ backgroundColor: s.hex }} />
-                <div className="p-4 space-y-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[14px] font-semibold text-[#10131B]">{s.name}</span>
-                    <span className="text-[12px] ds-num text-[#575E6B]">{s.hex}</span>
-                  </div>
-                  <p className="text-[12px] text-[#575E6B]">{s.usage}</p>
+        {/* Typography */}
+        <section className="space-y-6">
+          <h2 className="type-section text-[#17222D]">Three-font system &amp; type scale</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {Object.values(FONT_FAMILIES).map((f) => (
+              <div
+                key={f.name}
+                className="rounded-[16px] border border-[#E3E8E3] bg-white p-5 space-y-2"
+              >
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-[18px] font-semibold text-[#17222D]">{f.name}</span>
+                  <span className="text-[12px] font-mono text-[#566374]">{f.cssVar}</span>
                 </div>
-              </Card>
+                <p className="text-[13px] text-[#566374] leading-[1.5]">{f.role}</p>
+                <p className="text-[12.5px] font-mono text-[#17222D]">
+                  Weights: {f.weights.join(', ')}
+                </p>
+              </div>
             ))}
           </div>
 
-          <h3 className="text-[16px] font-semibold text-[#10131B] pt-4">
-            Colour-blind safe chart series (max 5)
-          </h3>
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-            {['Revenue (Navy)', 'Profit (Teal)', 'Expenses (Amber)', 'Benchmark (Violet)', 'Comparison (Blue)'].map(
-              (label, i) => (
-                <Card key={label} padding="sm" className="flex items-center gap-3">
-                  <span
-                    className="w-6 h-6 rounded-[8px] shrink-0"
-                    style={{ backgroundColor: CHART_SERIES[i] }}
-                  />
-                  <div className="min-w-0">
-                    <div className="text-[12px] font-semibold text-[#10131B] truncate">{label}</div>
-                    <div className="text-[12px] ds-num text-[#575E6B]">{CHART_SERIES[i]}</div>
-                  </div>
-                </Card>
-              )
-            )}
+          <DataTable
+            caption="Typography scale"
+            rows={[...TYPE_SCALE]}
+            rowKey={(t) => t.role}
+            columns={[
+              { key: 'role', header: 'Role', render: (t) => <span className="font-semibold">{t.role}</span> },
+              { key: 'cls', header: 'Class', render: (t) => `.${t.className}` },
+              { key: 'font', header: 'Font', render: (t) => t.font },
+              { key: 'size', header: 'Size', align: 'right', render: (t) => t.size },
+              { key: 'weight', header: 'Weight', align: 'right', render: (t) => t.weight },
+              { key: 'lh', header: 'Line height', align: 'right', render: (t) => t.lineHeight },
+            ]}
+          />
+
+          <div className="bg-white border border-[#E3E8E3] rounded-[16px] p-6 space-y-3">
+            <div className="type-kpi text-[#17222D] tabular-nums">₹1,25,000 · −₹6,200</div>
+            <div className="type-page text-[#17222D]">Page title — Instrument Serif</div>
+            <div className="type-section text-[#17222D]">Section heading — DM Sans semibold</div>
+            <div className="type-lead text-[#17222D]">Lead — DM Sans medium</div>
+            <div className="type-body text-[#17222D]">Body — DM Sans regular, 65ch max measure.</div>
+            <div className="type-supporting text-[#566374]">Supporting — DM Sans 13px regular.</div>
+            <div className="type-label text-[#566374]">Label — IBM Plex Mono 11px uppercase</div>
           </div>
         </section>
 
-        {/* Contrast audit */}
-        <section className="space-y-4">
-          <h2 className="ds-section-title text-[#10131B]">WCAG AA contrast verification</h2>
+        {/* Colours */}
+        <section className="space-y-6">
+          <h2 className="type-section text-[#0C1420]">Colour palette &amp; WCAG AA audit</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {SWATCHES.map((s) => (
+              <div key={s.token} className="bg-white border border-[#E3E8E3] rounded-[8px] overflow-hidden">
+                <div className="h-12 border-b border-[#E3E8E3]" style={{ backgroundColor: s.hex }} />
+                <div className="p-3.5 space-y-0.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[13px] font-semibold text-[#0C1420]">{s.name}</span>
+                    <span className="text-[13px] tabular-nums text-[#566374]">{s.hex}</span>
+                  </div>
+                  <p className="text-[13px] text-[#566374]">{s.usage}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap gap-6 pt-2">
+            {[
+              'Sales / positive (Teal)',
+              'Expenses (Amber)',
+              'Baseline / profit (Navy)',
+              'Secondary (Slate)',
+              'Other (Soft slate)',
+            ].map((label, i) => (
+              <div key={label} className="flex items-center gap-2 text-[13px]">
+                <span
+                  className="w-3.5 h-3.5 rounded-[3px] shrink-0"
+                  style={{ backgroundColor: CHART_SERIES[i] }}
+                />
+                <span className="text-[#17222D] font-medium">{label}</span>
+                <span className="font-mono text-[12px] text-[#566374]">{CHART_SERIES[i]}</span>
+              </div>
+            ))}
+          </div>
+
           <DataTable
+            caption="WCAG AA contrast verification"
+            rows={[...CONTRAST_AUDIT]}
+            rowKey={(r) => r.pair}
             columns={[
               { key: 'pair', header: 'Combination', render: (r) => r.pair },
               {
@@ -153,7 +238,7 @@ export const DesignSystemPage: React.FC<DesignSystemPageProps> = ({ onBack }) =>
                 header: 'Sample',
                 render: (r) => (
                   <span
-                    className="inline-block px-2.5 py-1 rounded-[8px] border border-[#E7E9EE] text-[12px] font-semibold"
+                    className="inline-block px-2 py-0.5 rounded-[4px] border border-[#E3E8E3] text-[13px] font-medium"
                     style={{ color: r.fg, backgroundColor: r.bg }}
                   >
                     {r.fg} on {r.bg}
@@ -164,182 +249,131 @@ export const DesignSystemPage: React.FC<DesignSystemPageProps> = ({ onBack }) =>
               {
                 key: 'status',
                 header: 'Result',
-                render: (r) => (
-                  <Badge variant={r.pass ? 'success' : 'danger'}>{r.pass ? 'AA pass' : 'Fail'}</Badge>
-                ),
+                render: (r) => <Badge variant={r.pass ? 'success' : 'danger'}>{r.pass ? 'AA pass' : 'Fail'}</Badge>,
               },
-              {
-                key: 'note',
-                header: 'Note',
-                render: (r) => ('note' in r && r.note ? r.note : '—'),
-              },
-            ]}
-            rows={[...CONTRAST_AUDIT]}
-            rowKey={(r) => r.pair}
-          />
-        </section>
-
-        {/* Typography */}
-        <section className="space-y-4">
-          <h2 className="type-section text-[#10131B]">Three-font system &amp; 15-style scale</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {Object.values(FONT_FAMILIES).map((f) => (
-              <Card key={f.name} padding="md" className="space-y-2">
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="type-card text-[#10131B]">{f.name}</span>
-                  <span className="type-meta text-[#575E6B]">{f.cssVar}</span>
-                </div>
-                <p className="text-[13px] text-[#575E6B] leading-[1.5]">{f.role}</p>
-                <div className="text-[12px] text-[#171B24] pt-1 border-t border-[#E7E9EE]">
-                  Weights: {f.weights.join(', ')}
-                </div>
-              </Card>
-            ))}
-          </div>
-
-          <Card padding="none">
-            <div className="divide-y divide-[#E7E9EE]">
-              {TYPE_SCALE.map((t) => (
-                <div key={t.role} className="p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[14px] font-semibold text-[#10131B]">{t.role}</span>
-                      <span className="text-[11.5px] text-[#0B7A6F] bg-[#E6F8F5] px-2 py-0.5 rounded-[6px] font-medium">
-                        .{t.className}
-                      </span>
-                    </div>
-                    <div className="text-[12px] text-[#575E6B] mt-0.5">
-                      {t.font} · {t.size} · weight {t.weight} · line-height {t.lineHeight}
-                    </div>
-                  </div>
-                  <div className="text-[12px] tabular-nums text-[#575E6B]">tracking {t.tracking}</div>
-                </div>
-              ))}
-            </div>
-          </Card>
-          <Card padding="md" className="space-y-3">
-            <div className="type-hero text-[#10131B]">Clarity for local shops.</div>
-            <div className="type-report text-[#10131B]">Report masthead — Instrument Serif</div>
-            <div className="type-page text-[#10131B]">Page heading — Manrope semibold</div>
-            <div className="type-section text-[#10131B]">Section heading — Manrope semibold</div>
-            <div className="type-subsection text-[#10131B]">Subsection heading — Manrope 17px</div>
-            <div className="type-card text-[#10131B]">Card title — Manrope 15px</div>
-            <div className="type-kpi text-[#10131B]">₹1,25,000 · ₹2.4Cr (tabular)</div>
-            <div className="type-figure text-[#10131B]">18.3% secondary figure</div>
-            <div className="type-body text-[#171B24]">Body reading — Inter 15px regular, line-height 1.60.</div>
-            <div className="type-supporting text-[#575E6B]">Supporting text — Inter 14px regular, line-height 1.50.</div>
-            <div className="type-meta text-[#575E6B]">Metadata / caption — Inter 12px medium.</div>
-            <div className="type-annotation text-[#575E6B]">Annotation / kicker — Manrope 12px uppercase</div>
-          </Card>
-        </section>
-
-        {/* Motion & Surfaces */}
-        <section className="space-y-4">
-          <h2 className="type-section text-[#10131B]">Motion timing &amp; surfaces</h2>
-          <DataTable
-            caption="Motion duration and easing tokens"
-            rows={[...MOTION_TOKENS]}
-            rowKey={(r) => r.name}
-            columns={[
-              { key: 'name', header: 'Tier', render: (r) => <span className="font-semibold text-[#10131B]">{r.name}</span> },
-              { key: 'dur', header: 'Duration', render: (r) => <span className="tabular-nums">{r.duration} ({r.range})</span> },
-              { key: 'curve', header: 'Easing', render: (r) => <span className="text-[12px] text-[#575E6B]">{r.curve}</span> },
-              { key: 'usage', header: 'Usage', render: (r) => r.usage },
+              { key: 'note', header: 'Note', render: (r) => ('note' in r && r.note ? r.note : '—') },
             ]}
           />
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {SURFACE_TOKENS.map((s) => (
-              <Card key={s.name} padding="md" className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="type-card text-[#10131B]">{s.name}</span>
-                  <span className="text-[11px] text-[#575E6B] bg-[#F5F6F8] px-2 py-0.5 rounded-[6px] border border-[#E7E9EE]">
-                    {s.className}
-                  </span>
-                </div>
-                <p className="text-[12.5px] text-[#575E6B] leading-[1.5]">{s.rule}</p>
-              </Card>
-            ))}
-          </div>
         </section>
 
-        {/* Spacing & Radii */}
-        <section className="space-y-4">
-          <h2 className="ds-section-title text-[#10131B]">Spacing, radii &amp; elevation</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Card padding="md" className="space-y-3">
-              <div className="text-[14px] font-semibold text-[#10131B]">4px spacing scale</div>
+        {/* Spacing, Motion & Surfaces */}
+        <section className="space-y-6">
+          <h2 className="type-section text-[#0C1420]">Spacing, motion &amp; surfaces</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div className="space-y-3">
+              <h3 className="text-[15px] font-semibold text-[#0C1420]">8px spacing scale</h3>
               <div className="space-y-2">
                 {SPACING_SCALE.map((px) => (
-                  <div key={px} className="flex items-center gap-3">
-                    <span className="w-12 text-[12px] ds-num text-[#575E6B]">{px}px</span>
-                    <div className="h-3 rounded-[4px] bg-[#18243A]" style={{ width: `${px * 3}px` }} />
+                  <div key={px} className="flex items-center gap-3 text-[13px]">
+                    <span className="w-12 tabular-nums text-[#566374]">{px}px</span>
+                    <div className="h-2.5 rounded-[2px] bg-[#172538]" style={{ width: `${px * 3}px` }} />
                   </div>
                 ))}
               </div>
-            </Card>
-            <Card padding="md" className="space-y-4">
-              <div className="text-[14px] font-semibold text-[#10131B]">Shape &amp; shadow rules</div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="p-4 rounded-[12px] border border-[#E7E9EE] bg-white ds-elevation-sm">
-                  <div className="text-[12px] font-semibold">Card radius</div>
-                  <div className="text-[12px] text-[#575E6B]">12px · shadow-sm</div>
-                </div>
-                <div className="p-4 rounded-[8px] border border-[#E7E9EE] bg-white ds-elevation-md">
-                  <div className="text-[12px] font-semibold">Control radius</div>
-                  <div className="text-[12px] text-[#575E6B]">8px · shadow-md</div>
-                </div>
+            </div>
+            <div className="space-y-3">
+              <h3 className="text-[15px] font-semibold text-[#0C1420]">Surface rules</h3>
+              <div className="border-t border-b border-[#E3E8E3] divide-y divide-[#E3E8E3]">
+                {SURFACE_TOKENS.map((s) => (
+                  <div key={s.name} className="py-2.5 text-[13px]">
+                    <span className="font-semibold text-[#0C1420]">{s.name}</span>{' '}
+                    <span className="text-[#566374]">({s.className}) — {s.rule}</span>
+                  </div>
+                ))}
               </div>
-            </Card>
+            </div>
+          </div>
+
+          <DataTable
+            caption="Motion duration tokens"
+            rows={[...MOTION_TOKENS]}
+            rowKey={(r) => r.name}
+            columns={[
+              { key: 'name', header: 'Tier', render: (r) => <span className="font-semibold">{r.name}</span> },
+              { key: 'dur', header: 'Duration', render: (r) => r.duration },
+              { key: 'curve', header: 'Easing', render: (r) => r.curve },
+              { key: 'usage', header: 'Usage', render: (r) => r.usage },
+            ]}
+          />
+        </section>
+
+        {/* Four Custom SVG Charts (once each) */}
+        <section className="space-y-8">
+          <h2 className="type-section text-[#0C1420]">Custom SVG charts</h2>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <ChartWrapper
+              findingTitle="TrendLineChart — Expenses rose faster than sales"
+              period="Oct – Dec 2026"
+              source="Sample data"
+              provenanceVariant="sample"
+            >
+              <TrendLineChart data={DEMO_TREND} height={210} showPeriodToggle={false} />
+            </ChartWrapper>
+            <ChartWrapper
+              findingTitle="ProfitWaterfallChart — ₹2.1L sales to ₹29.8K profit"
+              period="Dec 2026"
+              source="Sample data"
+              provenanceVariant="sample"
+            >
+              <ProfitWaterfallChart steps={DEMO_WATERFALL} height={210} />
+            </ChartWrapper>
+            <ChartWrapper
+              findingTitle="CostShareChart — Stock is the largest cost"
+              period="Dec 2026"
+              source="Sample data"
+              provenanceVariant="sample"
+            >
+              <CostShareChart items={DEMO_COSTS} />
+            </ChartWrapper>
+            <ChartWrapper
+              findingTitle="CompetitorPositionMap — Price tier vs rating"
+              period="In-area only"
+              source="Sample data"
+              provenanceVariant="sample"
+            >
+              <CompetitorPositionMap points={DEMO_POINTS} height={210} />
+            </ChartWrapper>
+            <ChartWrapper
+              findingTitle="ExpenseDonutChart — Monthly expense mix"
+              period="Dec 2026"
+              source="Sample data"
+              provenanceVariant="sample"
+            >
+              <ExpenseDonutChart slices={DEMO_DONUT} centerLabel="Expenses" />
+            </ChartWrapper>
+            <ChartWrapper
+              findingTitle="HorizontalBarChart — Public rating comparison"
+              period="In-area only"
+              source="Sample data"
+              provenanceVariant="sample"
+            >
+              <HorizontalBarChart items={DEMO_BARS} maxValue={5} ariaLabel="Sample rating comparison" />
+            </ChartWrapper>
           </div>
         </section>
 
-        {/* Buttons */}
-        <section className="space-y-4">
-          <h2 className="ds-section-title text-[#10131B]">Buttons</h2>
-          <Card padding="md" className="space-y-4">
+        {/* Core Components */}
+        <section className="space-y-8">
+          <h2 className="type-section text-[#0C1420]">Core components</h2>
+
+          <div className="space-y-3 pt-4 border-t border-[#E3E8E3]">
+            <h3 className="text-[15px] font-semibold text-[#0C1420]">Buttons</h3>
             <div className="flex flex-wrap items-center gap-3">
-              <Button variant="primary">Primary CTA (1 per screen)</Button>
+              <Button variant="primary">Primary CTA</Button>
               <Button variant="dark">Dark</Button>
               <Button variant="secondary">Secondary</Button>
               <Button variant="ghost">Ghost</Button>
               <Button variant="destructive">Destructive</Button>
-              <Button variant="secondary" loading>
-                Loading
-              </Button>
-              <Button variant="secondary" disabled>
-                Disabled
-              </Button>
-            </div>
-            <div className="flex flex-wrap items-center gap-3 pt-3 border-t border-[#E7E9EE]">
-              <Button variant="secondary" size="sm">
-                Small
-              </Button>
-              <Button variant="secondary" size="md">
-                Medium
-              </Button>
-              <Button variant="secondary" size="lg">
-                Large
-              </Button>
-              <div className="inline-flex items-center gap-2 rounded-[8px] bg-[#10131B] px-3 py-2">
-                <Button variant="outline-light" size="sm">
-                  Outline light
-                </Button>
+              <Button variant="secondary" disabled>Disabled</Button>
+              <div className="inline-flex rounded-[6px] bg-[#0C1420] px-2.5 py-1.5">
+                <Button variant="outline-light" size="sm">Outline light</Button>
               </div>
             </div>
-          </Card>
-        </section>
+          </div>
 
-        {/* Inputs */}
-        <section className="space-y-4">
-          <h2 className="ds-section-title text-[#10131B]">Form controls</h2>
-          <Card padding="md" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-[#E3E8E3]">
             <Input label="Shop name" placeholder="e.g. Meera Sarees" hint="Shown on reports" />
-            <CurrencyField
-              label="Monthly revenue"
-              value={amount}
-              onChange={setAmount}
-              hint="Before expenses"
-            />
+            <CurrencyField label="Monthly sales" value={amount} onChange={setAmount} hint="Before expenses" />
             <Select
               label="Business type"
               options={[
@@ -349,79 +383,37 @@ export const DesignSystemPage: React.FC<DesignSystemPageProps> = ({ onBack }) =>
               ]}
             />
             <DateField label="Entry date" defaultValue="2026-12-17" error="Example validation message" />
-          </Card>
-        </section>
+          </div>
 
-        {/* Badges */}
-        <section className="space-y-4">
-          <h2 className="ds-section-title text-[#10131B]">Provenance &amp; status badges</h2>
-          <Card padding="md" className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-4 border-t border-[#E3E8E3]">
             <Badge variant="entered" />
             <Badge variant="calculated" />
-            <Badge variant="source">From Google Places, 17 Dec 2026</Badge>
+            <Badge variant="source">Google Places · 17 Dec 2026</Badge>
             <Badge variant="estimate" />
             <Badge variant="ai" />
             <Badge variant="sample" />
             <Badge variant="success">Healthy</Badge>
             <Badge variant="warning">Needs attention</Badge>
             <Badge variant="danger">At risk</Badge>
-            <Badge variant="info">Info</Badge>
-            <Badge variant="neutral">Neutral</Badge>
-          </Card>
-        </section>
-
-        {/* Metric tiles & Stepper */}
-        <section className="space-y-4">
-          <h2 className="ds-section-title text-[#10131B]">Metric tiles &amp; first-run stepper</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <MetricTile
-              label="Revenue"
-              value="₹2,40,000"
-              glossaryKey="revenue"
-              delta={{ label: '+9.1%', direction: 'up' }}
-              subtext="vs last month"
-              provenance={{ variant: 'entered' }}
-            />
-            <MetricTile
-              label="Expenses"
-              value="₹1,96,000"
-              glossaryKey="expenses"
-              delta={{ label: '+14.2%', direction: 'up', invertColor: true }}
-              subtext="vs last month"
-              provenance={{ variant: 'entered' }}
-            />
-            <MetricTile
-              label="Profit"
-              value="₹44,000"
-              glossaryKey="profit"
-              delta={{ label: '-8.3%', direction: 'down' }}
-              subtext="vs last month"
-              provenance={{ variant: 'calculated' }}
-              valueTone="positive"
-            />
-            <MetricTile
-              label="Profit margin"
-              value="18.3%"
-              glossaryKey="profitMargin"
-              deltaFallback="No previous month"
-              provenance={{ variant: 'calculated' }}
-            />
           </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <MetricTile label="Sales" value="₹2,40,000" delta={{ label: '+9.1%', direction: 'up' }} subtext="vs last month" provenance={{ variant: 'entered' }} />
+            <MetricTile label="Expenses" value="₹1,96,000" delta={{ label: '+14.2%', direction: 'up', invertColor: true }} subtext="vs last month" provenance={{ variant: 'entered' }} />
+            <MetricTile label="Profit" value="₹44,000" delta={{ label: '−8.3%', direction: 'down' }} subtext="vs last month" provenance={{ variant: 'calculated' }} valueTone="positive" />
+            <MetricTile label="Profit margin" value="18.3%" deltaFallback="No previous month" provenance={{ variant: 'calculated' }} />
+          </div>
+
           <Stepper
             steps={[
               { id: '1', label: 'Business profile', status: 'completed' },
               { id: '2', label: 'Add your numbers', status: 'completed' },
-              { id: '3', label: 'See your health score', status: 'current' },
-              { id: '4', label: 'Meet your competitors', status: 'locked' },
-              { id: '5', label: 'Take your first action', status: 'locked' },
+              { id: '3', label: 'Health score', status: 'current' },
+              { id: '4', label: 'Competitors', status: 'locked' },
             ]}
           />
-        </section>
 
-        {/* Tabs, InsightCard, ChartWrapper */}
-        <section className="space-y-4">
-          <h2 className="ds-section-title text-[#10131B]">Tabs, insight cards &amp; overlays</h2>
-          <Card padding="md" className="space-y-4">
+          <div className="space-y-4 pt-4 border-t border-[#E3E8E3]">
             <Tabs
               ariaLabel="Example tabs"
               activeId={tab}
@@ -432,24 +424,21 @@ export const DesignSystemPage: React.FC<DesignSystemPageProps> = ({ onBack }) =>
                 { id: 'expenses', label: 'Expenses', locked: true },
               ]}
             />
-            <SegmentedControl
-              ariaLabel="Period toggle"
-              activeId={segment}
-              onChange={setSegment}
-              items={[
-                { id: 'monthly', label: 'Monthly' },
-                { id: 'quarterly', label: 'Quarterly' },
-              ]}
-            />
-            <div className="flex flex-wrap items-center gap-2 pt-2">
-              <Button variant="secondary" onClick={() => setModalOpen(true)}>
-                Open modal
-              </Button>
-              <Button variant="secondary" onClick={() => setDrawerOpen(true)}>
-                Open drawer
-              </Button>
+            <div className="flex flex-wrap items-center gap-3">
+              <SegmentedControl
+                ariaLabel="Period toggle"
+                activeId={segment}
+                onChange={setSegment}
+                items={[
+                  { id: 'monthly', label: 'Monthly' },
+                  { id: 'quarterly', label: 'Quarterly' },
+                ]}
+              />
+              <Button variant="secondary" size="sm" onClick={() => setModalOpen(true)}>Open modal</Button>
+              <Button variant="secondary" size="sm" onClick={() => setDrawerOpen(true)}>Open drawer</Button>
               <Button
                 variant="secondary"
+                size="sm"
                 onClick={() => {
                   setToastMsg('Saved your November numbers.');
                   setTimeout(() => setToastMsg(null), 3000);
@@ -458,36 +447,23 @@ export const DesignSystemPage: React.FC<DesignSystemPageProps> = ({ onBack }) =>
                 Trigger toast
               </Button>
             </div>
-          </Card>
+          </div>
 
-          <InsightCard
-            whatHappened="Sales rose ₹18,000, but profit fell ₹6,200 last month."
-            whyAndAction="Likely cause: higher stock purchases and weekend staff pay. Check supplier bills before buying more inventory."
-            badge={{ variant: 'sample' }}
-            actionLabel="Review expenses"
-            onAction={() => setTab('expenses')}
-            details={
-              <p className="text-[14px] text-[#575E6B]">
-                Expanded evidence goes here so the default view stays scannable at two lines.
-              </p>
-            }
-          />
+          <div className="border-t border-[#E3E8E3]">
+            <InsightCard
+              whatHappened="Sales rose ₹18,000, but profit fell ₹6,200 last month."
+              whyAndAction="Higher stock purchases and weekend staff pay drove the drop. Check supplier bills before reordering."
+              badge={{ variant: 'sample' }}
+              actionLabel="Review expenses"
+              onAction={() => setTab('expenses')}
+              details={<p className="text-[13px] text-[#566374]">Expanded evidence stays hidden until requested.</p>}
+            />
+          </div>
 
-          <ChartWrapper
-            findingTitle="Expenses grew faster than revenue over the last 3 months"
-            period="Oct 2026 – Dec 2026"
-            source="Sample data"
-            provenanceVariant="sample"
-            footnote="Chart titles always state the finding, never a generic label."
-          >
-            <Skeleton className="h-32 w-full" />
-          </ChartWrapper>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <EmptyState
-              illustration={<EmptyStateArtwork />}
               title="No customer notes yet"
-              description="Add five remarks customers shared in person or on WhatsApp to spot recurring issues."
+              description="Add five remarks customers shared in person or on WhatsApp to spot repeat issues."
               actionLabel="Add feedback"
               onAction={() => setToastMsg('Add feedback clicked')}
             />
@@ -504,79 +480,33 @@ export const DesignSystemPage: React.FC<DesignSystemPageProps> = ({ onBack }) =>
             actionLabel="Add your numbers"
             onAction={() => setToastMsg('Opening numbers form')}
           />
-        </section>
 
-        {/* Original graphics library */}
-        <section className="space-y-4">
-          <h2 className="type-section text-[#10131B]">Original graphics library</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            <Card padding="md" className="space-y-3">
-              <div className="type-meta text-[#575E6B]">Market layers diagram</div>
-              <MarketLayersVisual activeLayer={1} />
-            </Card>
-            <Card padding="md" className="space-y-3">
-              <div className="type-meta text-[#575E6B]">Financial composition</div>
-              <FinancialCompositionGraphic
-                revenue={240000}
-                fixedCosts={96000}
-                variableCosts={98000}
-                surplus={46000}
-              />
-            </Card>
-            <Card padding="md" className="space-y-3">
-              <div className="type-meta text-[#575E6B]">Sentiment balance</div>
-              <SentimentNetworkGraphic positive={14} neutral={5} negative={3} />
-            </Card>
-            <Card padding="md" className="space-y-3">
-              <div className="type-meta text-[#575E6B]">Onboarding constellation</div>
-              <OnboardingConstellationGraphic />
-            </Card>
-            <Card padding="md" className="space-y-3">
-              <div className="type-meta text-[#575E6B]">Growth opportunity flow</div>
-              <GrowthOpportunityDiagram />
-            </Card>
-            <Card padding="md" className="space-y-3">
-              <div className="type-meta text-[#575E6B]">Emblems &amp; empty state</div>
-              <div className="flex items-center gap-4 pt-2">
-                <ReportPublicationSeal className="w-12 h-12" />
-                <ConsultantContextEmblem className="w-10 h-10" />
-                <EmptyStateArtwork className="w-24" />
-              </div>
-            </Card>
-          </div>
+          <Skeleton className="h-10 w-64" />
         </section>
       </main>
 
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title="Example modal dialog"
+        title="Example dialog"
         description="Press Escape or click outside to close."
         footer={
           <>
-            <Button variant="secondary" onClick={() => setModalOpen(false)}>
-              Cancel
-            </Button>
-            <Button variant="dark" onClick={() => setModalOpen(false)}>
-              Confirm
-            </Button>
+            <Button variant="secondary" onClick={() => setModalOpen(false)}>Cancel</Button>
+            <Button variant="dark" onClick={() => setModalOpen(false)}>Confirm</Button>
           </>
         }
       >
-        <p className="text-[14px] text-[#575E6B]">
-          Modal content uses the same 12px radius, 1px hairline border, and single shadow level.
-        </p>
+        <p className="text-[15px] text-[#566374]">Flat surface, hairline rule, zero blur.</p>
       </Modal>
 
       <Drawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
-        title="Example slide-over drawer"
-        description="Used for business memory and secondary inspectors."
+        title="Example drawer"
+        description="Used for business memory and competitor details."
       >
-        <p className="text-[14px] text-[#575E6B]">
-          Drawers keep users on their current screen while inspecting detailed history.
-        </p>
+        <p className="text-[15px] text-[#566374]">Slide-over inspector on a solid white surface.</p>
       </Drawer>
 
       <Toast message={toastMsg} onDismiss={() => setToastMsg(null)} />

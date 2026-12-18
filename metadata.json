@@ -1,6 +1,6 @@
 {
   "name": "LocalBiz AI",
-  "description": "LocalBiz AI shows Indian business owners why profit changed, what customers say, and next steps.",
+  "description": "LocalBiz AI turns your shop's sales, expenses, and local competitors into clear monthly profit decisions.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

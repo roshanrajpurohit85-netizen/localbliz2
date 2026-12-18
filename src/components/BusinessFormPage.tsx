@@ -208,12 +208,12 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
   };
 
   const inputClass =
-    'w-full rounded-[10px] border border-[#E7E9EE] bg-white px-3.5 py-2.5 text-sm text-[#171B24] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#13B8A6]/40 focus:border-[#13B8A6]';
+    'w-full rounded-[10px] border border-[#E3E8E3] bg-white px-3.5 py-2.5 text-sm text-[#17222D] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#16B8A6]/40 focus:border-[#16B8A6]';
 
   return (
-    <div className="min-h-screen bg-[#F5F6F8] pb-16">
+    <div className="min-h-screen bg-[#F5F6F2] pb-16">
       {/* Header */}
-      <header className="bg-white/90 backdrop-blur-md border-b border-[#E7E9EE] sticky top-0 z-20">
+      <header className="bg-white border-b border-[#E3E8E3] sticky top-0 z-20">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <button type="button" onClick={onCancel} className="cursor-pointer">
             <BrandLogo />
@@ -222,7 +222,7 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
             <button
               type="button"
               onClick={onCancel}
-              className="px-3.5 py-2 text-xs font-medium text-[#727987] hover:text-[#10131B] border border-[#E7E9EE] bg-white hover:bg-slate-50 rounded-[10px] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-3.5 py-2 text-xs font-medium text-[#566374] hover:text-[#0C1420] border border-[#E3E8E3] bg-white hover:bg-slate-50 rounded-[10px] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               {isEditingExisting ? 'Back to Dashboard' : 'Back to Home'}
             </button>
@@ -235,18 +235,18 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
           <p className="text-xs font-medium text-[#0F766E]">
             {isEditingExisting ? 'Update Business Profile' : 'Business Diagnostic Onboarding'}
           </p>
-          <h1 className="mt-1 font-display font-bold text-2xl sm:text-3xl text-[#10131B]">
+          <h1 className="mt-1 font-display font-semibold text-2xl sm:text-3xl text-[#0C1420]">
             {isEditingExisting
               ? `Editing ${formData.businessName || 'Business Profile'}`
               : 'Tell LocalBiz AI about your business'}
           </h1>
-          <p className="mt-1 text-sm text-[#727987]">
+          <p className="mt-1 text-sm text-[#566374]">
             Your inputs remain saved as you move between steps. Financial amounts should be entered in INR (₹).
           </p>
         </div>
 
         {/* Progress Indicator */}
-        <div className="bg-white border border-[#E7E9EE] rounded-[16px] elevation-1 p-4 mb-6">
+        <div className="bg-white border border-[#E3E8E3] rounded-[16px] elevation-1 p-4 mb-6">
           <div className="flex items-center justify-between gap-2 overflow-x-auto pb-1">
             {STEPS.map((s) => {
               const isCurrent = step === s.num;
@@ -263,19 +263,19 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
                   }}
                   className={`flex items-center gap-2 px-2.5 py-1.5 rounded-[10px] text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
                     isCurrent
-                      ? 'bg-[#10131B] text-white'
+                      ? 'bg-[#0C1420] text-white'
                       : isDone
                         ? 'text-[#0F766E] hover:bg-slate-100 cursor-pointer'
-                        : 'text-[#727987]'
+                        : 'text-[#566374]'
                   }`}
                 >
                   <span
                     className={`w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-mono-num ${
                       isCurrent
-                        ? 'bg-[#13B8A6] text-[#10131B] font-bold'
+                        ? 'bg-[#16B8A6] text-[#0C1420] font-semibold'
                         : isDone
-                          ? 'bg-[#13B8A6]/20 text-[#0F766E]'
-                          : 'bg-slate-100 text-[#727987]'
+                          ? 'bg-[#16B8A6]/20 text-[#0F766E]'
+                          : 'bg-slate-100 text-[#566374]'
                     }`}
                   >
                     {isDone ? <Check className="w-3 h-3" /> : s.num}
@@ -288,22 +288,22 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
         </div>
 
         {/* Form Card */}
-        <div className="bg-white border border-[#E7E9EE] rounded-[16px] elevation-1 p-6 sm:p-8">
+        <div className="bg-white border border-[#E3E8E3] rounded-[16px] elevation-1 p-6 sm:p-8">
           {/* STEP 1: BUSINESS PROFILE */}
           {step === 1 && (
             <div className="space-y-5">
               <div>
-                <h2 className="font-display font-bold text-xl text-[#10131B]">
+                <h2 className="font-display font-semibold text-xl text-[#0C1420]">
                   Step 1. Business Profile
                 </h2>
-                <p className="text-sm text-[#727987] mt-1">
+                <p className="text-sm text-[#566374] mt-1">
                   Core identity, industry classification, and operating scale.
                 </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div className="sm:col-span-2">
-                  <label className="block text-sm font-medium text-[#171B24] mb-1.5">
+                  <label className="block text-sm font-medium text-[#17222D] mb-1.5">
                     Business Name *
                   </label>
                   <input
@@ -321,7 +321,7 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-[#171B24] mb-1.5">
+                  <label className="block text-sm font-medium text-[#17222D] mb-1.5">
                     Business Category *
                   </label>
                   <select
@@ -338,7 +338,7 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-[#171B24] mb-1.5">
+                  <label className="block text-sm font-medium text-[#17222D] mb-1.5">
                     Specific Industry / Niche
                   </label>
                   <input
@@ -351,7 +351,7 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-[#171B24] mb-1.5">
+                  <label className="block text-sm font-medium text-[#17222D] mb-1.5">
                     Business Location *
                   </label>
                   <input
@@ -369,7 +369,7 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-[#171B24] mb-1.5">
+                  <label className="block text-sm font-medium text-[#17222D] mb-1.5">
                     Business Type
                   </label>
                   <select
@@ -386,7 +386,7 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-[#171B24] mb-1.5">
+                  <label className="block text-sm font-medium text-[#17222D] mb-1.5">
                     Years in Operation
                   </label>
                   <input
@@ -404,7 +404,7 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-[#171B24] mb-1.5">
+                  <label className="block text-sm font-medium text-[#17222D] mb-1.5">
                     Number of Employees
                   </label>
                   <input
@@ -427,10 +427,10 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
           {step === 2 && (
             <div className="space-y-5">
               <div>
-                <h2 className="font-display font-bold text-xl text-[#10131B]">
+                <h2 className="font-display font-semibold text-xl text-[#0C1420]">
                   Step 2. Financial Information (Monthly INR)
                 </h2>
-                <p className="text-sm text-[#727987] mt-1">
+                <p className="text-sm text-[#566374] mt-1">
                   Enter average monthly amounts in Indian Rupees (₹). Leave optional breakdowns blank if
                   unavailable—the engine marks missing fields transparently rather than penalizing them.
                 </p>
@@ -438,7 +438,7 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div>
-                  <label className="block text-sm font-medium text-[#171B24] mb-1.5">
+                  <label className="block text-sm font-medium text-[#17222D] mb-1.5">
                     Average Monthly Revenue (₹) *
                   </label>
                   <input
@@ -457,7 +457,7 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-[#171B24] mb-1.5">
+                  <label className="block text-sm font-medium text-[#17222D] mb-1.5">
                     Total Monthly Operating Expenses (₹) *
                   </label>
                   <input
@@ -478,7 +478,7 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-[#171B24] mb-1.5">
+                  <label className="block text-sm font-medium text-[#17222D] mb-1.5">
                     Monthly Marketing Budget (₹)
                   </label>
                   <input
@@ -494,7 +494,7 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-[#171B24] mb-1.5">
+                  <label className="block text-sm font-medium text-[#17222D] mb-1.5">
                     Monthly Shop / Office Rent (₹)
                   </label>
                   <input
@@ -508,7 +508,7 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-[#171B24] mb-1.5">
+                  <label className="block text-sm font-medium text-[#17222D] mb-1.5">
                     Employee / Payroll Expenses (₹)
                   </label>
                   <input
@@ -522,7 +522,7 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-[#171B24] mb-1.5">
+                  <label className="block text-sm font-medium text-[#17222D] mb-1.5">
                     Other Operating Costs (Utilities, Inventory Ops, etc.) (₹)
                   </label>
                   <input
@@ -537,9 +537,9 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
               </div>
 
               {formData.monthlyRevenue !== null && formData.monthlyOperatingExpenses !== null && (
-                <div className="p-4 rounded-[10px] bg-[#F5F6F8] border border-[#E7E9EE] flex flex-wrap items-center justify-between gap-4 text-sm">
+                <div className="p-4 rounded-[10px] bg-[#F5F6F2] border border-[#E3E8E3] flex flex-wrap items-center justify-between gap-4 text-sm">
                   <div>
-                    <span className="text-[#727987]">Estimated Gross Operating Surplus: </span>
+                    <span className="text-[#566374]">Estimated Operating Profit: </span>
                     <span
                       className={`font-mono-num font-semibold ${
                         formData.monthlyRevenue - formData.monthlyOperatingExpenses >= 0
@@ -550,7 +550,7 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
                       {formatINR(formData.monthlyRevenue - formData.monthlyOperatingExpenses)}
                     </span>
                   </div>
-                  <span className="text-xs text-[#727987]">
+                  <span className="text-xs text-[#566374]">
                     Estimate based on entered operating costs (pre-tax)
                   </span>
                 </div>
@@ -562,16 +562,16 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
           {step === 3 && (
             <div className="space-y-6">
               <div>
-                <h2 className="font-display font-bold text-xl text-[#10131B]">
+                <h2 className="font-display font-semibold text-xl text-[#0C1420]">
                   Step 3. Marketing Information
                 </h2>
-                <p className="text-sm text-[#727987] mt-1">
+                <p className="text-sm text-[#566374] mt-1">
                   Tell us where customers currently find you and how active your digital channels are.
                 </p>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-[#171B24] mb-2">
+                <label className="block text-sm font-medium text-[#17222D] mb-2">
                   Current Marketing Channels *
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
@@ -584,14 +584,14 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
                         onClick={() => toggleMarketingChannel(ch)}
                         className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-[10px] border text-sm text-left transition-colors cursor-pointer ${
                           checked
-                            ? 'bg-[#10131B] text-white border-[#10131B]'
-                            : 'bg-white text-[#171B24] border-[#E7E9EE] hover:border-[#13B8A6]'
+                            ? 'bg-[#0C1420] text-white border-[#0C1420]'
+                            : 'bg-white text-[#17222D] border-[#E3E8E3] hover:border-[#16B8A6]'
                         }`}
                       >
                         <span
                           className={`w-4 h-4 rounded flex items-center justify-center border ${
                             checked
-                              ? 'bg-[#13B8A6] border-[#13B8A6] text-[#10131B]'
+                              ? 'bg-[#16B8A6] border-[#16B8A6] text-[#0C1420]'
                               : 'border-slate-400'
                           }`}
                         >
@@ -611,7 +611,7 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div>
-                  <label className="block text-sm font-medium text-[#171B24] mb-1.5">
+                  <label className="block text-sm font-medium text-[#17222D] mb-1.5">
                     Social Media Presence
                   </label>
                   <select
@@ -627,7 +627,7 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-[#171B24] mb-1.5">
+                  <label className="block text-sm font-medium text-[#17222D] mb-1.5">
                     Monthly Advertising Spend (₹)
                   </label>
                   <input
@@ -644,7 +644,7 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-[#171B24] mb-2">
+                <label className="block text-sm font-medium text-[#17222D] mb-2">
                   How Do Customers Primarily Find You?
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -657,8 +657,8 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
                         onClick={() => toggleStringArray('customerAcquisitionMethods', method)}
                         className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-[10px] border text-sm text-left transition-colors cursor-pointer ${
                           checked
-                            ? 'bg-[#13B8A6]/15 border-[#0F766E] text-[#10131B] font-medium'
-                            : 'bg-white border-[#E7E9EE] text-[#171B24] hover:border-slate-400'
+                            ? 'bg-[#16B8A6]/15 border-[#0F766E] text-[#0C1420] font-medium'
+                            : 'bg-white border-[#E3E8E3] text-[#17222D] hover:border-slate-400'
                         }`}
                       >
                         <span
@@ -678,7 +678,7 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-[#171B24] mb-1.5">
+                <label className="block text-sm font-medium text-[#17222D] mb-1.5">
                   Marketing Challenges (Optional)
                 </label>
                 <textarea
@@ -696,17 +696,17 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
           {step === 4 && (
             <div className="space-y-5">
               <div>
-                <h2 className="font-display font-bold text-xl text-[#10131B]">
+                <h2 className="font-display font-semibold text-xl text-[#0C1420]">
                   Step 4. Customer Information
                 </h2>
-                <p className="text-sm text-[#727987] mt-1">
+                <p className="text-sm text-[#566374] mt-1">
                   Describe your core customer profile, monthly volume, and average order value.
                 </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div>
-                  <label className="block text-sm font-medium text-[#171B24] mb-1.5">
+                  <label className="block text-sm font-medium text-[#17222D] mb-1.5">
                     Target Customer Age Group
                   </label>
                   <select
@@ -723,7 +723,7 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-[#171B24] mb-1.5">
+                  <label className="block text-sm font-medium text-[#17222D] mb-1.5">
                     Target Customer Category
                   </label>
                   <select
@@ -740,7 +740,7 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-[#171B24] mb-1.5">
+                  <label className="block text-sm font-medium text-[#17222D] mb-1.5">
                     Estimated Monthly Customers
                   </label>
                   <input
@@ -759,7 +759,7 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-[#171B24] mb-1.5">
+                  <label className="block text-sm font-medium text-[#17222D] mb-1.5">
                     Average Transaction Value (₹)
                   </label>
                   <input
@@ -778,7 +778,7 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="block text-sm font-medium text-[#171B24] mb-1.5">
+                  <label className="block text-sm font-medium text-[#17222D] mb-1.5">
                     Customer Retention Challenges (Optional)
                   </label>
                   <textarea
@@ -797,10 +797,10 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
           {step === 5 && (
             <div className="space-y-5">
               <div>
-                <h2 className="font-display font-bold text-xl text-[#10131B]">
+                <h2 className="font-display font-semibold text-xl text-[#0C1420]">
                   Step 5. Current Business Challenges
                 </h2>
-                <p className="text-sm text-[#727987] mt-1">
+                <p className="text-sm text-[#566374] mt-1">
                   Select all obstacles currently limiting your store or service growth.
                 </p>
               </div>
@@ -815,14 +815,14 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
                       onClick={() => toggleStringArray('challenges', ch)}
                       className={`flex items-center gap-2.5 px-4 py-3 rounded-[10px] border text-sm text-left transition-colors cursor-pointer ${
                         checked
-                          ? 'bg-[#10131B] text-white border-[#10131B]'
-                          : 'bg-white text-[#171B24] border-[#E7E9EE] hover:border-[#13B8A6]'
+                          ? 'bg-[#0C1420] text-white border-[#0C1420]'
+                          : 'bg-white text-[#17222D] border-[#E3E8E3] hover:border-[#16B8A6]'
                       }`}
                     >
                       <span
                         className={`w-4 h-4 rounded flex items-center justify-center border shrink-0 ${
                           checked
-                            ? 'bg-[#13B8A6] border-[#13B8A6] text-[#10131B]'
+                            ? 'bg-[#16B8A6] border-[#16B8A6] text-[#0C1420]'
                             : 'border-slate-400'
                         }`}
                       >
@@ -840,7 +840,7 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
               )}
 
               <div>
-                <label className="block text-sm font-medium text-[#171B24] mb-1.5">
+                <label className="block text-sm font-medium text-[#17222D] mb-1.5">
                   Additional Challenge Notes (Custom Input)
                 </label>
                 <textarea
@@ -858,10 +858,10 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
           {step === 6 && (
             <div className="space-y-6">
               <div>
-                <h2 className="font-display font-bold text-xl text-[#10131B]">
+                <h2 className="font-display font-semibold text-xl text-[#0C1420]">
                   Step 6. Business Objectives
                 </h2>
-                <p className="text-sm text-[#727987] mt-1">
+                <p className="text-sm text-[#566374] mt-1">
                   Choose the outcomes you want your 7, 30, and 90-day roadmap to prioritize.
                 </p>
               </div>
@@ -876,8 +876,8 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
                       onClick={() => toggleStringArray('objectives', obj)}
                       className={`flex items-center gap-2.5 px-4 py-3 rounded-[10px] border text-sm text-left transition-colors cursor-pointer ${
                         checked
-                          ? 'bg-[#13B8A6]/15 border-[#0F766E] text-[#10131B] font-medium'
-                          : 'bg-white text-[#171B24] border-[#E7E9EE] hover:border-slate-400'
+                          ? 'bg-[#16B8A6]/15 border-[#0F766E] text-[#0C1420] font-medium'
+                          : 'bg-white text-[#17222D] border-[#E3E8E3] hover:border-slate-400'
                       }`}
                     >
                       <span
@@ -900,12 +900,12 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
                 </p>
               )}
 
-              <div className="p-4 rounded-[10px] bg-[#F5F6F8] border border-[#E7E9EE]">
+              <div className="p-4 rounded-[10px] bg-[#F5F6F2] border border-[#E3E8E3]">
                 <div className="flex items-center justify-between gap-4 mb-2">
-                  <label className="text-sm font-medium text-[#171B24]">
+                  <label className="text-sm font-medium text-[#17222D]">
                     Target Monthly Revenue Growth Scenario (%)
                   </label>
-                  <span className="font-mono-num text-sm font-bold text-[#0F766E]">
+                  <span className="font-mono-num text-sm font-semibold text-[#0F766E]">
                     +{formData.targetGrowthPercentage}%
                   </span>
                 </div>
@@ -916,12 +916,12 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
                   step={5}
                   value={formData.targetGrowthPercentage}
                   onChange={(e) => updateField('targetGrowthPercentage', Number(e.target.value))}
-                  className="w-full accent-[#13B8A6]"
+                  className="w-full accent-[#16B8A6]"
                 />
                 {formData.monthlyRevenue !== null && (
-                  <p className="mt-2 text-xs text-[#727987]">
+                  <p className="mt-2 text-xs text-[#566374]">
                     Illustrative Monthly Revenue Target:{' '}
-                    <span className="font-mono-num font-semibold text-[#10131B]">
+                    <span className="font-mono-num font-semibold text-[#0C1420]">
                       {formatINR(formData.monthlyRevenue * (1 + formData.targetGrowthPercentage / 100))}
                     </span>
                   </p>
@@ -934,22 +934,22 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
           {step === 7 && (
             <div className="space-y-6">
               <div>
-                <h2 className="font-display font-bold text-xl text-[#10131B]">
+                <h2 className="font-display font-semibold text-xl text-[#0C1420]">
                   Review Your Business Information
                 </h2>
-                <p className="text-sm text-[#727987] mt-1">
+                <p className="text-sm text-[#566374] mt-1">
                   Verify your inputs below or jump back to edit any section before generating your report.
                 </p>
               </div>
 
-              <div className="divide-y divide-[#E7E9EE] border border-[#E7E9EE] rounded-[16px] overflow-hidden">
+              <div className="divide-y divide-[#E3E8E3] border border-[#E3E8E3] rounded-[16px] overflow-hidden">
                 <div className="p-4 flex items-start justify-between gap-4">
                   <div>
-                    <div className="text-xs font-medium text-[#727987]">1. Business Profile</div>
-                    <div className="mt-1 font-display font-semibold text-[#10131B]">
+                    <div className="text-xs font-medium text-[#566374]">1. Business Profile</div>
+                    <div className="mt-1 font-display font-semibold text-[#0C1420]">
                       {formData.businessName} · {formData.category}
                     </div>
-                    <div className="text-sm text-[#727987] mt-0.5">
+                    <div className="text-sm text-[#566374] mt-0.5">
                       {formData.location} · {formData.businessType} ·{' '}
                       {formData.yearsInOperation ?? 'N/A'} yrs · {formData.employees ?? 'N/A'} staff
                     </div>
@@ -957,7 +957,7 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
                   <button
                     type="button"
                     onClick={() => setStep(1)}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F766E] hover:text-[#10131B] shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F766E] hover:text-[#0C1420] shrink-0 cursor-pointer"
                   >
                     <Edit3 className="w-3.5 h-3.5" /> Edit
                   </button>
@@ -965,13 +965,13 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
 
                 <div className="p-4 flex items-start justify-between gap-4">
                   <div>
-                    <div className="text-xs font-medium text-[#727987]">2. Financials (Monthly INR)</div>
-                    <div className="mt-1 text-sm text-[#171B24] font-mono-num">
+                    <div className="text-xs font-medium text-[#566374]">2. Financials (Monthly INR)</div>
+                    <div className="mt-1 text-sm text-[#17222D] font-mono-num">
                       Revenue: {formatINR(formData.monthlyRevenue)} · Expenses:{' '}
                       {formatINR(formData.monthlyOperatingExpenses)} · Marketing:{' '}
                       {formatINR(formData.monthlyMarketingBudget)}
                     </div>
-                    <div className="text-xs text-[#727987] mt-0.5 font-mono-num">
+                    <div className="text-xs text-[#566374] mt-0.5 font-mono-num">
                       Rent: {formatINR(formData.monthlyRent)} · Payroll:{' '}
                       {formatINR(formData.employeeExpenses)}
                     </div>
@@ -979,7 +979,7 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
                   <button
                     type="button"
                     onClick={() => setStep(2)}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F766E] hover:text-[#10131B] shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F766E] hover:text-[#0C1420] shrink-0 cursor-pointer"
                   >
                     <Edit3 className="w-3.5 h-3.5" /> Edit
                   </button>
@@ -987,8 +987,8 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
 
                 <div className="p-4 flex items-start justify-between gap-4">
                   <div>
-                    <div className="text-xs font-medium text-[#727987]">3. Marketing</div>
-                    <div className="mt-1 text-sm text-[#171B24]">
+                    <div className="text-xs font-medium text-[#566374]">3. Marketing</div>
+                    <div className="mt-1 text-sm text-[#17222D]">
                       Channels: {formData.marketingChannels.join(', ') || 'None'} · Social:{' '}
                       {formData.socialMediaPresence}
                     </div>
@@ -996,7 +996,7 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
                   <button
                     type="button"
                     onClick={() => setStep(3)}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F766E] hover:text-[#10131B] shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F766E] hover:text-[#0C1420] shrink-0 cursor-pointer"
                   >
                     <Edit3 className="w-3.5 h-3.5" /> Edit
                   </button>
@@ -1004,11 +1004,11 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
 
                 <div className="p-4 flex items-start justify-between gap-4">
                   <div>
-                    <div className="text-xs font-medium text-[#727987]">4. Customers</div>
-                    <div className="mt-1 text-sm text-[#171B24]">
+                    <div className="text-xs font-medium text-[#566374]">4. Customers</div>
+                    <div className="mt-1 text-sm text-[#17222D]">
                       {formData.targetAgeGroup} · {formData.targetCustomerCategory}
                     </div>
-                    <div className="text-xs text-[#727987] mt-0.5 font-mono-num">
+                    <div className="text-xs text-[#566374] mt-0.5 font-mono-num">
                       Monthly Customers: {formData.estimatedMonthlyCustomers ?? 'Unavailable'} · Avg
                       Ticket: {formatINR(formData.averageTransactionValue)}
                     </div>
@@ -1016,7 +1016,7 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
                   <button
                     type="button"
                     onClick={() => setStep(4)}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F766E] hover:text-[#10131B] shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F766E] hover:text-[#0C1420] shrink-0 cursor-pointer"
                   >
                     <Edit3 className="w-3.5 h-3.5" /> Edit
                   </button>
@@ -1024,15 +1024,15 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
 
                 <div className="p-4 flex items-start justify-between gap-4">
                   <div>
-                    <div className="text-xs font-medium text-[#727987]">5. Challenges</div>
-                    <div className="mt-1 text-sm text-[#171B24]">
+                    <div className="text-xs font-medium text-[#566374]">5. Challenges</div>
+                    <div className="mt-1 text-sm text-[#17222D]">
                       {formData.challenges.join(', ') || formData.customChallenge}
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => setStep(5)}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F766E] hover:text-[#10131B] shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F766E] hover:text-[#0C1420] shrink-0 cursor-pointer"
                   >
                     <Edit3 className="w-3.5 h-3.5" /> Edit
                   </button>
@@ -1040,15 +1040,15 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
 
                 <div className="p-4 flex items-start justify-between gap-4">
                   <div>
-                    <div className="text-xs font-medium text-[#727987]">6. Objectives</div>
-                    <div className="mt-1 text-sm text-[#171B24]">
+                    <div className="text-xs font-medium text-[#566374]">6. Objectives</div>
+                    <div className="mt-1 text-sm text-[#17222D]">
                       {formData.objectives.join(', ')} (Target Growth: +{formData.targetGrowthPercentage}%)
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => setStep(6)}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F766E] hover:text-[#10131B] shrink-0 cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F766E] hover:text-[#0C1420] shrink-0 cursor-pointer"
                   >
                     <Edit3 className="w-3.5 h-3.5" /> Edit
                   </button>
@@ -1058,13 +1058,13 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
           )}
 
           {/* Navigation Controls */}
-          <div className="mt-8 pt-6 border-t border-[#E7E9EE] flex items-center justify-between gap-4">
+          <div className="mt-8 pt-6 border-t border-[#E3E8E3] flex items-center justify-between gap-4">
             {step > 1 ? (
               <button
                 type="button"
                 onClick={handleBack}
                 disabled={isAnalyzing}
-                className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-[#171B24] bg-white border border-[#E7E9EE] hover:bg-slate-50 rounded-[10px] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-[#17222D] bg-white border border-[#E3E8E3] hover:bg-slate-50 rounded-[10px] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" />
                 <span>Back</span>
@@ -1077,7 +1077,7 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
               <button
                 type="button"
                 onClick={handleNext}
-                className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#10131B] hover:bg-[#18243A] rounded-[10px] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#0C1420] hover:bg-[#172538] rounded-[10px] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <span>Continue</span>
                 <ArrowRight className="w-4 h-4" />
@@ -1087,7 +1087,7 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
                 type="button"
                 onClick={handleRunAnalysis}
                 disabled={isAnalyzing}
-                className="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-semibold text-[#10131B] bg-[#13B8A6] hover:bg-[#22d3be] rounded-[10px] transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-70"
+                className="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-semibold text-[#0C1420] bg-[#16B8A6] hover:bg-[#22d3be] rounded-[10px] transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-70"
               >
                 {isAnalyzing ? (
                   <>

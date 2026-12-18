@@ -1,5 +1,6 @@
 import React from 'react';
 import { BrandLogo } from '../BrandLogo';
+import { BRAND_DESCRIPTION_15, BRAND_TAGLINE } from '../../styles/tokens';
 import type { AppPage } from '../../types/business';
 
 interface PublicFooterProps {
@@ -14,23 +15,21 @@ export const PublicFooter: React.FC<PublicFooterProps> = ({ onNavigate, onNaviga
   };
 
   return (
-    <footer className="bg-[#10131B] text-white border-t border-[#242A35]">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 md:grid-cols-4 gap-8 text-left">
-        <div className="md:col-span-2 space-y-3">
-          <BrandLogo variant="light" size="sm" />
-          <p className="text-[14px] text-[#A8B0BE] max-w-sm">
-            Know why your shop&apos;s profit moved—and what to fix next. Plain-English advisor for
-            independent Indian businesses.
-          </p>
-          <p className="text-[12px] text-[#A8B0BE]">
-            © {new Date().getFullYear()} LocalBiz AI. Figures shown on public pages are sample data
-            from a fictional shop.
+    <footer className="bg-[#0C1420] text-[#F5F6F2] border-t border-[#26313D]/80">
+      <div className="max-w-[1280px] mx-auto px-5 sm:px-7 lg:px-9 py-16 grid grid-cols-1 md:grid-cols-12 gap-10 text-left">
+        <div className="md:col-span-6 space-y-4">
+          <BrandLogo variant="light" size="nav" />
+          <p className="text-[16px] font-medium text-[#F5F6F2]">{BRAND_TAGLINE}</p>
+          <p className="text-[14px] text-[#A1ACBB] max-w-md leading-[1.6]">
+            {BRAND_DESCRIPTION_15}
           </p>
         </div>
 
-        <div className="space-y-2.5">
-          <div className="ds-label text-[#A8B0BE]">Product</div>
-          <ul className="space-y-2 text-[14px]">
+        <div className="md:col-span-3 space-y-3.5">
+          <div className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#929CA5]">
+            Product
+          </div>
+          <ul className="space-y-2.5 text-[14.5px]">
             {[
               { label: 'Pricing', path: '/pricing', legacy: 'pricing' as AppPage },
               { label: 'Data sources', path: '/data-sources', legacy: 'data-sources' as AppPage },
@@ -41,7 +40,7 @@ export const PublicFooter: React.FC<PublicFooterProps> = ({ onNavigate, onNaviga
                 <button
                   type="button"
                   onClick={() => go(item.path, item.legacy)}
-                  className="text-[#A8B0BE] hover:text-white transition-colors cursor-pointer"
+                  className="text-[#AEBBC8] hover:text-[#F5F6F2] transition-colors cursor-pointer"
                 >
                   {item.label}
                 </button>
@@ -50,9 +49,11 @@ export const PublicFooter: React.FC<PublicFooterProps> = ({ onNavigate, onNaviga
           </ul>
         </div>
 
-        <div className="space-y-2.5">
-          <div className="ds-label text-[#A8B0BE]">Trust &amp; legal</div>
-          <ul className="space-y-2 text-[14px]">
+        <div className="md:col-span-3 space-y-3.5">
+          <div className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#929CA5]">
+            Trust &amp; legal
+          </div>
+          <ul className="space-y-2.5 text-[14.5px]">
             {[
               { label: 'Privacy policy', path: '/privacy', legacy: 'privacy' as AppPage },
               { label: 'Terms of use', path: '/terms', legacy: 'terms' as AppPage },
@@ -62,13 +63,20 @@ export const PublicFooter: React.FC<PublicFooterProps> = ({ onNavigate, onNaviga
                 <button
                   type="button"
                   onClick={() => go(item.path, item.legacy)}
-                  className="text-[#A8B0BE] hover:text-white transition-colors cursor-pointer"
+                  className="text-[#AEBBC8] hover:text-[#F5F6F2] transition-colors cursor-pointer"
                 >
                   {item.label}
                 </button>
               </li>
             ))}
           </ul>
+        </div>
+      </div>
+
+      <div className="border-t border-[#26313D]/70">
+        <div className="max-w-[1280px] mx-auto px-5 sm:px-7 lg:px-9 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[12.5px] text-[#A1ACBB]">
+          <span>© {new Date().getFullYear()} LocalBiz AI. Built for independent businesses in India.</span>
+          <span>Public examples use illustrative figures from a fictional sample shop.</span>
         </div>
       </div>
     </footer>

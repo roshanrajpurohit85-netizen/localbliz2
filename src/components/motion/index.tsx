@@ -1,34 +1,48 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion, useInView, useReducedMotion } from 'motion/react';
 
-export const MOTION_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
-export const MOTION_EASE_STANDARD: [number, number, number, number] = [0.2, 0, 0, 1];
+/**
+ * Unified motion design system
+ * Primary easing: cubic-bezier(0.22, 1, 0.36, 1)
+ */
+export const MOTION_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+export const MOTION_EASE_STANDARD: [number, number, number, number] = [0.22, 1, 0.36, 1];
+export const MOTION_EASE_CHART: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 export const MOTION_DURATIONS = {
-  micro: 0.15,
-  component: 0.22,
-  page: 0.28,
-  story: 0.56,
+  fast: 0.16,
+  micro: 0.16,
+  hover: 0.18,
+  page: 0.22,
+  normal: 0.26,
+  component: 0.26,
+  card: 0.55,
+  enter: 0.55,
+  large: 0.75,
+  chart: 0.55,
+  donut: 0.65,
+  hero: 0.75,
+  heroVisual: 0.9,
+  heroVideo: 0.9,
+  line: 0.75,
+  story: 0.55,
 } as const;
 
-// Tracks KPI animations that have already played in the current browser session
 const completedCountUps = new Set<string>();
 
 export interface RevealProps {
   children: React.ReactNode;
   delay?: number;
   y?: number;
+  duration?: number;
   className?: string;
 }
 
-/**
- * Selective scroll-triggered reveal for editorial/landing bands.
- * Uses compositor-only opacity + transform and honours prefers-reduced-motion.
- */
 export const Reveal: React.FC<RevealProps> = ({
   children,
   delay = 0,
-  y = 14,
+  y = 16,
+  duration = MOTION_DURATIONS.card,
   className = '',
 }) => {
   const reduced = useReducedMotion();
@@ -39,8 +53,8 @@ export const Reveal: React.FC<RevealProps> = ({
     <motion.div
       initial={{ opacity: 0, y }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: MOTION_DURATIONS.story, delay, ease: MOTION_EASE }}
+      viewport={{ once: true, amount: 0.16 }}
+      transition={{ duration, delay, ease: MOTION_EASE }}
       className={className}
     >
       {children}
@@ -51,13 +65,18 @@ export const Reveal: React.FC<RevealProps> = ({
 export interface StaggerGroupProps {
   children: React.ReactNode;
   stagger?: number;
+  delayChildren?: number;
   className?: string;
+  /** Animate immediately on mount instead of waiting for viewport scroll */
+  immediate?: boolean;
 }
 
 export const StaggerGroup: React.FC<StaggerGroupProps> = ({
   children,
-  stagger = 0.045,
+  stagger = 0.08,
+  delayChildren = 0,
   className = '',
+  immediate = false,
 }) => {
   const reduced = useReducedMotion();
   if (reduced) {
@@ -66,11 +85,12 @@ export const StaggerGroup: React.FC<StaggerGroupProps> = ({
   return (
     <motion.div
       initial="hidden"
-      whileInView="visible"
-      viewport={{ once: true, amount: 0.12 }}
+      {...(immediate
+        ? { animate: 'visible' }
+        : { whileInView: 'visible', viewport: { once: true, amount: 0.14 } })}
       variants={{
         hidden: {},
-        visible: { transition: { staggerChildren: stagger } },
+        visible: { transition: { staggerChildren: stagger, delayChildren } },
       }}
       className={className}
     >
@@ -79,9 +99,10 @@ export const StaggerGroup: React.FC<StaggerGroupProps> = ({
   );
 };
 
-export const StaggerItem: React.FC<{ children: React.ReactNode; className?: string }> = ({
+export const StaggerItem: React.FC<{ children: React.ReactNode; className?: string; y?: number }> = ({
   children,
   className = '',
+  y = 16,
 }) => {
   const reduced = useReducedMotion();
   if (reduced) {
@@ -90,11 +111,11 @@ export const StaggerItem: React.FC<{ children: React.ReactNode; className?: stri
   return (
     <motion.div
       variants={{
-        hidden: { opacity: 0, y: 12 },
+        hidden: { opacity: 0, y },
         visible: {
           opacity: 1,
           y: 0,
-          transition: { duration: 0.44, ease: MOTION_EASE },
+          transition: { duration: MOTION_DURATIONS.card, ease: MOTION_EASE },
         },
       }}
       className={className}
@@ -114,8 +135,9 @@ export const PageTransition: React.FC<{
   }
   return (
     <motion.div
-      initial={{ opacity: 0, y: 6 }}
+      initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -6 }}
       transition={{ duration: MOTION_DURATIONS.page, ease: MOTION_EASE }}
       className={className}
     >
@@ -130,24 +152,26 @@ export interface CountUpValueProps {
   sessionKey: string;
   durationMs?: number;
   fallback?: string;
+  /** Smoothly animate from previous finite value whenever `value` changes */
+  animateOnChange?: boolean;
 }
 
-/**
- * Animates a KPI numeric figure once per browser session for a given sessionKey.
- * Skips immediately on revisits, SSR, non-finite values, or prefers-reduced-motion.
- */
 export const CountUpValue: React.FC<CountUpValueProps> = ({
   value,
   format,
   sessionKey,
-  durationMs = 540,
+  durationMs = 750,
   fallback = '—',
+  animateOnChange = false,
 }) => {
   const reduced = useReducedMotion();
+  const spanRef = useRef<HTMLSpanElement | null>(null);
+  const inView = useInView(spanRef, { once: true, amount: 0.2 });
   const isValid = typeof value === 'number' && Number.isFinite(value);
   const alreadyPlayed =
     typeof window === 'undefined' || !isValid || reduced || completedCountUps.has(sessionKey);
 
+  const prevNumericRef = useRef<number>(alreadyPlayed && isValid ? value : 0);
   const [display, setDisplay] = useState<string>(() => {
     if (!isValid) return fallback;
     return format(alreadyPlayed ? value : 0);
@@ -160,7 +184,24 @@ export const CountUpValue: React.FC<CountUpValueProps> = ({
       setDisplay(fallback);
       return;
     }
-    if (reduced || completedCountUps.has(sessionKey) || value === 0) {
+    if (reduced) {
+      completedCountUps.add(sessionKey);
+      prevNumericRef.current = value;
+      setDisplay(formatRef.current(value));
+      return;
+    }
+    if (!animateOnChange && completedCountUps.has(sessionKey)) {
+      prevNumericRef.current = value;
+      setDisplay(formatRef.current(value));
+      return;
+    }
+    if (!inView && !completedCountUps.has(sessionKey)) {
+      return;
+    }
+
+    const from = animateOnChange && completedCountUps.has(sessionKey) ? prevNumericRef.current : 0;
+    const delta = value - from;
+    if (delta === 0) {
       completedCountUps.add(sessionKey);
       setDisplay(formatRef.current(value));
       return;
@@ -168,22 +209,23 @@ export const CountUpValue: React.FC<CountUpValueProps> = ({
 
     let raf = 0;
     const start = performance.now();
+    const runDuration = animateOnChange && completedCountUps.has(sessionKey) ? 550 : durationMs;
     const step = (now: number) => {
       const elapsed = now - start;
-      const progress = Math.min(1, elapsed / durationMs);
-      // Ease-out cubic
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setDisplay(formatRef.current(value * eased));
+      const progress = Math.min(1, elapsed / runDuration);
+      const eased = 1 - Math.pow(1 - progress, 4);
+      setDisplay(formatRef.current(from + delta * eased));
       if (progress < 1) {
         raf = window.requestAnimationFrame(step);
       } else {
         completedCountUps.add(sessionKey);
+        prevNumericRef.current = value;
         setDisplay(formatRef.current(value));
       }
     };
     raf = window.requestAnimationFrame(step);
     return () => window.cancelAnimationFrame(raf);
-  }, [value, isValid, reduced, sessionKey, durationMs, fallback]);
+  }, [value, isValid, reduced, sessionKey, durationMs, fallback, inView, animateOnChange]);
 
-  return <>{display}</>;
+  return <span ref={spanRef}>{display}</span>;
 };

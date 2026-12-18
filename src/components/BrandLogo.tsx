@@ -3,13 +3,12 @@ import React from 'react';
 interface BrandLogoProps {
   variant?: 'light' | 'dark' | 'monochrome';
   mode?: 'full' | 'compact';
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg' | 'nav' | 'sidebar';
 }
 
 /**
- * Original LocalBiz AI Geometric Identity:
- * Combines a crisp architectural L-frame, stepped B growth geometry,
- * and an intelligence node—scalable across light, dark, monochrome, and compact surfaces.
+ * LocalBiz AI Identity (DESIGN.md / Stitch):
+ * Three ascending vertical metric bars paired with an Instrument Serif wordmark.
  */
 export const BrandLogo: React.FC<BrandLogoProps> = ({
   variant = 'dark',
@@ -22,86 +21,53 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   const textColor = isMono
     ? 'text-current'
     : isLightText
-      ? 'text-white'
-      : 'text-[#10131B]';
+      ? 'text-[#F5F6F2]'
+      : 'text-[#0C1420]';
 
   const boxSize =
-    size === 'sm' ? 'w-7 h-7' : size === 'lg' ? 'w-10 h-10' : 'w-8 h-8';
-  const textSize =
-    size === 'sm' ? 'text-[15px]' : size === 'lg' ? 'text-xl' : 'text-[17px]';
+    size === 'sm'
+      ? 'w-7 h-7'
+      : size === 'nav' || size === 'lg'
+        ? 'w-8 h-8'
+        : size === 'sidebar'
+          ? 'w-8 h-8'
+          : 'w-8 h-8';
 
-  const bgFill = isMono
-    ? 'currentColor'
-    : isLightText
-      ? '#18243A'
-      : '#10131B';
-  const strokePrimary = isMono ? 'none' : '#FFFFFF';
-  const accentTeal = isMono ? 'currentColor' : '#13B8A6';
+  const textSize =
+    size === 'sm'
+      ? 'text-[18px]'
+      : size === 'nav' || size === 'lg'
+        ? 'text-[23px]'
+        : size === 'sidebar'
+          ? 'text-[22px]'
+          : 'text-[20px]';
+
+  const bgFill = isMono ? 'none' : isLightText ? '#111C2B' : '#0C1420';
+  const borderStroke = isMono ? 'currentColor' : isLightText ? '#26313D' : '#182538';
+  const barLow = isMono ? 'currentColor' : '#4E657A';
+  const barMid = isMono ? 'currentColor' : '#0E8A7D';
+  const barHigh = isMono ? 'currentColor' : '#16B8A6';
 
   return (
     <span className="inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 select-none">
       <svg
         className={`${boxSize} shrink-0`}
-        viewBox="0 0 36 36"
+        viewBox="0 0 32 32"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"
       >
-        {isMono ? (
-          <rect
-            x="1"
-            y="1"
-            width="34"
-            height="34"
-            rx="9"
-            stroke="currentColor"
-            strokeWidth="1.75"
-          />
-        ) : (
-          <>
-            <rect width="36" height="36" rx="9" fill={bgFill} />
-            <rect
-              x="0.75"
-              y="0.75"
-              width="34.5"
-              height="34.5"
-              rx="8.25"
-              stroke="rgba(255,255,255,0.12)"
-              strokeWidth="1"
-            />
-          </>
-        )}
-        {/* Architectural L */}
-        <path
-          d="M10.5 9.5V24.5C10.5 25.6046 11.3954 26.5 12.5 26.5H24.5"
-          stroke={isMono ? 'currentColor' : strokePrimary}
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        {/* Stepped B Growth Geometry */}
-        <path
-          d="M15.5 21.5V12.5H20.5C22.433 12.5 24 13.8431 24 15.5C24 17.1569 22.433 18.5 20.5 18.5H15.5"
-          stroke={accentTeal}
-          strokeWidth="2.3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M15.5 18.5H21.2C23.133 18.5 24.7 19.8431 24.7 21.5C24.7 22.1 24.5 22.7 24.1 23.1"
-          stroke={accentTeal}
-          strokeWidth="2.3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        {/* Intelligence Node */}
-        <circle cx="25.8" cy="10.2" r="2.2" fill={accentTeal} />
+        <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="7.25" fill={bgFill} stroke={borderStroke} strokeWidth="1.25" />
+        <rect x="8.5" y="16" width="3" height="8" rx="1.2" fill={barLow} />
+        <rect x="14.5" y="12" width="3" height="12" rx="1.2" fill={barMid} />
+        <rect x="20.5" y="8" width="3" height="16" rx="1.2" fill={barHigh} />
       </svg>
 
       {mode === 'full' && (
-        <span className={`font-display font-bold tracking-tight ${textSize} ${textColor}`}>
-          LocalBiz{' '}
-          <span className={isMono ? '' : isLightText ? 'text-[#13B8A6]' : 'text-[#0B7A6F]'}>AI</span>
+        <span
+          className={`font-serif font-normal tracking-[-0.015em] leading-none ${textSize} ${textColor}`}
+        >
+          LocalBiz AI
         </span>
       )}
     </span>

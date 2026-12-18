@@ -1,0 +1,1642 @@
+# LOCALBIZ AI — COMPLETE VISUAL REDESIGN AND FRONTEND IMPLEMENTATION
+
+## Your role
+
+Work as a world-class product design team consisting of:
+
+- A principal product designer.
+- A creative director specializing in premium digital experiences.
+- A senior frontend engineer.
+- A motion designer.
+- A data visualization designer.
+
+You are redesigning my existing product, LocalBiz AI.
+
+I have already built the product and its core features. The problem is not the idea or the functionality. The problem is the visual execution.
+
+The existing website has a reasonably good foundation, but it looks too much like a generic SaaS dashboard. Its typography lacks character, the dashboard has excessive empty space, the marketing page lacks depth, and the product does not have meaningful motion, graphics or contextual imagery.
+
+I do not want you to make small improvements to the existing CSS.
+
+I want you to execute the complete visual design described below.
+
+**IMPORTANT: This is an implementation assignment, not a request for design suggestions. All visual decisions have already been made. Follow the specifications instead of independently choosing a different design direction.**
+
+---
+
+# PART A — UNDERSTAND THE EXISTING CODEBASE
+
+Before implementation, inspect the existing project.
+
+Identify:
+
+1. Current frontend framework.
+2. Current styling framework and component library.
+3. Existing routes and pages.
+4. Existing charts and visualization libraries.
+5. Authentication and database integrations.
+6. Existing business data models.
+7. Existing AI assistant functionality.
+8. Existing API integrations.
+9. Existing reusable components.
+
+Preserve all existing functionality.
+
+Do not replace the current technology stack unnecessarily.
+
+Do not remove working pages or features.
+
+Do not create dummy buttons that do nothing.
+
+Do not replace existing database functionality with hardcoded data.
+
+Do not display fictional financial results as real business results.
+
+You may create illustrative data only for clearly identified sample-business demonstrations.
+
+If an existing feature behaves differently from the design specification, preserve its functionality and implement the specified visual treatment around it.
+
+---
+
+# PART B — CREATE THE DESIGN SYSTEM
+
+## 1. Overall visual identity
+
+The design direction is:
+
+**Premium Editorial Commerce Intelligence.**
+
+The product should feel like a combination of:
+
+- Linear's interface sophistication.
+- Ramp's financial storytelling.
+- Shopify's merchant-friendly usability.
+- Framer's motion and dimensional visual presentation.
+
+The goal is not to imitate these brands.
+
+Create a recognizable LocalBiz AI visual identity.
+
+The website should have two visual environments:
+
+**Environment 1: Marketing website**
+
+A cinematic, dark, visually immersive experience.
+
+**Environment 2: Business workspace**
+
+A bright, structured, professional business intelligence environment.
+
+The two environments should share fonts, accent colors, iconography, radii and component behavior.
+
+## 2. Exact color palette
+
+Implement these exact design tokens.
+
+```css
+:root {
+  /* Brand and dark surfaces */
+  --brand-950: #0C1420;
+  --brand-900: #111C2B;
+  --brand-800: #172538;
+  --brand-700: #22354A;
+
+  /* Main workspace */
+  --canvas: #F5F6F2;
+  --surface: #FFFFFF;
+  --surface-secondary: #EEF1EE;
+  --surface-tertiary: #E8EEEA;
+
+  /* Typography */
+  --text-primary: #17222D;
+  --text-secondary: #687586;
+  --text-muted: #929CA5;
+  --text-inverse: #F5F6F2;
+
+  /* Brand accent */
+  --teal-500: #16B8A6;
+  --teal-600: #109889;
+  --teal-100: #DDF5F0;
+  --teal-50: #EDFAF7;
+
+  /* Secondary accent */
+  --amber-500: #D49A56;
+  --amber-100: #F8ECD9;
+
+  /* Semantic states */
+  --success: #168B72;
+  --success-bg: #E3F3ED;
+  --warning: #B97927;
+  --warning-bg: #FBF1E2;
+  --danger: #C45C58;
+  --danger-bg: #F9E8E5;
+
+  /* Borders */
+  --border: #E3E8E3;
+  --border-strong: #D4DCD6;
+}
+```
+
+### Color application rules
+
+Marketing pages:
+- Primary background: #0C1420.
+- Secondary dark section: #111C2B.
+- Main text: #F5F6F2.
+- Supporting text: #AEBBC8.
+- CTA: #16B8A6.
+- Small highlighted details: #D49A56.
+
+Workspace:
+- Main background: #F5F6F2.
+- Cards: #FFFFFF.
+- Headings: #17222D.
+- Supporting text: #687586.
+- Main accent: #109889.
+- Borders: #E3E8E3.
+
+Do not use purple gradients, random blue gradients or excessive neon colors.
+
+Teal should not be used as a background color for every card.
+
+Use white space to separate content.
+
+## 3. Exact typography system
+
+This is a critical part of the redesign.
+
+Load and consistently implement these three font families:
+
+**Display font: Instrument Serif**
+
+Use for:
+- Landing page hero heading.
+- Marketing section headings.
+- Important editorial statements.
+- Selected workspace page headings.
+- Empty-state hero heading.
+
+Weights:
+- Regular 400.
+- Italic 400 when needed for selected emphasis.
+
+**Interface font: DM Sans**
+
+Use for:
+- Navigation.
+- Buttons.
+- Body text.
+- Form fields.
+- Card headings.
+- Descriptions.
+- Tables.
+- Tooltips.
+- All general interface content.
+
+Weights:
+- 400 regular.
+- 500 medium.
+- 600 semibold.
+- 700 bold.
+
+**Data font: IBM Plex Mono**
+
+Use for:
+- Small metric labels.
+- Data identifiers.
+- Dates and financial metadata.
+- Compact data annotations.
+
+Do not use IBM Plex Mono for long paragraphs.
+
+Use tabular numerals for financial numbers to prevent the numbers from shifting when they update.
+
+### Exact typography scale
+
+| Element | Desktop size | Weight |
+|---|---:|---|
+| Landing hero H1 | 68–76px | Instrument Serif 400 |
+| Section H2 | 46–52px | Instrument Serif 400 |
+| Workspace page heading | 38–42px | Instrument Serif 400 |
+| Card heading | 19–22px | DM Sans 600 |
+| Subheading | 17–19px | DM Sans 500 |
+| Body | 15–16px | DM Sans 400 |
+| Supporting text | 13–14px | DM Sans 400 |
+| Metric value | 30–36px | DM Sans 600 |
+| Micro labels | 10–12px | IBM Plex Mono 500 |
+
+Landing H1 line-height: approximately 0.98–1.05.
+
+Body line-height: approximately 1.6.
+
+Use appropriate letter spacing. Do not force uppercase on every heading.
+
+On smaller devices, scale the display typography proportionally rather than allowing text to overflow.
+
+Do not use one font family and one font weight for the entire website.
+
+---
+
+# PART C — EXACT LANDING PAGE DESIGN
+
+## 4. Navigation bar
+
+Create a navigation bar with:
+
+- Height: 76px.
+- Background: #0C1420.
+- Bottom border: 1px solid rgba(255,255,255,0.08).
+- Horizontal content width: maximum 1320px.
+- Horizontal padding: 28–36px.
+
+LEFT:
+- LocalBiz AI logo.
+- Text in DM Sans, 21px, semibold.
+- Logo symbol inside a 40px square dark elevated container with a teal accent.
+
+CENTER:
+- How it works.
+- Example.
+- Pricing.
+- Data sources.
+
+Use 15–16px DM Sans, medium weight.
+
+RIGHT:
+- Open workspace button.
+- White background.
+- Dark text.
+- Height 48px.
+- Border radius 11px.
+
+When hovering over navigation links, use a subtle teal underline that expands horizontally over 180ms.
+
+Keep the navigation sticky while scrolling.
+
+Do not use enormous navigation links or excessively wide gaps.
+
+## 5. Hero section — most important marketing element
+
+Hero height: approximately 650–700px on large desktop screens.
+
+Background:
+- Primary dark navy #0C1420.
+- Subtle radial teal illumination behind the right-side product visualization.
+- Fine grid pattern with 48px spacing.
+- Grid lines should be extremely faint, around 4% opacity.
+- Add a very subtle noise texture if it can be implemented efficiently.
+
+Layout:
+- Maximum content width: 1320px.
+- Two-column composition.
+- Left column: approximately 43%.
+- Right column: approximately 57%.
+- Vertically center both columns.
+
+### Left content
+
+Small introductory label:
+
+"BUSINESS INTELLIGENCE FOR INDEPENDENT INDIAN BUSINESSES"
+
+Font: DM Sans, 12px, semibold, teal.
+
+Main heading:
+
+"Know why your shop's profit moved."
+
+Font: Instrument Serif.
+Size: 72px on large screens.
+Color: #F5F6F2.
+Line height: 0.98.
+Maximum width: approximately 590px.
+
+Preserve the existing product positioning and factual message. You may refine the wording slightly, but do not replace it with generic AI marketing language.
+
+Supporting text:
+
+"Turn your sales, expenses and local market information into a clear understanding of what is happening in your business and what to do next."
+
+Font: DM Sans, 18px.
+Color: #AEBBC8.
+Line height: 1.6.
+Maximum width: 530px.
+
+Buttons:
+
+Primary:
+"Open your workspace"
+
+- Background #16B8A6.
+- Dark text.
+- Height 54px.
+- Horizontal padding 26px.
+- Radius 12px.
+- Arrow icon aligned right.
+
+Secondary:
+"Explore sample business"
+
+- Transparent dark background.
+- Border 1px solid #3A4654.
+- White text.
+- Height 54px.
+
+Spacing:
+- Label to heading: 26px.
+- Heading to paragraph: 22px.
+- Paragraph to CTA: 30px.
+- CTA gap: 14px.
+
+### Right-side hero visualization
+
+Do not use one plain chart card.
+
+Build a layered, immersive business analytics composition.
+
+The composition should occupy approximately 650px × 480px on desktop.
+
+Create the following layers:
+
+LAYER 1 — Background photograph
+
+Use a genuine, high-quality photograph of an independent Indian business.
+
+Image description:
+- An independent Indian clothing store or general retail shop.
+- Realistic shop interior.
+- Business owner at or near the counter.
+- Natural daylight.
+- Warm but neutral colors.
+- Documentary/editorial photography style.
+- No visible fake brand names.
+- No text embedded in the photograph.
+- Landscape 16:9.
+
+Position the photograph toward the right side of the composition.
+
+Apply a dark overlay using a gradient from rgba(12,20,32,0.94) on the left to rgba(12,20,32,0.42) on the right.
+
+The photograph should add context without competing with the analytics.
+
+LAYER 2 — Main financial dashboard panel
+
+Position it in the center-right.
+
+Dimensions: approximately 520px × 370px.
+
+Background: #FFFFFF.
+
+Border radius: 19px.
+
+Shadow: soft, deep and realistic.
+
+Include:
+
+Header:
+"Urban Threads · Sample business"
+
+Small sublabel:
+"December 2026 · Illustrative data"
+
+Main metric:
+"₹29,800"
+
+Label:
+"Operating profit"
+
+Display a small comparison:
+"14.2% operating margin"
+
+Include a profit movement waterfall visualization below the metric.
+
+Use the illustrative sample values already present in the website where available.
+
+For the existing sample:
+
+Sales: ₹2,10,000
+Stock: -₹98,200
+Rent: -₹42,000
+Staff: -₹40,000
+Operating profit: ₹29,800
+
+Do not change the arithmetic.
+
+LAYER 3 — Floating insight card
+
+Position it partially overlapping the main dashboard card.
+
+Dark navy background.
+
+Width approximately 220px.
+
+Show:
+
+"BUSINESS INSIGHT"
+
+"Stock expenses are your largest outgoing cost."
+
+Add a small amber indicator.
+
+LAYER 4 — Secondary recommendation card
+
+Position it near the lower-right corner.
+
+White background.
+
+Display:
+
+"RECOMMENDED ACTION"
+
+"Review stock purchases and slow-moving inventory."
+
+Use a small teal arrow.
+
+These cards must have different depth levels.
+
+Use CSS perspective, layered shadows and transforms to achieve a realistic dimensional composition.
+
+### Hero visual interaction
+
+Implement these specific animations:
+
+1. Main dashboard enters with opacity 0 to 1, translateY 35px to 0, rotateX 5deg to 0deg and rotateY -5deg to 0deg.
+2. Main card animation duration: 850ms.
+3. Insight card enters 130ms after the main card.
+4. Recommendation card enters 260ms after the main card.
+5. Metric number counts from zero to the final sample value over approximately 1.2 seconds.
+6. Waterfall bars animate from the baseline upward.
+7. Floating cards should have a very gentle vertical movement of 4–5px over 6 seconds.
+8. Pointer movement should produce a maximum tilt of 2.5 degrees, not an extreme rotation.
+9. Hovering over the sample dashboard should provide a subtle depth response.
+
+Use spring easing where appropriate.
+
+The visual must be noticeable but not distracting.
+
+The layered interface should feel like a real product demo, not a static screenshot.
+
+---
+
+# PART D — LANDING PAGE SECTIONS
+
+## 6. How it works section
+
+Background: #F5F6F2.
+
+Create a spacious section with:
+
+Heading:
+
+"From business numbers to better decisions."
+
+Font: Instrument Serif, 48px.
+
+Supporting line:
+
+"Understand what changed, identify the reason and decide what to do next."
+
+Create three connected stages.
+
+STAGE 1 — Add your numbers
+
+Illustration:
+A small browser-like financial entry form containing sales, rent, inventory and staff expenses.
+
+STAGE 2 — Understand the movement
+
+Illustration:
+An animated mini waterfall chart showing how revenue changes into operating profit.
+
+STAGE 3 — Take action
+
+Illustration:
+A recommendation card with a highlighted business action.
+
+Design:
+- Three cards arranged horizontally.
+- Equal visual widths.
+- White surfaces.
+- 18px radius.
+- Thin borders.
+- Custom line graphics.
+- Connecting teal line running through the three stages.
+
+Animation:
+- Each stage appears when 20% of the section enters the viewport.
+- Stagger each stage by 140ms.
+- Connecting line draws from left to right over 900ms.
+- Icons animate with a small scale-in effect.
+
+Each stage should be visually distinct.
+
+Do not use three identical cards containing only icons and descriptions.
+
+## 7. Industry section
+
+Heading:
+
+"Built around the reality of independent businesses."
+
+Create three large photographic cards.
+
+CARD 1 — Retail and grocery
+
+Image:
+An Indian local grocery or neighborhood retail store.
+Organized products and shelves.
+Owner interacting with the counter.
+
+CARD 2 — Restaurants and cafés
+
+Image:
+An independent Indian restaurant or café.
+Natural warm lighting.
+Food preparation or counter environment.
+
+CARD 3 — Clothing and apparel
+
+Image:
+An Indian boutique or small apparel store.
+Clothing racks, fabrics and retail presentation.
+
+Image aspect ratio: 4:3.
+
+Apply a slight dark gradient near the bottom for text readability.
+
+Each card includes:
+- Business category.
+- One-sentence explanation of the applicable business insight.
+- Small arrow.
+
+Hover:
+- Photograph scales from 1 to 1.035 over 400ms.
+- Card moves up 4px.
+- Text arrow moves right 4px.
+
+Do not use unrelated images or generic international office photographs.
+
+## 8. Product demonstration section
+
+Background: #0C1420.
+
+Use a large split layout.
+
+LEFT:
+Large heading:
+
+"See the story behind your numbers."
+
+Supporting explanation:
+"Your monthly results are more than a collection of figures. Understand what is driving your profit."
+
+RIGHT:
+Large animated product dashboard preview.
+
+Show:
+- Revenue trend.
+- Expense composition.
+- Profit movement.
+- Business insight.
+- Recommended action.
+
+Use a subtle dark-to-teal radial gradient behind the visualization.
+
+The product preview should be larger than the supporting text area.
+
+Use a layered composition, with realistic card surfaces.
+
+Include a genuine interactive example where the user can switch between the baseline and suggested action, provided that this already exists in the application.
+
+Switching states must animate the chart and metric changes.
+
+## 9. Pricing section
+
+Background: #F5F6F2.
+
+Heading:
+"Simple pricing for growing businesses."
+
+Use the existing pricing plans and pricing information.
+
+Use:
+- White cards.
+- Clear price hierarchy.
+- Restrained border treatments.
+- Teal primary CTA.
+- Clearly visible features.
+- One clearly identified recommended plan if that reflects the actual product offering.
+
+Do not invent prices or subscriptions.
+
+## 10. Data sources section
+
+Create a horizontally organized data-source composition.
+
+Use clear source labels and simple custom line icons.
+
+Show only sources and integrations that the application actually supports.
+
+Use muted logos where official logos are available.
+
+Do not display integrations that are not connected or implemented as though they are operational.
+
+## 11. Footer
+
+Use background #0C1420.
+
+Use a spacious layout with:
+- Brand logo.
+- Short product description.
+- Existing product navigation.
+- Contact and legal links where available.
+- Copyright information.
+
+Keep the footer sophisticated and visually quiet.
+
+---
+
+# PART E — COMPLETE BUSINESS WORKSPACE REDESIGN
+
+This is the most important operational part of the redesign.
+
+The existing workspace is too empty and resembles a generic administrative dashboard.
+
+It must feel like a premium business intelligence application.
+
+## 12. Application shell
+
+### Sidebar
+
+Desktop width: 248px.
+
+Collapsed width: 76px.
+
+Background: #0C1420.
+
+Logo area height: 76px.
+
+Logo and brand name:
+- White text.
+- Teal logo accent.
+- 20px DM Sans semibold.
+
+Business switcher:
+- Background #172538.
+- 12px radius.
+- Business name 15px semibold.
+- Location 13px muted.
+- Small building icon in teal.
+
+Navigation entries:
+
+1. Home.
+2. My Business.
+3. My Market.
+4. Assistant.
+
+Each item:
+- Height: 48–52px.
+- Horizontal padding: 13px.
+- Icon size: 20px.
+- Text size: 15px.
+- Radius: 10px.
+
+Inactive navigation:
+- Color #A6B2BE.
+- Transparent background.
+
+Active navigation:
+- Background #1B2C40.
+- Text #FFFFFF.
+- Icon #16B8A6.
+- A 3px teal indicator on the left.
+
+Sidebar animation:
+- Collapse and expand over 250ms.
+- Text fades and moves slightly.
+- Icons remain aligned.
+- Content width adjusts smoothly.
+
+Use Lucide icons consistently.
+
+Do not mix unrelated icon styles.
+
+### Top navigation bar
+
+Height: 70px.
+
+Background: #FFFFFF.
+
+Bottom border: 1px solid #E3E8E3.
+
+Include:
+- Current page title or breadcrumb.
+- Search field.
+- Notifications.
+- User profile and dropdown.
+
+Search:
+- 230px wide on desktop.
+- Height 44px.
+- Background #F5F6F2.
+- Border #E3E8E3.
+- Radius 11px.
+
+Profile:
+- 36px avatar.
+- User name.
+- Dropdown indicator.
+
+### Main content area
+
+Background: #F5F6F2.
+
+Padding: 32px on normal desktop widths.
+
+Use a max-width of approximately 1440px.
+
+Use a consistent 12-column grid.
+
+Default gap: 20px.
+
+Every dashboard page should have a deliberate layout.
+
+Do not allow content to become a single narrow column surrounded by empty space.
+
+---
+
+# PART F — BUSINESS OVERVIEW DASHBOARD
+
+## 13. Populated dashboard design
+
+When valid business data exists, render the following composition.
+
+TOP HEADER:
+
+Small label:
+"BUSINESS OVERVIEW"
+
+Main heading:
+"Understand your business."
+
+Supporting description:
+"Here is what is happening with your business performance."
+
+Right side:
+- Period selector.
+- Date filter if supported.
+- Add monthly numbers button.
+
+### Row 1: Four KPI cards
+
+Create four equal cards.
+
+CARD 1:
+Total sales.
+
+CARD 2:
+Total expenses.
+
+CARD 3:
+Operating profit.
+
+CARD 4:
+Profit margin.
+
+Each card:
+- White background.
+- 16px radius.
+- 1px subtle border.
+- 22px internal padding.
+- 120–135px height.
+
+Include:
+- Small metric label.
+- Large financial value.
+- Comparison against previous period, when available.
+- Small appropriate icon.
+- Tiny contextual trend indicator.
+
+Financial values should use DM Sans with tabular numerals.
+
+Use green/teal for positive change, red for negative change and neutral grey for no comparison.
+
+Never fabricate comparison percentages.
+
+### Row 2: Main analytics
+
+LEFT — 8 columns:
+
+Revenue and expense trend.
+
+Create an interactive line/area chart.
+
+Chart background: white.
+
+Show:
+- Sales line in teal.
+- Expenses line in muted amber.
+- Light filled area beneath the primary line.
+- Minimal horizontal grid lines.
+- Readable date labels.
+- Tooltip on hover.
+
+RIGHT — 4 columns:
+
+Expense breakdown.
+
+Use a clean donut chart.
+
+Use distinct but restrained shades of teal, amber, slate and neutral grey.
+
+Show:
+- Expense categories.
+- Values.
+- Percentage composition.
+- Legend.
+
+### Row 3: Profit movement
+
+LEFT — 8 columns:
+
+"What moved your profit?"
+
+Implement a waterfall visualization showing:
+
+Sales → Stock → Rent → Staff → Operating profit.
+
+Use:
+- Dark navy for starting revenue.
+- Amber for outgoing expenses.
+- Teal for ending profit.
+
+Make labels and values readable.
+
+RIGHT — 4 columns:
+
+"Business insight"
+
+Display one relevant insight derived from the actual available data.
+
+Below it:
+
+"Recommended next action"
+
+Show a concise and actionable recommendation.
+
+The recommendation must be supported by the actual analysis, not a generic suggestion.
+
+### Dashboard interaction
+
+- KPI cards should provide subtle hover depth.
+- Charts should show animated transitions.
+- Data filters should update the relevant charts when supported.
+- Tooltips should appear smoothly.
+- Clicking charts should allow drilling into relevant underlying information wherever the existing functionality supports it.
+
+The objective is to make the dashboard explain:
+
+WHAT HAPPENED → WHY IT HAPPENED → WHAT TO DO NEXT.
+
+---
+
+# PART G — THE EMPTY DASHBOARD EXPERIENCE
+
+## 14. Completely redesign the existing empty state
+
+This is a particularly important requirement.
+
+The current screen displays "No monthly numbers yet" with one button and a large empty space.
+
+Do not use this layout again.
+
+Create a designed welcome experience.
+
+At the top:
+
+Small label:
+"YOUR BUSINESS OVERVIEW"
+
+Main heading:
+
+"Your first business insight starts here."
+
+Use Instrument Serif, 44px.
+
+Supporting text:
+
+"Add your monthly sales and expenses to understand your operating profit and discover where your business can improve."
+
+### Main empty-state composition
+
+Use a two-column layout.
+
+LEFT — 7 columns.
+
+White elevated panel.
+
+Include:
+
+Heading:
+"Let's understand your business."
+
+Three compact steps:
+
+01 — Add your sales.
+02 — Enter your business expenses.
+03 — Discover your profit and next action.
+
+Primary button:
+"Add monthly numbers"
+
+Secondary action:
+"Explore sample business"
+
+Use the existing sample-data functionality if available.
+
+Do not force the user to complete a lengthy business profile before accessing the main value of the product.
+
+### RIGHT — 5 columns.
+
+Create a custom dimensional illustration.
+
+Illustration specifications:
+
+A modern miniature Indian retail storefront in a tasteful isometric visual style.
+
+Visual elements:
+- Cream storefront walls.
+- Deep navy awning.
+- Teal entrance or shop accent.
+- Warm amber window lighting.
+- Small counter.
+- A ledger/book.
+- Floating miniature financial cards.
+
+Floating financial cards should display:
+
+"SALES"
+"EXPENSES"
+"PROFIT"
+
+Connect these cards using subtle curved teal paths.
+
+The illustration should look like a carefully designed product illustration, not a cartoon.
+
+Use clean vector geometry, soft shadows and limited colors.
+
+Background:
+A soft radial gradient from #DDF5F0 to #F5F6F2.
+
+Add very subtle depth through layered shapes and shadows.
+
+### Bottom section
+
+Under the main empty-state composition, show three small preview cards:
+
+1. Understand your sales.
+2. Track your expenses.
+3. Discover profit opportunities.
+
+Use custom icons and compact descriptions.
+
+Do not display fake financial figures in these cards.
+
+The resulting screen must feel designed, complete and welcoming even before the user enters any information.
+
+---
+
+# PART H — MY BUSINESS PAGE
+
+## 15. Exact visual layout
+
+Top:
+- Page heading "My Business".
+- Supporting description.
+- Edit business button.
+
+Main layout:
+
+LEFT:
+Business profile card containing:
+- Business name.
+- Business category.
+- Location.
+- Profile image or industry illustration.
+- Available business details.
+
+RIGHT:
+Business information section.
+
+Below:
+Financial information and monthly records.
+
+Use grouped sections rather than one enormous form.
+
+Each input:
+- White background.
+- 48px minimum height.
+- 10px radius.
+- Light grey border.
+- Clear field label.
+- Helpful placeholder.
+- Visible focus state.
+
+When editing:
+- Use clear save and cancel actions.
+- Show save progress.
+- Show confirmation after successful saving.
+
+Tables:
+- White background.
+- Good column spacing.
+- Clear header labels.
+- Small dividers.
+- Right-aligned numeric columns.
+
+Do not turn this page into a wall of input fields.
+
+---
+
+# PART I — MY MARKET PAGE
+
+## 16. Market intelligence layout
+
+Heading:
+
+"Understand your local market."
+
+Supporting line:
+
+"See how your business fits into its competitive environment."
+
+Top search or location context section, using the existing business information.
+
+Main composition:
+
+LEFT — competitor comparison.
+
+Create clean comparison cards.
+
+Each card may include:
+- Actual business name.
+- Actual business category.
+- Available location information.
+- Verified data or source label.
+- Relevant comparison metrics, only when available.
+
+RIGHT — market insight.
+
+Display:
+- Market opportunities.
+- Competitive observations.
+- Relevant business suggestions.
+
+Below:
+A comparison visualization where the underlying data supports it.
+
+Use horizontal bar charts for comparable values.
+
+### Image direction
+
+Use real, relevant storefront images only when actual images are available for the businesses.
+
+Do not generate random shop photographs and label them as real competitors.
+
+If photography is unavailable, use clean category icons and neutral illustrated placeholders.
+
+The page should feel like a useful market intelligence application, not a random directory listing.
+
+---
+
+# PART J — AI ASSISTANT PAGE
+
+## 17. Premium business-advisor interface
+
+The AI Assistant must feel integrated into the entire LocalBiz AI experience.
+
+Do not use the generic chatbot template with tiny grey message bubbles.
+
+Main layout:
+
+LEFT/CENTER:
+Conversation area.
+
+RIGHT:
+Business context panel, if the existing screen architecture supports it.
+
+Conversation background: #F5F6F2.
+
+Assistant response surfaces: white, with subtle borders.
+
+User messages: light teal-tinted surfaces.
+
+Use a clear typographic hierarchy.
+
+Assistant responses should use structured content.
+
+Recommended response layout:
+
+1. What is happening?
+2. Why it is happening?
+3. Recommended next action.
+
+When appropriate, include:
+- Mini chart.
+- Metric card.
+- Expense comparison.
+- Insight badge.
+- Supporting explanation.
+
+Example of the intended visual style:
+
+A business owner asks:
+
+"Why did my profit decrease this month?"
+
+The assistant response should visually organize:
+
+OBSERVATION:
+"Operating expenses increased compared with the previous month."
+
+REASON:
+"Stock purchases contributed most to the increase."
+
+RECOMMENDED ACTION:
+"Review slow-moving inventory before placing the next order."
+
+This is an example of presentation, not an instruction to fabricate analysis.
+
+The actual answer must come from the existing AI functionality and available business information.
+
+Input area:
+- Sticky at the bottom of the conversation.
+- Rounded white container.
+- Soft shadow.
+- Multiline input.
+- Teal send button.
+- Clear loading feedback.
+
+Suggested prompts should be small, relevant and visually understated.
+
+---
+
+# PART K — IMAGE AND GRAPHIC ASSET SPECIFICATION
+
+## 18. Exact image requirements
+
+Do not use random images.
+
+Create or source these specific asset categories.
+
+ASSET 1: Landing hero.
+
+File: hero-indian-business.webp
+
+Description:
+A realistic Indian independent shop owner inside a neighborhood retail store. Natural daylight, premium editorial photography, realistic environment, neutral warm palette, subject positioned toward the right, landscape orientation, no visible logos or text.
+
+Use:
+Landing hero's right-side background.
+
+Treatment:
+Dark navy gradient overlay.
+Image opacity controlled through the overlay rather than making the photograph unnecessarily dark.
+Cover crop.
+
+ASSET 2: Retail category.
+
+File: industry-retail.webp
+
+Description:
+Authentic Indian grocery or general merchandise shop, well-arranged products, realistic neighborhood retail environment, natural lighting.
+
+Use:
+Industry showcase card.
+
+ASSET 3: Restaurant category.
+
+File: industry-restaurant.webp
+
+Description:
+Independent Indian café or restaurant, realistic counter and food preparation setting, warm natural light.
+
+Use:
+Industry showcase card.
+
+ASSET 4: Clothing category.
+
+File: industry-apparel.webp
+
+Description:
+Independent Indian clothing store, organized apparel racks, fabric textures, warm daylight, realistic interior.
+
+Use:
+Industry showcase card.
+
+ASSET 5: Empty-state illustration.
+
+File: business-insight-illustration.svg
+
+Create this locally using SVG or another scalable vector method.
+
+It should show:
+- Isometric storefront.
+- Floating financial cards.
+- Connected teal paths.
+- Soft shadows.
+- Limited navy, cream, teal and amber colors.
+
+This must be a custom product illustration.
+
+### Asset quality rules
+
+- Use local optimized assets where possible.
+- Prefer WebP or AVIF for photography.
+- Use SVG for illustrations and interface iconography.
+- Use consistent image aspect ratios.
+- Use `object-fit: cover`.
+- Use carefully selected crop positions.
+- Avoid low-quality stretched images.
+- Avoid image hotlinks that may randomly break.
+- Do not use the same photograph on every page.
+- Never include important text inside the photograph itself.
+
+The photographs should look like a unified editorial collection.
+
+---
+
+# PART L — MOTION AND ANIMATION SYSTEM
+
+## 19. Animation must be implemented, not merely suggested
+
+Inspect the existing dependencies first.
+
+If the project is React and does not already have an appropriate animation solution, use Motion for React.
+
+If another appropriate animation framework is already integrated, retain it and implement equivalent effects.
+
+Use these exact motion settings as the default design language.
+
+Primary easing:
+
+`cubic-bezier(0.22, 1, 0.36, 1)`
+
+### A. Initial page entrance
+
+Content:
+- Opacity 0 → 1.
+- Y position 24px → 0.
+- Duration 600ms.
+- Stagger 80ms between related elements.
+
+### B. Marketing hero
+
+Heading:
+- Reveal through a line-mask or controlled upward movement.
+- Duration 700ms.
+- Supporting text follows after 130ms.
+- Buttons follow after another 120ms.
+
+Product visual:
+- Initial Y: 35px.
+- Final Y: 0.
+- Initial rotateX: 5 degrees.
+- Final rotateX: 0 degrees.
+- Initial rotateY: -5 degrees.
+- Final rotateY: 0 degrees.
+- Duration: 850ms.
+
+### C. Floating cards
+
+Use only for the two hero insight cards.
+
+- Vertical movement: 4–5px.
+- Duration: 6 seconds.
+- Smooth alternate looping.
+- Slightly offset start times.
+
+Do not animate the entire dashboard constantly.
+
+### D. Card hover
+
+- TranslateY: -3px.
+- Border becomes slightly stronger.
+- Shadow increases gently.
+- Duration: 180ms.
+
+### E. Buttons
+
+On hover:
+- TranslateY: -2px.
+- Slight brightness change.
+- Small shadow enhancement.
+
+On press:
+- Scale: 0.98.
+- Duration: 100ms.
+
+### F. Navigation
+
+- Active underline expands horizontally.
+- Duration: 200ms.
+- Sidebar expansion duration: 250ms.
+
+### G. Charts
+
+Bar charts:
+- Animate from baseline to target height.
+- Duration: 650ms.
+- Stagger: 45–60ms.
+
+Line charts:
+- Reveal the path using SVG stroke-dashoffset.
+- Duration: 900ms.
+
+Donut charts:
+- Animate stroke-dasharray.
+- Duration: 700ms.
+
+Metric counters:
+- Animate once when first entering view.
+- Duration: 900–1200ms.
+
+### H. Page transitions
+
+Use a restrained transition:
+- Fade out old page.
+- Fade in new content.
+- Small horizontal movement of 8px.
+- Duration approximately 180–220ms.
+
+### I. Scroll transitions
+
+Marketing page:
+- Sections fade and rise into position as they enter the viewport.
+- Duration: 550–650ms.
+- Stagger child elements appropriately.
+
+Do not repeatedly replay large animations when the user scrolls slightly up and down.
+
+### J. Reduced motion
+
+Respect `prefers-reduced-motion`.
+
+Remove continuous floating effects and major movement when reduced motion is enabled.
+
+Preserve the final static design and all functionality.
+
+---
+
+# PART M — BACKGROUNDS AND GRAPHIC DETAILS
+
+## 20. Use backgrounds intentionally
+
+Marketing hero:
+Dark navy with a faint 48px grid and a teal radial light source.
+
+How it works:
+Warm off-white background.
+
+Industry cards:
+Full-bleed photography with subtle bottom gradients.
+
+Product demonstration:
+Deep navy background with a soft teal radial glow.
+
+Pricing:
+Warm off-white.
+
+Workspace:
+#F5F6F2 with white surfaces.
+
+Empty state:
+Warm background and a soft mint gradient behind the isometric storefront.
+
+Do not use:
+- Repeated rainbow gradients.
+- Excessive glassmorphism.
+- Large meaningless decorative circles.
+- Random floating 3D blobs.
+- Overly glowing elements.
+- Giant empty white backgrounds.
+
+Use thin lines, restrained grid graphics, small SVG details, and structured visual groupings.
+
+The product should look designed, not decorated.
+
+---
+
+# PART N — RESPONSIVENESS
+
+## 21. Desktop
+
+Target layout width: 1440px and above.
+
+Maintain:
+- 248px sidebar.
+- 70px topbar.
+- 12-column dashboard grid.
+- Balanced cards.
+- Full hero composition.
+
+## 22. Tablet
+
+At approximately 768–1024px:
+- Collapse the sidebar.
+- Reduce hero font sizes.
+- Stack analytics cards where appropriate.
+- Maintain readability.
+- Preserve useful visual hierarchy.
+
+## 23. Mobile
+
+Below 768px:
+
+Marketing:
+- Compact navigation.
+- Single-column hero.
+- Heading size approximately 42px.
+- Product visualization below the heading.
+- Hide complex pointer-dependent 3D effects.
+- Stack CTA buttons when needed.
+
+Workspace:
+- Use an appropriately designed mobile navigation drawer or bottom navigation.
+- Stack KPI cards in two columns when space allows.
+- Stack charts.
+- Prevent horizontal overflow.
+- Ensure buttons have accessible touch targets.
+
+Never simply shrink the desktop interface to fit mobile.
+
+---
+
+# PART O — PERFORMANCE AND QUALITY CONTROL
+
+## 24. Performance requirements
+
+- Optimize all photographs.
+- Lazy-load non-critical imagery.
+- Prefer CSS transforms and opacity for common animation effects.
+- Avoid expensive continuous JavaScript animation loops.
+- Avoid installing several competing animation packages.
+- Avoid introducing unnecessary WebGL or Three.js dependencies.
+- Use proper loading states.
+- Avoid layout shifts when images load.
+- Ensure the site remains responsive on an ordinary laptop.
+
+## 25. Functionality requirements
+
+After redesign, test:
+
+- Navigation.
+- Workspace opening.
+- Business switcher.
+- Search.
+- Notifications.
+- Business data entry.
+- Saving and editing.
+- My Market.
+- AI Assistant.
+- Charts.
+- Existing sample-business interactions.
+- Baseline versus suggested-action toggle.
+- Authentication.
+- API connections.
+- Mobile navigation.
+
+All existing features must remain functional.
+
+## 26. Exact acceptance criteria
+
+I want you to evaluate the result against the following deliverables.
+
+DELIVERABLE 1 — Landing page:
+
+The first screen must have:
+- New typography.
+- Defined dark background.
+- Contextual photography.
+- A layered financial product visualization.
+- Floating insight cards.
+- Visible and functional motion.
+- Clearly differentiated CTAs.
+
+DELIVERABLE 2 — How it works:
+
+Three visually distinct steps with connecting animated graphics.
+
+DELIVERABLE 3 — Industry showcase:
+
+Three high-quality photographs of Indian retail, restaurant and apparel businesses.
+
+DELIVERABLE 4 — Workspace:
+
+Redesigned sidebar, header, spacing, typography and dashboard surfaces.
+
+DELIVERABLE 5 — Populated dashboard:
+
+Four KPI cards, financial trend visualization, expense breakdown, waterfall chart and insight panel, using actual available data.
+
+DELIVERABLE 6 — Empty dashboard:
+
+Two-column guided empty state, custom isometric shop illustration, clearly visible CTA and three benefit previews.
+
+DELIVERABLE 7 — My Business:
+
+Well-organized information and financial management interface.
+
+DELIVERABLE 8 — My Market:
+
+Modern comparison and market intelligence interface.
+
+DELIVERABLE 9 — AI Assistant:
+
+Premium, structured business-advisor interface.
+
+DELIVERABLE 10 — Responsive experience:
+
+Working desktop, tablet and mobile layouts.
+
+---
+
+# PART P — IMPLEMENTATION INSTRUCTIONS
+
+## 27. Execute the work in this sequence
+
+PHASE 1:
+Audit the existing codebase and map all existing functional components.
+
+PHASE 2:
+Implement the complete color, typography, spacing, radius, shadow and motion token system.
+
+PHASE 3:
+Redesign the landing page exactly as specified.
+
+PHASE 4:
+Create and integrate the specified contextual photographs and custom illustration.
+
+PHASE 5:
+Redesign the application shell and business overview dashboard.
+
+PHASE 6:
+Implement the empty-state and populated-state compositions.
+
+PHASE 7:
+Redesign My Business, My Market and AI Assistant.
+
+PHASE 8:
+Implement the specified animations, interactions and chart transitions.
+
+PHASE 9:
+Test all routes, API integrations, forms and interactions.
+
+PHASE 10:
+Check the running application at these viewport sizes:
+
+- 1440 × 900 desktop.
+- 1280 × 800 laptop.
+- 768 × 1024 tablet.
+- 390 × 844 mobile.
+
+Take screenshots and inspect the actual visual outcome. Correct clipping, unbalanced spacing, missing assets, poor typography, unfinished sections and inconsistent components.
+
+Do not stop after implementing the landing page.
+
+Do not stop after creating the design tokens.
+
+Do not report that the design is complete if the workspace remains unchanged.
+
+## FINAL EXPECTATION
+
+I am not looking for a website that merely contains modern colors, rounded cards and a few animations.
+
+I am looking for a complete and recognizable product experience.
+
+When someone visits LocalBiz AI, the landing page should communicate a premium, intelligent and sophisticated business product.
+
+When someone opens the workspace, the interface should feel like an actual business command center.
+
+When someone enters financial data, the charts should make the business performance understandable.
+
+When someone receives an AI recommendation, the information should feel structured, useful and actionable.
+
+The visual identity, image selection, graphic composition, typography, motion and dashboard structure must follow the exact instructions in this document.
+
+**DO NOT SUBSTITUTE THESE SPECIFICATIONS WITH YOUR OWN GENERIC DESIGN INTERPRETATION.**
+
+Use your engineering judgment to implement them within the existing architecture, but do not independently change the chosen design direction.
+
+Most importantly, implement the changes in the actual running application rather than returning a design plan.
+
+At the end, provide:
+1. Summary of completed redesign work.
+2. Pages and components updated.
+3. Images and graphics implemented.
+4. Animations implemented.
+5. Existing functionality preserved.
+6. Any incomplete items or technical limitations.
+
+The final result must be visible, functional, responsive and visually consistent.

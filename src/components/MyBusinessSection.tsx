@@ -1,18 +1,8 @@
 import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Legend,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip as RechartsTooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
-import { Download, Plus, Printer, Trash2 } from 'lucide-react';
+import { CalendarDays, Download, Pencil, PieChart, Plus, Printer, Store, Trash2 } from 'lucide-react';
+import retailImg from '../assets/images/industry_retail_store_1797591783086.jpg';
+import restaurantImg from '../assets/images/industry_restaurant_cafe_1797591782839.jpg';
+import apparelImg from '../assets/images/industry_apparel_shop_1797591809557.jpg';
 import type {
   AnalysisResult,
   BusinessProfile,
@@ -20,7 +10,6 @@ import type {
   MonthlyKpiRecord,
 } from '../types/business';
 import { BusinessTab, markHealthViewed } from '../routing/routes';
-import { CHART_SERIES } from '../styles/tokens';
 import {
   formatCurrency,
   formatCurrencyCompact,
@@ -31,9 +20,14 @@ import {
 } from '../utils/formatters';
 import { downloadBusinessReportPDF } from '../utils/pdfReportGenerator';
 import {
+  CostShareChart,
+  ProfitWaterfallChart,
+  TrendLineChart,
+  type WaterfallStep,
+} from './charts';
+import {
   Badge,
   Button,
-  Card,
   ChartWrapper,
   CurrencyField,
   DataTable,
@@ -50,12 +44,7 @@ import {
   Skeleton,
   Tabs,
 } from './ds';
-import {
-  EmptyStateArtwork,
-  FinancialCompositionGraphic,
-  ReportCoverGraphic,
-  ReportPublicationSeal,
-} from './graphics/LocalBizVisuals';
+import { Reveal, StaggerGroup, StaggerItem } from './motion';
 
 const GrowthSimulatorPage = lazy(() =>
   import('./GrowthSimulatorPage').then((m) => ({ default: m.GrowthSimulatorPage }))
@@ -89,6 +78,20 @@ const EXPENSE_CATEGORIES: Array<FinancialLedgerEntry['category']> = [
   'Utilities & Other',
 ];
 
+function getCategoryPhoto(category?: string, industry?: string): string | null {
+  const haystack = `${category || ''} ${industry || ''}`;
+  if (/apparel|cloth|fashion|boutique|garment|textile|saree|footwear/i.test(haystack)) {
+    return apparelImg;
+  }
+  if (/restaurant|cafe|café|food|bakery|dining|coffee|kitchen|beverage/i.test(haystack)) {
+    return restaurantImg;
+  }
+  if (/retail|grocery|store|shop|supermarket|mart|kirana|electronics|general|pharmacy/i.test(haystack)) {
+    return retailImg;
+  }
+  return null;
+}
+
 export const MyBusinessSection: React.FC<MyBusinessSectionProps> = ({
   activeTab,
   onChangeTab,
@@ -108,6 +111,10 @@ export const MyBusinessSection: React.FC<MyBusinessSectionProps> = ({
     Boolean(profile.isDemo) ||
     financials.hasCoreFinancials ||
     kpis.length > 0;
+
+  const [overviewChart, setOverviewChart] = useState<'trend' | 'waterfall'>(() =>
+    kpis.length >= 2 ? 'trend' : 'waterfall'
+  );
 
   // Mark step 3 (viewed health score) when user visits Health & SWOT
   useEffect(() => {
@@ -151,7 +158,13 @@ export const MyBusinessSection: React.FC<MyBusinessSectionProps> = ({
     setEditStaff(profile.employeeExpenses ? String(profile.employeeExpenses) : '');
     setEditMkt(profile.monthlyMarketingBudget ? String(profile.monthlyMarketingBudget) : '');
     setEditOther(profile.otherOperatingCosts ? String(profile.otherOperatingCosts) : '');
-  }, [profile.id, profile.monthlyRent, profile.employeeExpenses, profile.monthlyMarketingBudget, profile.otherOperatingCosts]);
+  }, [
+    profile.id,
+    profile.monthlyRent,
+    profile.employeeExpenses,
+    profile.monthlyMarketingBudget,
+    profile.otherOperatingCosts,
+  ]);
 
   // Inline ledger quick-add state
   const [lDate, setLDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -182,7 +195,6 @@ export const MyBusinessSection: React.FC<MyBusinessSectionProps> = ({
         ? kpis.map((k, i) => (i === existingIdx ? { ...record, id: k.id } : k))
         : [...kpis, record];
 
-    // Also keep baseline profile numbers synced with the newest logged month
     const latest = nextKpis[nextKpis.length - 1];
     const updatedProfile: BusinessProfile = {
       ...profile,
@@ -213,7 +225,9 @@ export const MyBusinessSection: React.FC<MyBusinessSectionProps> = ({
         advertisingExpenditure: m,
         otherOperatingCosts: o,
         monthlyOperatingExpenses:
-          sum > 0 ? Math.max(sum, profile.monthlyOperatingExpenses ?? 0) : profile.monthlyOperatingExpenses,
+          sum > 0
+            ? Math.max(sum, profile.monthlyOperatingExpenses ?? 0)
+            : profile.monthlyOperatingExpenses,
       },
       'Expense breakdown updated'
     );
@@ -243,24 +257,24 @@ export const MyBusinessSection: React.FC<MyBusinessSectionProps> = ({
     setLNotes('');
   };
 
-  // Chart data
   const trendData = useMemo(
     () =>
       kpis.map((k) => ({
-        month: k.monthLabel,
+        label: k.monthLabel,
         revenue: k.revenue,
         expenses: k.expenses,
         profit: k.revenue - k.expenses,
-        customers: k.customers ?? 0,
       })),
     [kpis]
   );
 
   const trendFindingTitle = useMemo(() => {
-    if (trendData.length === 0) return 'Log your first month to view revenue and profit';
+    if (trendData.length === 0) return 'Log your first month to view sales and profit';
     if (trendData.length === 1) {
       const only = trendData[0];
-      return `Single month logged (${only.month}): ${formatCurrencyCompact(only.profit, currency)} ${only.profit >= 0 ? 'profit' : 'loss'} on ${formatCurrencyCompact(only.revenue, currency)} sales`;
+      return `${only.label}: ${formatCurrencyCompact(only.profit, currency)} ${
+        only.profit >= 0 ? 'profit' : 'loss'
+      } on ${formatCurrencyCompact(only.revenue, currency)} sales`;
     }
     const first = trendData[0];
     const last = trendData[trendData.length - 1];
@@ -268,31 +282,56 @@ export const MyBusinessSection: React.FC<MyBusinessSectionProps> = ({
     const expGrowth = first.expenses > 0 ? (last.expenses - first.expenses) / first.expenses : 0;
     const revGrowth = first.revenue > 0 ? (last.revenue - first.revenue) / first.revenue : 0;
     if (revUp && last.profit < first.profit) {
-      return `Expenses grew faster than revenue across ${trendData.length} months`;
+      return `Expenses grew faster than sales across ${trendData.length} months`;
     }
     if (last.profit > first.profit && revUp) {
-      return `Both revenue and profit rose across ${trendData.length} months`;
+      return `Both sales and profit rose across ${trendData.length} months`;
     }
     if (expGrowth > revGrowth + 0.05) {
       return `Costs climbed faster than sales over ${trendData.length} months`;
     }
-    return `Monthly revenue, expenses, and profit over ${trendData.length} months`;
+    return `Sales, costs, and profit over ${trendData.length} months`;
   }, [trendData, currency]);
 
   const expenseBreakdown = useMemo(() => {
     const rev = financials.monthlyRevenue || 0;
-    const rows: Array<{ name: string; amount: number; type: string; color: string }> = [
-      { name: 'Rent', amount: financials.monthlyRent ?? 0, type: 'Fixed', color: CHART_SERIES[0] },
-      { name: 'Staff pay', amount: financials.employeeExpenses ?? 0, type: 'Fixed', color: CHART_SERIES[4] },
-      { name: 'Marketing', amount: financials.monthlyMarketingBudget ?? 0, type: 'Variable', color: CHART_SERIES[3] },
-      { name: 'Other / stock', amount: financials.otherOperatingCosts ?? 0, type: 'Variable', color: CHART_SERIES[2] },
+    const rows: Array<{
+      name: string;
+      shortLabel: string;
+      amount: number;
+      type: string;
+      tone: 'navy' | 'amber' | 'teal' | 'slate';
+    }> = [
+      { name: 'Rent', shortLabel: 'Rent', amount: financials.monthlyRent ?? 0, type: 'Fixed', tone: 'navy' },
+      {
+        name: 'Staff pay',
+        shortLabel: 'Staff',
+        amount: financials.employeeExpenses ?? 0,
+        type: 'Fixed',
+        tone: 'navy',
+      },
+      {
+        name: 'Marketing',
+        shortLabel: 'Marketing',
+        amount: financials.monthlyMarketingBudget ?? 0,
+        type: 'Variable',
+        tone: 'amber',
+      },
+      {
+        name: 'Other / stock',
+        shortLabel: 'Stock/other',
+        amount: financials.otherOperatingCosts ?? 0,
+        type: 'Variable',
+        tone: 'amber',
+      },
     ];
     if (financials.unallocatedOperatingCost > 0) {
       rows.push({
         name: 'Unassigned costs',
+        shortLabel: 'Other',
         amount: financials.unallocatedOperatingCost,
         type: 'Unspecified',
-        color: '#94A3B8',
+        tone: 'slate',
       });
     }
     return rows
@@ -304,14 +343,25 @@ export const MyBusinessSection: React.FC<MyBusinessSectionProps> = ({
       .sort((a, b) => b.amount - a.amount);
   }, [financials]);
 
-  const fixedCostTotal =
-    financials.estimatedFixedCosts ??
-    (financials.monthlyRent ?? 0) + (financials.employeeExpenses ?? 0);
   const totalOperatingExpenses = financials.monthlyOperatingExpenses ?? 0;
-  const variableCostTotal = Math.max(0, totalOperatingExpenses - fixedCostTotal);
   const surplusAmount =
     financials.grossOperatingSurplus ?? (financials.monthlyRevenue ?? 0) - totalOperatingExpenses;
   const compositionUnitLabel = currency === 'INR' ? '₹100' : '100 units';
+
+  const waterfallSteps = useMemo<WaterfallStep[]>(() => {
+    const rev = financials.monthlyRevenue ?? 0;
+    if (rev <= 0) return [];
+    const steps: WaterfallStep[] = [{ label: 'Sales', amount: rev, kind: 'start' }];
+    if (expenseBreakdown.length > 0) {
+      for (const row of expenseBreakdown) {
+        steps.push({ label: row.shortLabel, amount: row.amount, kind: 'subtract' });
+      }
+    } else if (totalOperatingExpenses > 0) {
+      steps.push({ label: 'Expenses', amount: totalOperatingExpenses, kind: 'subtract' });
+    }
+    steps.push({ label: 'Profit', amount: surplusAmount, kind: 'total' });
+    return steps;
+  }, [financials.monthlyRevenue, expenseBreakdown, totalOperatingExpenses, surplusAmount]);
 
   const expenseFindingTitle = useMemo(() => {
     if (expenseBreakdown.length === 0) return 'No cost breakdown entered yet';
@@ -333,9 +383,9 @@ export const MyBusinessSection: React.FC<MyBusinessSectionProps> = ({
 
   const periodLabel =
     trendData.length >= 2
-      ? `${trendData[0].month} – ${trendData[trendData.length - 1].month}`
+      ? `${trendData[0].label} – ${trendData[trendData.length - 1].label}`
       : trendData.length === 1
-        ? trendData[0].month
+        ? trendData[0].label
         : 'Current baseline';
 
   const provVariant = profile.isDemo ? 'sample' : 'entered';
@@ -353,42 +403,167 @@ export const MyBusinessSection: React.FC<MyBusinessSectionProps> = ({
   const renderLocked = (tabName: string) => (
     <LockedStepCard
       title={`Add at least one month of numbers to view ${tabName}`}
-      reason="Enter your monthly sales and expenses once—even rough totals—so calculations stay grounded in your shop."
+      reason="Enter your monthly sales and expenses once — even rough totals — so calculations stay grounded in your shop."
       actionLabel="Log a month"
       onAction={() => setMonthModalOpen(true)}
     />
   );
 
+  const activeOverviewMode =
+    trendData.length === 0 && waterfallSteps.length > 0 ? 'waterfall' : overviewChart;
+
   return (
-    <div className="space-y-6 ds-enter">
+    <div className="space-y-8 ds-enter text-left">
       <SectionHeader
-        eyebrow="My Business"
         title="My Business"
-        description="Financial performance and reports."
-        whyItMatters="Start with Overview to log a month, then step left to right through Revenue, Expenses, and Profitability."
+        description={`Monthly numbers, cost splits, unit economics, and printable reports for ${profile.businessName}.`}
         action={
           activeTab !== 'reports' ? (
             <Button variant="primary" onClick={() => setMonthModalOpen(true)}>
-              <Plus className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+              <Plus className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
               <span>Log a month</span>
             </Button>
           ) : (
             <div className="flex items-center gap-2">
               <Button variant="secondary" onClick={() => window.print()}>
-                <Printer className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                <Printer className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
                 <span>Print</span>
               </Button>
               <Button
                 variant="primary"
                 onClick={() => downloadBusinessReportPDF(profile, analysis)}
               >
-                <Download className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                <Download className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
                 <span>Download PDF</span>
               </Button>
             </div>
           )
         }
       />
+
+      {/* 3-card real operational status strip (matches Stitch 04 — zero fake integrations) */}
+      {(() => {
+        const categoryPhoto = getCategoryPhoto(profile.category, profile.industry);
+        const healthTone =
+          healthScore.overallScore >= 70
+            ? 'bg-[#E5F4F0] text-[#006B5F]'
+            : healthScore.overallScore >= 45
+              ? 'bg-[#FFEEDF] text-[#835416]'
+              : 'bg-[#FDECEC] text-[#BA1A1A]';
+        return (
+          <section aria-label="Business profile summary">
+            <StaggerGroup immediate stagger={0.08} className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {/* Card 1: Store identity + Health score */}
+              <StaggerItem className="min-w-0 h-full">
+                <div className="h-full rounded-[16px] border border-[#E2E5DF] bg-white p-5 ds-elevation-sm card-lifted-hover flex items-center justify-between gap-3 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => onNavigatePath('/settings/profile')}
+                    className="flex items-center gap-3.5 min-w-0 flex-1 text-left cursor-pointer group"
+                  >
+                    <div className="w-12 h-12 rounded-[10px] overflow-hidden shrink-0 border border-[#E2E5DF] bg-[#EAECE6] flex items-center justify-center">
+                      {categoryPhoto ? (
+                        <img
+                          src={categoryPhoto}
+                          alt={`${profile.category} storefront`}
+                          loading="lazy"
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover transition-transform duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.035]"
+                        />
+                      ) : (
+                        <Store className="w-5 h-5 text-[#545F6C]" strokeWidth={1.6} aria-hidden="true" />
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[15px] font-semibold text-[#0C1420] truncate group-hover:text-[#006B5F] transition-colors">
+                        {profile.businessName}
+                      </div>
+                      <div className="text-[12.5px] text-[#545F6C] truncate mt-0.5">
+                        {profile.location || profile.category}
+                      </div>
+                    </div>
+                  </button>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className={`inline-flex items-center rounded-full px-2.5 py-1 font-mono text-[11px] font-semibold tabular-nums whitespace-nowrap ${healthTone}`}>
+                      {healthScore.overallScore}/100
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onNavigatePath('/settings/profile')}
+                      aria-label="Edit business profile"
+                      className="w-8 h-8 rounded-[8px] border border-[#E2E5DF] text-[#545F6C] hover:text-[#0C1420] hover:bg-[#F5F6F2] inline-flex items-center justify-center cursor-pointer transition-colors duration-[160ms]"
+                    >
+                      <Pencil className="w-3.5 h-3.5" strokeWidth={1.6} aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              </StaggerItem>
+
+              {/* Card 2: Monthly KPI Log */}
+              <StaggerItem className="min-w-0 h-full">
+                <button
+                  type="button"
+                  onClick={() => setMonthModalOpen(true)}
+                  className="w-full h-full rounded-[16px] border border-[#E2E5DF] bg-white p-5 ds-elevation-sm card-lifted-hover flex items-center justify-between gap-3 text-left cursor-pointer min-w-0"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <span className="w-11 h-11 rounded-[10px] bg-[#E5F4F0] text-[#006B5F] inline-flex items-center justify-center shrink-0">
+                      <CalendarDays className="w-5 h-5" strokeWidth={1.7} aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-[14.5px] font-semibold text-[#0C1420] truncate">
+                        Monthly KPI Log
+                      </div>
+                      <div className="text-[12.5px] text-[#545F6C] truncate mt-0.5 tabular-nums">
+                        {kpis.length} {kpis.length === 1 ? 'month' : 'months'} · {ledgerEntries.length}{' '}
+                        {ledgerEntries.length === 1 ? 'entry' : 'entries'}
+                      </div>
+                    </div>
+                  </div>
+                  <span
+                    className={`inline-flex items-center rounded-full px-2.5 py-1 font-mono text-[11px] font-semibold whitespace-nowrap shrink-0 ${
+                      kpis.length > 0
+                        ? 'bg-[#E5F4F0] text-[#006B5F]'
+                        : 'bg-[#FFEEDF] text-[#835416]'
+                    }`}
+                  >
+                    {kpis.length > 0 ? 'Active' : 'Baseline'}
+                  </span>
+                </button>
+              </StaggerItem>
+
+              {/* Card 3: Cost Split */}
+              <StaggerItem className="min-w-0 h-full">
+                <button
+                  type="button"
+                  onClick={() => hasNumbers ? onChangeTab('expenses') : setMonthModalOpen(true)}
+                  className="w-full h-full rounded-[16px] border border-[#E2E5DF] bg-white p-5 ds-elevation-sm card-lifted-hover flex items-center justify-between gap-3 text-left cursor-pointer min-w-0"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <span className="w-11 h-11 rounded-[10px] bg-[#FFEEDF] text-[#835416] inline-flex items-center justify-center shrink-0">
+                      <PieChart className="w-5 h-5" strokeWidth={1.7} aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-[14.5px] font-semibold text-[#0C1420] truncate">
+                        Cost Split
+                      </div>
+                      <div className="text-[12.5px] text-[#545F6C] truncate mt-0.5 tabular-nums">
+                        {expenseBreakdown.length}{' '}
+                        {expenseBreakdown.length === 1 ? 'category' : 'categories'} tracked
+                      </div>
+                    </div>
+                  </div>
+                  <span className="inline-flex items-center rounded-full px-2.5 py-1 bg-[#F5F6F2] border border-[#E2E5DF] text-[#17222D] font-mono text-[11px] font-semibold tabular-nums whitespace-nowrap shrink-0">
+                    {financials.expenseRatioPct !== null
+                      ? formatPercent(financials.expenseRatioPct)
+                      : 'Unassigned'}
+                  </span>
+                </button>
+              </StaggerItem>
+            </StaggerGroup>
+          </section>
+        );
+      })()}
 
       <Tabs
         ariaLabel="My Business sections"
@@ -399,178 +574,291 @@ export const MyBusinessSection: React.FC<MyBusinessSectionProps> = ({
 
       {/* TAB 1: OVERVIEW */}
       {activeTab === 'overview' && (
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <MetricTile
-              label="Monthly revenue"
-              glossaryKey="revenue"
-              value={formatCurrency(financials.monthlyRevenue, currency)}
-              provenance={{ variant: provVariant }}
-            />
-            <MetricTile
-              label="Monthly expenses"
-              glossaryKey="expenses"
-              value={formatCurrency(financials.monthlyOperatingExpenses, currency)}
-              provenance={{ variant: provVariant }}
-            />
-            <MetricTile
-              label="Operating profit"
-              glossaryKey="profit"
-              value={formatCurrency(financials.grossOperatingSurplus, currency)}
-              valueTone={
-                financials.grossOperatingSurplus === null
-                  ? 'default'
-                  : financials.isDeficit
-                    ? 'negative'
-                    : 'positive'
-              }
-              provenance={{ variant: calcVariant }}
-            />
-            <MetricTile
-              label="Break-even sales"
-              glossaryKey="breakEven"
-              value={formatCurrency(financials.estimatedBreakEvenRevenue, currency, 'Need cost split')}
-              subtext={
-                financials.estimatedBreakEvenRevenue && financials.monthlyRevenue
-                  ? financials.monthlyRevenue >= financials.estimatedBreakEvenRevenue
-                    ? 'Above break-even'
-                    : 'Below break-even'
-                  : 'Add rent & staff split'
-              }
-              provenance={{ variant: financials.estimatedBreakEvenRevenue ? 'estimate' : 'neutral', label: financials.estimatedBreakEvenRevenue ? 'Estimate' : 'Missing' }}
-            />
-          </div>
-
-          {(financials.monthlyRevenue ?? 0) > 0 && (
-            <Card padding="md" className="space-y-2.5">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="type-card text-[#10131B]">
-                  Where each {compositionUnitLabel} of sales goes
-                </h2>
-                <span className="type-meta text-[#575E6B]">Current monthly baseline</span>
-              </div>
-              <FinancialCompositionGraphic
-                revenue={financials.monthlyRevenue ?? 0}
-                fixedCosts={fixedCostTotal}
-                variableCosts={variableCostTotal}
-                surplus={surplusAmount}
-                unitLabel={compositionUnitLabel}
-                className="max-w-[680px]"
+        <div className="space-y-8">
+          <StaggerGroup stagger={0.08} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <StaggerItem className="h-full">
+              <MetricTile
+                label="Monthly sales"
+                glossaryKey="revenue"
+                value={formatCurrency(financials.monthlyRevenue, currency)}
+                provenance={{ variant: provVariant }}
               />
-            </Card>
-          )}
+            </StaggerItem>
+            <StaggerItem className="h-full">
+              <MetricTile
+                label="Monthly expenses"
+                glossaryKey="expenses"
+                value={formatCurrency(financials.monthlyOperatingExpenses, currency)}
+                provenance={{ variant: provVariant }}
+              />
+            </StaggerItem>
+            <StaggerItem className="h-full">
+              <MetricTile
+                label="Operating profit"
+                glossaryKey="profit"
+                value={formatCurrency(financials.grossOperatingSurplus, currency)}
+                valueTone={
+                  financials.grossOperatingSurplus === null
+                    ? 'default'
+                    : financials.isDeficit
+                      ? 'negative'
+                      : 'positive'
+                }
+                provenance={{ variant: calcVariant }}
+              />
+            </StaggerItem>
+            <StaggerItem className="h-full">
+              <MetricTile
+                label="Break-even sales"
+                glossaryKey="breakEven"
+                value={formatCurrency(financials.estimatedBreakEvenRevenue, currency, 'Need cost split')}
+                subtext={
+                  financials.estimatedBreakEvenRevenue && financials.monthlyRevenue
+                    ? financials.monthlyRevenue >= financials.estimatedBreakEvenRevenue
+                      ? 'Above break-even'
+                      : 'Below break-even'
+                    : 'Add rent & staff split'
+                }
+                provenance={{
+                  variant: financials.estimatedBreakEvenRevenue ? 'estimate' : 'neutral',
+                  label: financials.estimatedBreakEvenRevenue ? 'Estimate' : 'Missing',
+                }}
+              />
+            </StaggerItem>
+          </StaggerGroup>
 
-          <ChartWrapper
-            findingTitle={trendFindingTitle}
-            period={periodLabel}
-            source={profile.isDemo ? 'Sample data' : 'Entered by you & Calculated'}
+          <Reveal>
+            <ChartWrapper
+            findingTitle={
+              activeOverviewMode === 'waterfall' && waterfallSteps.length > 0
+                ? `How ${formatCurrencyCompact(financials.monthlyRevenue ?? 0, currency)} in sales turns into ${formatCurrencyCompact(surplusAmount, currency)} profit`
+                : trendFindingTitle
+            }
+            period={activeOverviewMode === 'waterfall' ? 'Current monthly baseline' : periodLabel}
+            source={profile.isDemo ? 'Sample data' : 'Entered by you · Calculated'}
             provenanceVariant={calcVariant}
-            footnote="Profit shown is revenue minus operating expenses. Does not deduct income tax, GST, or loan EMIs unless entered in expenses."
+            footnote="Profit is sales minus operating expenses. Income tax, GST, and loan EMIs are excluded unless entered as expenses."
+            action={
+              trendData.length > 0 && waterfallSteps.length > 0 ? (
+                <div className="flex items-center gap-4 text-[13px]" role="tablist" aria-label="Overview chart view">
+                  {(
+                    [
+                      { id: 'trend', label: 'Monthly trend' },
+                      { id: 'waterfall', label: `Where ${compositionUnitLabel} goes` },
+                    ] as const
+                  ).map((opt) => {
+                    const active = activeOverviewMode === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setOverviewChart(opt.id)}
+                        className={`pb-0.5 border-b cursor-pointer transition-colors duration-150 ${
+                          active
+                            ? 'border-[#0C1420] text-[#0C1420] font-semibold'
+                            : 'border-transparent text-[#566374] hover:text-[#17222D]'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : undefined
+            }
           >
-            {trendData.length === 0 ? (
+            {trendData.length === 0 && waterfallSteps.length === 0 ? (
               <EmptyState
-                illustration={<EmptyStateArtwork />}
                 title="No months logged yet"
-                description="Click Log a month above to record your first month of sales and expenses."
+                description="Select Log a month above to record your first month of sales and expenses."
                 actionLabel="Log your first month"
                 onAction={() => setMonthModalOpen(true)}
               />
+            ) : activeOverviewMode === 'waterfall' && waterfallSteps.length > 0 ? (
+              <ProfitWaterfallChart steps={waterfallSteps} currency={currency} height={240} />
             ) : (
-              <div className="h-[280px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={trendData} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
-                    <CartesianGrid stroke="#E7E9EE" strokeDasharray="3 3" vertical={false} />
-                    <XAxis dataKey="month" tick={{ fontSize: 12, fill: '#575E6B' }} />
-                    <YAxis
-                      tick={{ fontSize: 12, fill: '#575E6B' }}
-                      tickFormatter={(v) => formatCurrencyCompact(Number(v), currency)}
-                      width={72}
-                    />
-                    <RechartsTooltip
-                      formatter={(val: unknown) => formatCurrency(Number(val), currency)}
-                    />
-                    <Legend wrapperStyle={{ fontSize: 12 }} />
-                    <Line
-                      type="monotone"
-                      dataKey="revenue"
-                      name="Revenue"
-                      stroke={CHART_SERIES[0]}
-                      strokeWidth={2}
-                      dot={{ r: 3 }}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="expenses"
-                      name="Expenses"
-                      stroke={CHART_SERIES[2]}
-                      strokeWidth={2}
-                      dot={{ r: 3 }}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="profit"
-                      name="Profit"
-                      stroke={CHART_SERIES[1]}
-                      strokeWidth={2.5}
-                      dot={{ r: 3.5 }}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
+              <TrendLineChart data={trendData} currency={currency} height={250} />
             )}
-          </ChartWrapper>
+            </ChartWrapper>
+          </Reveal>
 
-          <div className="space-y-2">
-            <h2 className="ds-section-title text-[#10131B]">Monthly log</h2>
-            <DataTable
-              caption="Logged monthly revenue, expenses, and profit"
-              emptyMessage="No monthly rows recorded yet."
-              rows={[...kpis].reverse()}
-              rowKey={(r) => r.id}
-              columns={[
-                { key: 'month', header: 'Month', sortable: true, sortValue: (r) => r.monthLabel, render: (r) => r.monthLabel },
-                { key: 'rev', header: 'Revenue', align: 'right', sortable: true, sortValue: (r) => r.revenue, render: (r) => formatCurrency(r.revenue, currency) },
-                { key: 'exp', header: 'Expenses', align: 'right', sortable: true, sortValue: (r) => r.expenses, render: (r) => formatCurrency(r.expenses, currency) },
-                {
-                  key: 'profit',
-                  header: 'Profit',
-                  align: 'right',
-                  sortable: true,
-                  sortValue: (r) => r.revenue - r.expenses,
-                  render: (r) => {
-                    const p = r.revenue - r.expenses;
-                    return (
-                      <span className={p < 0 ? 'text-[#B42318] font-semibold' : 'text-[#067647] font-semibold'}>
-                        {formatCurrency(p, currency)}
-                      </span>
-                    );
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <Reveal delay={0} className="lg:col-span-8 min-w-0">
+              <section className="space-y-3 min-w-0">
+              <div className="flex items-baseline justify-between gap-2">
+                <h2 className="text-[18px] font-semibold tracking-[-0.01em] text-[#0C1420]">
+                  Monthly log
+                </h2>
+                <span className="text-[12.5px] text-[#545F6C]">
+                  {kpis.length} recorded {kpis.length === 1 ? 'month' : 'months'}
+                </span>
+              </div>
+              <DataTable
+                caption="Logged monthly sales, expenses, and profit"
+                emptyMessage="No monthly rows recorded yet."
+                rows={[...kpis].reverse()}
+                rowKey={(r) => r.id}
+                columns={[
+                  { key: 'month', header: 'Month', sortValue: (r) => r.monthLabel, render: (r) => <span className="font-medium text-[#0C1420]">{r.monthLabel}</span> },
+                  { key: 'rev', header: 'Sales', align: 'right', sortValue: (r) => r.revenue, render: (r) => <span className="font-mono text-[13px]">{formatCurrency(r.revenue, currency)}</span> },
+                  { key: 'exp', header: 'Expenses', align: 'right', sortValue: (r) => r.expenses, render: (r) => <span className="font-mono text-[13px] text-[#545F6C]">{formatCurrency(r.expenses, currency)}</span> },
+                  {
+                    key: 'profit',
+                    header: 'Profit',
+                    align: 'right',
+                    sortValue: (r) => r.revenue - r.expenses,
+                    render: (r) => {
+                      const p = r.revenue - r.expenses;
+                      return (
+                        <span className={`font-mono text-[13px] font-semibold ${p < 0 ? 'text-[#BA1A1A]' : 'text-[#006B5F]'}`}>
+                          {formatCurrency(p, currency)}
+                        </span>
+                      );
+                    },
                   },
-                },
-                {
-                  key: 'margin',
-                  header: 'Margin',
-                  align: 'right',
-                  render: (r) =>
-                    r.revenue > 0 ? formatPercent(((r.revenue - r.expenses) / r.revenue) * 100) : '—',
-                },
-                {
-                  key: 'cust',
-                  header: 'Customers',
-                  align: 'right',
-                  render: (r) => (r.customers !== null ? formatNumber(r.customers) : '—'),
-                },
-                {
-                  key: 'prov',
-                  header: 'Source',
-                  render: () => <Badge variant={provVariant} />,
-                },
-              ]}
-            />
+                  {
+                    key: 'margin',
+                    header: 'Margin',
+                    align: 'right',
+                    sortValue: (r) => (r.revenue > 0 ? ((r.revenue - r.expenses) / r.revenue) * 100 : -999),
+                    render: (r) => {
+                      if (r.revenue <= 0) return '—';
+                      const m = ((r.revenue - r.expenses) / r.revenue) * 100;
+                      const pill =
+                        m >= 18
+                          ? 'bg-[#E5F4F0] text-[#006B5F]'
+                          : m >= 10
+                            ? 'bg-[#FFEEDF] text-[#835416]'
+                            : 'bg-[#FDECEC] text-[#BA1A1A]';
+                      return (
+                        <span className={`inline-flex rounded-full px-2.5 py-0.5 font-mono text-[11.5px] font-semibold tabular-nums ${pill}`}>
+                          {formatPercent(m)}
+                        </span>
+                      );
+                    },
+                  },
+                ]}
+              />
+              </section>
+            </Reveal>
+
+            {/* Unit Economics card (matches Stitch 04 right column — strictly calculated) */}
+            <Reveal delay={0.08} className="lg:col-span-4 min-w-0">
+              <aside className="space-y-3 min-w-0">
+              <h2 className="text-[18px] font-semibold tracking-[-0.01em] text-[#0C1420]">
+                Unit Economics
+              </h2>
+              <div className="rounded-[16px] border border-[#E2E5DF] bg-white px-5 py-1.5 ds-elevation-sm divide-y divide-[#EAECE6]">
+                <div className="py-4 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-[12.5px] text-[#545F6C]">Rent-to-Revenue</div>
+                    <div className="font-mono text-[20px] font-semibold text-[#0C1420] tabular-nums mt-0.5">
+                      {financials.rentToRevenuePct !== null ? formatPercent(financials.rentToRevenuePct) : '—'}
+                    </div>
+                  </div>
+                  <span
+                    className={`inline-flex rounded-full px-2.5 py-1 font-mono text-[11px] font-medium whitespace-nowrap ${
+                      financials.rentToRevenuePct === null
+                        ? 'bg-[#F5F6F2] text-[#545F6C]'
+                        : financials.rentToRevenuePct <= 15
+                          ? 'bg-[#E5F4F0] text-[#006B5F]'
+                          : financials.rentToRevenuePct <= 22
+                            ? 'bg-[#FFEEDF] text-[#835416]'
+                            : 'bg-[#FDECEC] text-[#BA1A1A]'
+                    }`}
+                  >
+                    {financials.rentToRevenuePct === null
+                      ? 'Add rent'
+                      : financials.rentToRevenuePct <= 15
+                        ? 'Healthy (≤15%)'
+                        : financials.rentToRevenuePct <= 22
+                          ? 'Moderate'
+                          : 'High share'}
+                  </span>
+                </div>
+
+                <div className="py-4 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-[12.5px] text-[#545F6C]">
+                      Revenue per Staff
+                      {profile.employees ? ` (${profile.employees})` : ''}
+                    </div>
+                    <div className="font-mono text-[20px] font-semibold text-[#0C1420] tabular-nums mt-0.5 truncate">
+                      {financials.revenuePerEmployee !== null
+                        ? formatCurrency(financials.revenuePerEmployee, currency)
+                        : '—'}
+                    </div>
+                  </div>
+                  <span className="inline-flex rounded-full px-2.5 py-1 bg-[#F5F6F2] border border-[#E2E5DF] font-mono text-[11px] text-[#545F6C] whitespace-nowrap">
+                    {financials.revenuePerEmployee !== null ? 'Monthly' : 'Add team'}
+                  </span>
+                </div>
+
+                <div className="py-4 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-[12.5px] text-[#545F6C]">Break-even Sales</div>
+                    <div className="font-mono text-[20px] font-semibold text-[#0C1420] tabular-nums mt-0.5 truncate">
+                      {financials.estimatedBreakEvenRevenue !== null
+                        ? formatCurrencyCompact(financials.estimatedBreakEvenRevenue, currency)
+                        : '—'}
+                    </div>
+                  </div>
+                  <span
+                    className={`inline-flex rounded-full px-2.5 py-1 font-mono text-[11px] font-medium whitespace-nowrap ${
+                      !financials.estimatedBreakEvenRevenue || !financials.monthlyRevenue
+                        ? 'bg-[#F5F6F2] text-[#545F6C]'
+                        : financials.monthlyRevenue >= financials.estimatedBreakEvenRevenue
+                          ? 'bg-[#E5F4F0] text-[#006B5F]'
+                          : 'bg-[#FDECEC] text-[#BA1A1A]'
+                    }`}
+                  >
+                    {!financials.estimatedBreakEvenRevenue || !financials.monthlyRevenue
+                      ? 'Estimate'
+                      : financials.monthlyRevenue >= financials.estimatedBreakEvenRevenue
+                        ? 'Covered'
+                        : 'Below'}
+                  </span>
+                </div>
+
+                <div className="py-4 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-[12.5px] text-[#545F6C]">Profit Margin</div>
+                    <div className="font-mono text-[20px] font-semibold text-[#0C1420] tabular-nums mt-0.5">
+                      {financials.operatingMarginPct !== null
+                        ? formatPercent(financials.operatingMarginPct)
+                        : '—'}
+                    </div>
+                  </div>
+                  <span
+                    className={`inline-flex rounded-full px-2.5 py-1 font-mono text-[11px] font-medium whitespace-nowrap ${
+                      financials.operatingMarginPct === null
+                        ? 'bg-[#F5F6F2] text-[#545F6C]'
+                        : financials.operatingMarginPct >= 18
+                          ? 'bg-[#E5F4F0] text-[#006B5F]'
+                          : financials.operatingMarginPct >= 10
+                            ? 'bg-[#FFEEDF] text-[#835416]'
+                            : 'bg-[#FDECEC] text-[#BA1A1A]'
+                    }`}
+                  >
+                    {financials.operatingMarginPct === null
+                      ? 'No data'
+                      : financials.operatingMarginPct >= 18
+                        ? 'Healthy'
+                        : financials.operatingMarginPct >= 10
+                          ? 'Watch'
+                          : 'Tight'}
+                  </span>
+                </div>
+              </div>
+              </aside>
+            </Reveal>
           </div>
 
           <NextTabFooter
             nextLabel="Revenue"
-            hint="Inspect your sales trend, customer count, and average bill size."
+            hint="Inspect your sales trend, customer count, and average bill."
             onNext={() => onChangeTab('revenue')}
           />
         </div>
@@ -581,32 +869,41 @@ export const MyBusinessSection: React.FC<MyBusinessSectionProps> = ({
         (!hasNumbers ? (
           renderLocked('Revenue')
         ) : (
-          <div className="space-y-6">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <MetricTile
-                label="Monthly revenue"
-                glossaryKey="revenue"
-                value={formatCurrency(financials.monthlyRevenue, currency)}
-                provenance={{ variant: provVariant }}
-              />
-              <MetricTile
-                label="Customers per month"
-                value={formatNumber(financials.estimatedMonthlyCustomers)}
-                provenance={{ variant: provVariant }}
-              />
-              <MetricTile
-                label="Average bill"
-                glossaryKey="averageBill"
-                value={formatCurrency(
-                  financials.calculatedAvgTransactionValue ?? financials.reportedAvgTransactionValue,
-                  currency,
-                  'Add customer count'
-                )}
-                provenance={{ variant: financials.calculatedAvgTransactionValue ? calcVariant : provVariant }}
-              />
-            </div>
+          <div className="space-y-8">
+            <StaggerGroup immediate stagger={0.08} className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+              <StaggerItem className="h-full">
+                <MetricTile
+                  label="Monthly sales"
+                  glossaryKey="revenue"
+                  value={formatCurrency(financials.monthlyRevenue, currency)}
+                  provenance={{ variant: provVariant }}
+                />
+              </StaggerItem>
+              <StaggerItem className="h-full">
+                <MetricTile
+                  label="Customers per month"
+                  value={formatNumber(financials.estimatedMonthlyCustomers)}
+                  provenance={{ variant: provVariant }}
+                />
+              </StaggerItem>
+              <StaggerItem className="h-full">
+                <MetricTile
+                  label="Average bill"
+                  glossaryKey="averageBill"
+                  value={formatCurrency(
+                    financials.calculatedAvgTransactionValue ?? financials.reportedAvgTransactionValue,
+                    currency,
+                    'Add customer count'
+                  )}
+                  provenance={{
+                    variant: financials.calculatedAvgTransactionValue ? calcVariant : provVariant,
+                  }}
+                />
+              </StaggerItem>
+            </StaggerGroup>
 
-            <ChartWrapper
+            <Reveal>
+              <ChartWrapper
               findingTitle={
                 trendData.length >= 2
                   ? trendData[trendData.length - 1].revenue >= trendData[0].revenue
@@ -619,32 +916,24 @@ export const MyBusinessSection: React.FC<MyBusinessSectionProps> = ({
               provenanceVariant={provVariant}
             >
               {trendData.length > 0 ? (
-                <div className="h-[240px] w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={trendData}>
-                      <CartesianGrid stroke="#E7E9EE" strokeDasharray="3 3" vertical={false} />
-                      <XAxis dataKey="month" tick={{ fontSize: 12, fill: '#575E6B' }} />
-                      <YAxis
-                        tick={{ fontSize: 12, fill: '#575E6B' }}
-                        tickFormatter={(v) => formatCurrencyCompact(Number(v), currency)}
-                        width={72}
-                      />
-                      <RechartsTooltip formatter={(v: unknown) => formatCurrency(Number(v), currency)} />
-                      <Bar dataKey="revenue" name="Revenue" fill={CHART_SERIES[0]} radius={[4, 4, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
+                <TrendLineChart
+                  data={trendData}
+                  currency={currency}
+                  height={230}
+                  showProfit={false}
+                />
               ) : (
-                <p className="text-[14px] text-[#575E6B]">Log a month to plot sales bars.</p>
+                <p className="text-[15px] text-[#566374]">Log a month to plot monthly sales.</p>
               )}
-            </ChartWrapper>
+              </ChartWrapper>
+            </Reveal>
 
-            {/* Quick revenue ledger entry */}
-            <Card padding="md" className="space-y-4">
+            <Reveal>
+              <section className="rounded-[16px] border border-[#E3E8E3] bg-white p-5 sm:p-6 space-y-4">
               <div className="space-y-1">
-                <h2 className="text-[16px] font-semibold text-[#10131B]">Record a sales entry</h2>
-                <p className="text-[12px] text-[#575E6B]">
-                  Optional day-by-day or weekly sales entries (does not overwrite your monthly total).
+                <h2 className="text-[18px] font-semibold text-[#0C1420]">Record a sales entry</h2>
+                <p className="text-[13px] text-[#566374]">
+                  Optional daily or weekly entries. Does not overwrite your monthly total.
                 </p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
@@ -665,16 +954,17 @@ export const MyBusinessSection: React.FC<MyBusinessSectionProps> = ({
                   Add sales entry
                 </Button>
               </div>
-            </Card>
+              </section>
+            </Reveal>
 
             <DataTable
               emptyMessage="No individual sales entries recorded yet."
               rows={revenueLedger}
               rowKey={(r) => r.id}
               columns={[
-                { key: 'date', header: 'Date', render: (r) => r.date },
+                { key: 'date', header: 'Date', sortValue: (r) => r.date, render: (r) => r.date },
                 { key: 'notes', header: 'Note', render: (r) => r.notes || 'Sales' },
-                { key: 'amount', header: 'Amount', align: 'right', render: (r) => formatCurrency(r.amount, currency) },
+                { key: 'amount', header: 'Amount', align: 'right', sortValue: (r) => r.amount, render: (r) => formatCurrency(r.amount, currency) },
                 {
                   key: 'del',
                   header: '',
@@ -684,9 +974,9 @@ export const MyBusinessSection: React.FC<MyBusinessSectionProps> = ({
                       type="button"
                       onClick={() => onDeleteLedgerEntry(r.id)}
                       aria-label="Delete entry"
-                      className="text-[#575E6B] hover:text-[#B42318] cursor-pointer"
+                      className="text-[#566374] hover:text-[#9F3C38] cursor-pointer"
                     >
-                      <Trash2 className="w-4 h-4" strokeWidth={1.75} />
+                      <Trash2 className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
                     </button>
                   ),
                 },
@@ -695,7 +985,7 @@ export const MyBusinessSection: React.FC<MyBusinessSectionProps> = ({
 
             <NextTabFooter
               nextLabel="Expenses"
-              hint="Break down where each ₹100 of sales goes."
+              hint={`See where each ${compositionUnitLabel} of sales goes.`}
               onNext={() => onChangeTab('expenses')}
             />
           </div>
@@ -706,113 +996,91 @@ export const MyBusinessSection: React.FC<MyBusinessSectionProps> = ({
         (!hasNumbers ? (
           renderLocked('Expenses')
         ) : (
-          <div className="space-y-6">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <MetricTile
-                label="Expense ratio"
-                glossaryKey="expenseRatio"
-                value={formatPercent(financials.expenseRatioPct)}
-                subtext="Of every ₹100 in sales"
-                provenance={{ variant: calcVariant }}
-              />
-              <MetricTile
-                label="Rent share"
-                glossaryKey="rentShare"
-                value={formatPercent(financials.rentToRevenuePct)}
-                valueTone={
-                  financials.rentToRevenuePct !== null && financials.rentToRevenuePct > 20
-                    ? 'warning'
-                    : 'default'
-                }
-                provenance={{ variant: calcVariant }}
-              />
-              <MetricTile
-                label="Staff pay share"
-                glossaryKey="payrollShare"
-                value={formatPercent(financials.employeeCostToRevenuePct)}
-                provenance={{ variant: calcVariant }}
-              />
-            </div>
-
-            {(financials.monthlyRevenue ?? 0) > 0 && (
-              <Card padding="md" className="space-y-2.5">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h2 className="type-card text-[#10131B]">
-                    Cost and surplus split per {compositionUnitLabel}
-                  </h2>
-                  <span className="type-meta text-[#575E6B]">Fixed vs. variable vs. surplus</span>
-                </div>
-                <FinancialCompositionGraphic
-                  revenue={financials.monthlyRevenue ?? 0}
-                  fixedCosts={fixedCostTotal}
-                  variableCosts={variableCostTotal}
-                  surplus={surplusAmount}
-                  unitLabel={compositionUnitLabel}
-                  className="max-w-[680px]"
+          <div className="space-y-8">
+            <StaggerGroup immediate stagger={0.08} className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+              <StaggerItem className="h-full">
+                <MetricTile
+                  label="Expense ratio"
+                  glossaryKey="expenseRatio"
+                  value={formatPercent(financials.expenseRatioPct)}
+                  subtext={`Of every ${compositionUnitLabel} in sales`}
+                  provenance={{ variant: calcVariant }}
                 />
-              </Card>
-            )}
+              </StaggerItem>
+              <StaggerItem className="h-full">
+                <MetricTile
+                  label="Rent share"
+                  glossaryKey="rentShare"
+                  value={formatPercent(financials.rentToRevenuePct)}
+                  valueTone={
+                    financials.rentToRevenuePct !== null && financials.rentToRevenuePct > 20
+                      ? 'warning'
+                      : 'default'
+                  }
+                  provenance={{ variant: calcVariant }}
+                />
+              </StaggerItem>
+              <StaggerItem className="h-full">
+                <MetricTile
+                  label="Staff pay share"
+                  glossaryKey="payrollShare"
+                  value={formatPercent(financials.employeeCostToRevenuePct)}
+                  provenance={{ variant: calcVariant }}
+                />
+              </StaggerItem>
+            </StaggerGroup>
 
-            <ChartWrapper
+            <Reveal>
+              <ChartWrapper
               findingTitle={expenseFindingTitle}
               period="Current monthly baseline"
               source={profile.isDemo ? 'Sample data' : 'Entered by you'}
               provenanceVariant={provVariant}
             >
               {expenseBreakdown.length === 0 ? (
-                <p className="text-[14px] text-[#575E6B]">
-                  Enter rent, staff pay, marketing, and other costs below to see the breakdown chart.
+                <p className="text-[15px] text-[#566374]">
+                  Enter rent, staff pay, marketing, and other costs below to see your cost split.
                 </p>
               ) : (
-                <div className="h-[240px] w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={expenseBreakdown} layout="vertical" margin={{ left: 20, right: 20 }}>
-                      <CartesianGrid stroke="#E7E9EE" strokeDasharray="3 3" horizontal={false} />
-                      <XAxis
-                        type="number"
-                        tick={{ fontSize: 12, fill: '#575E6B' }}
-                        tickFormatter={(v) => formatCurrencyCompact(Number(v), currency)}
-                      />
-                      <YAxis
-                        type="category"
-                        dataKey="name"
-                        tick={{ fontSize: 12, fill: '#171B24' }}
-                        width={110}
-                      />
-                      <RechartsTooltip formatter={(v: unknown) => formatCurrency(Number(v), currency)} />
-                      <Bar dataKey="amount" name="Monthly amount" radius={[0, 4, 4, 0]}>
-                        {expenseBreakdown.map((entry) => (
-                          <Cell key={entry.name} fill={entry.color} />
-                        ))}
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
+                <CostShareChart
+                  items={expenseBreakdown.map((r) => ({
+                    label: r.name,
+                    amount: r.amount,
+                    sharePct: r.shareOfSales,
+                    note: r.type,
+                    tone: r.tone,
+                  }))}
+                  currency={currency}
+                />
               )}
-            </ChartWrapper>
+              </ChartWrapper>
+            </Reveal>
 
             <DataTable
               emptyMessage="No cost lines entered yet."
               rows={expenseBreakdown}
               rowKey={(r) => r.name}
               columns={[
-                { key: 'name', header: 'Cost line', render: (r) => r.name },
-                { key: 'type', header: 'Behaviour', render: (r) => r.type },
-                { key: 'amount', header: 'Amount', align: 'right', render: (r) => formatCurrency(r.amount, currency) },
+                { key: 'name', header: 'Cost line', sortValue: (r) => r.name, render: (r) => r.name },
+                { key: 'type', header: 'Type', sortValue: (r) => r.type, render: (r) => r.type },
+                { key: 'amount', header: 'Amount', align: 'right', sortValue: (r) => r.amount, render: (r) => formatCurrency(r.amount, currency) },
                 {
                   key: 'share',
                   header: 'Share of sales',
                   align: 'right',
+                  sortValue: (r) => r.shareOfSales ?? -1,
                   render: (r) => (r.shareOfSales !== null ? formatPercent(r.shareOfSales) : '—'),
                 },
                 { key: 'prov', header: 'Source', render: () => <Badge variant={provVariant} /> },
               ]}
             />
 
-            {/* Quick inline expense breakdown editor */}
-            <Card padding="md">
-              <form onSubmit={handleSaveExpenseBreakdown} className="space-y-4">
-                <h2 className="text-[16px] font-semibold text-[#10131B]">
+            <Reveal>
+              <form
+                onSubmit={handleSaveExpenseBreakdown}
+                className="rounded-[16px] border border-[#E3E8E3] bg-white p-5 sm:p-6 space-y-4"
+              >
+                <h2 className="text-[18px] font-semibold text-[#0C1420]">
                   Update monthly cost breakdown
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -825,36 +1093,37 @@ export const MyBusinessSection: React.FC<MyBusinessSectionProps> = ({
                   Save cost breakdown
                 </Button>
               </form>
-            </Card>
+            </Reveal>
 
-            {/* Quick expense ledger entry */}
-            <Card padding="md" className="space-y-4">
-              <h2 className="text-[16px] font-semibold text-[#10131B]">Record an individual bill</h2>
-              <div className="grid grid-cols-1 sm:grid-cols-5 gap-3 items-end">
-                <DateField label="Date" value={lDate} onChange={(e) => setLDate(e.target.value)} />
-                <Select
-                  label="Category"
-                  value={lCategory}
-                  onChange={(e) => setLCategory(e.target.value as FinancialLedgerEntry['category'])}
-                  options={EXPENSE_CATEGORIES.map((c) => ({ value: c, label: c }))}
-                />
-                <CurrencyField label="Amount" currency={currency} value={lAmount} onChange={setLAmount} />
-                <Input label="Note" placeholder="e.g. Electricity" value={lNotes} onChange={(e) => setLNotes(e.target.value)} />
-                <Button variant="secondary" onClick={() => handleAddLedger('expense')}>
-                  Add bill
-                </Button>
-              </div>
-            </Card>
+            <Reveal delay={0.06}>
+              <section className="rounded-[16px] border border-[#E3E8E3] bg-white p-5 sm:p-6 space-y-4">
+                <h2 className="text-[18px] font-semibold text-[#0C1420]">Record an individual bill</h2>
+                <div className="grid grid-cols-1 sm:grid-cols-5 gap-3 items-end">
+                  <DateField label="Date" value={lDate} onChange={(e) => setLDate(e.target.value)} />
+                  <Select
+                    label="Category"
+                    value={lCategory}
+                    onChange={(e) => setLCategory(e.target.value as FinancialLedgerEntry['category'])}
+                    options={EXPENSE_CATEGORIES.map((c) => ({ value: c, label: c }))}
+                  />
+                  <CurrencyField label="Amount" currency={currency} value={lAmount} onChange={setLAmount} />
+                  <Input label="Note" placeholder="e.g. Electricity" value={lNotes} onChange={(e) => setLNotes(e.target.value)} />
+                  <Button variant="secondary" onClick={() => handleAddLedger('expense')}>
+                    Add bill
+                  </Button>
+                </div>
+              </section>
+            </Reveal>
 
             {expenseLedger.length > 0 && (
               <DataTable
                 rows={expenseLedger}
                 rowKey={(r) => r.id}
                 columns={[
-                  { key: 'date', header: 'Date', render: (r) => r.date },
-                  { key: 'cat', header: 'Category', render: (r) => r.category },
+                  { key: 'date', header: 'Date', sortValue: (r) => r.date, render: (r) => r.date },
+                  { key: 'cat', header: 'Category', sortValue: (r) => r.category, render: (r) => r.category },
                   { key: 'notes', header: 'Note', render: (r) => r.notes || '—' },
-                  { key: 'amount', header: 'Amount', align: 'right', render: (r) => formatCurrency(r.amount, currency) },
+                  { key: 'amount', header: 'Amount', align: 'right', sortValue: (r) => r.amount, render: (r) => formatCurrency(r.amount, currency) },
                   {
                     key: 'del',
                     header: '',
@@ -864,9 +1133,9 @@ export const MyBusinessSection: React.FC<MyBusinessSectionProps> = ({
                         type="button"
                         onClick={() => onDeleteLedgerEntry(r.id)}
                         aria-label="Delete bill"
-                        className="text-[#575E6B] hover:text-[#B42318] cursor-pointer"
+                        className="text-[#566374] hover:text-[#9F3C38] cursor-pointer"
                       >
-                        <Trash2 className="w-4 h-4" strokeWidth={1.75} />
+                        <Trash2 className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
                       </button>
                     ),
                   },
@@ -887,8 +1156,8 @@ export const MyBusinessSection: React.FC<MyBusinessSectionProps> = ({
         (!hasNumbers ? (
           renderLocked('Profitability')
         ) : (
-          <div className="space-y-6">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="space-y-8">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
               <MetricTile
                 label="Profit margin"
                 glossaryKey="profitMargin"
@@ -911,7 +1180,7 @@ export const MyBusinessSection: React.FC<MyBusinessSectionProps> = ({
                 provenance={{ variant: 'estimate' }}
               />
               <MetricTile
-                label="Revenue per staff"
+                label="Sales per staff"
                 glossaryKey="revenuePerStaff"
                 value={formatCurrency(financials.revenuePerEmployee, currency)}
                 provenance={{ variant: calcVariant }}
@@ -920,21 +1189,21 @@ export const MyBusinessSection: React.FC<MyBusinessSectionProps> = ({
 
             {intelligenceV2 && intelligenceV2.relationships.length > 0 && (
               <section className="space-y-3">
-                <h2 className="ds-section-title text-[#10131B]">Cross-metric relationships</h2>
-                <div className="space-y-3">
-                  {intelligenceV2.relationships.map((rel) => (
+                <h2 className="type-section text-[#0C1420]">Key links between numbers</h2>
+                <div className="border-t border-[#E3E8E3]">
+                  {intelligenceV2.relationships.slice(0, 3).map((rel) => (
                     <InsightCard
                       key={rel.id}
                       whatHappened={rel.patternTitle}
                       whyAndAction={`${rel.diagnosis} ${rel.caution}`}
                       badge={{ variant: calcVariant }}
                       details={
-                        <div className="space-y-1 text-[14px] text-[#575E6B]">
+                        <div className="space-y-1 text-[13px] text-[#566374]">
                           <p>
-                            <strong className="text-[#10131B]">Metrics compared:</strong> {rel.metricsCompared}
+                            <strong className="text-[#0C1420]">Metrics compared:</strong> {rel.metricsCompared}
                           </p>
                           <p>
-                            <strong className="text-[#10131B]">Basis:</strong> {rel.evidenceBasis}
+                            <strong className="text-[#0C1420]">Basis:</strong> {rel.evidenceBasis}
                           </p>
                         </div>
                       }
@@ -944,21 +1213,19 @@ export const MyBusinessSection: React.FC<MyBusinessSectionProps> = ({
               </section>
             )}
 
-            {/* Root-cause hypotheses */}
             {intelligenceV2 && intelligenceV2.hypotheses.length > 0 && (
               <section className="space-y-3">
-                <div className="space-y-0.5">
-                  <h2 className="ds-section-title text-[#10131B]">Possible reasons (ranked by evidence)</h2>
-                  <p className="text-[12px] text-[#575E6B]">
-                    Each hypothesis shows facts for, facts against, and what is still missing—not a
-                    final verdict.
+                <div className="space-y-1">
+                  <h2 className="type-section text-[#0C1420]">Possible reasons (ranked by evidence)</h2>
+                  <p className="text-[13px] text-[#566374]">
+                    Shows facts for, facts against, and what is still missing — not a final verdict.
                   </p>
                 </div>
-                <div className="space-y-3">
-                  {intelligenceV2.hypotheses.map((h) => (
-                    <Card key={h.id} padding="md" className="space-y-3">
+                <div className="border-t border-b border-[#E3E8E3] divide-y divide-[#E3E8E3]">
+                  {intelligenceV2.hypotheses.slice(0, 3).map((h) => (
+                    <div key={h.id} className="py-5 space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h3 className="text-[16px] font-semibold text-[#10131B]">{h.issueTitle}</h3>
+                        <h3 className="text-[18px] font-semibold text-[#0C1420]">{h.issueTitle}</h3>
                         <Badge
                           variant={
                             h.confidence === 'High'
@@ -971,19 +1238,23 @@ export const MyBusinessSection: React.FC<MyBusinessSectionProps> = ({
                           {h.confidence} confidence
                         </Badge>
                       </div>
-                      <p className="text-[14px] text-[#171B24]">{h.statement}</p>
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3 border-t border-[#E7E9EE] text-[14px]">
+                      <p className="text-[15px] text-[#17222D] max-w-[65ch]">{h.statement}</p>
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2 text-[13px]">
                         <div>
-                          <div className="ds-label text-[#067647]">Evidence for</div>
-                          <ul className="mt-1 space-y-1 text-[#575E6B]">
+                          <div className="text-[11px] uppercase tracking-[0.06em] font-semibold text-[#0C7A6E]">
+                            Evidence for
+                          </div>
+                          <ul className="mt-1.5 space-y-1 text-[#566374]">
                             {h.supportingEvidence.map((e) => (
                               <li key={e}>· {e}</li>
                             ))}
                           </ul>
                         </div>
                         <div>
-                          <div className="ds-label text-[#8A4F0B]">Evidence against / limits</div>
-                          <ul className="mt-1 space-y-1 text-[#575E6B]">
+                          <div className="text-[11px] uppercase tracking-[0.06em] font-semibold text-[#8F5A16]">
+                            Limits / against
+                          </div>
+                          <ul className="mt-1.5 space-y-1 text-[#566374]">
                             {h.contradictingEvidence.length > 0 ? (
                               h.contradictingEvidence.map((e) => <li key={e}>· {e}</li>)
                             ) : (
@@ -992,25 +1263,24 @@ export const MyBusinessSection: React.FC<MyBusinessSectionProps> = ({
                           </ul>
                         </div>
                         <div>
-                          <div className="ds-label text-[#575E6B]">Missing data &amp; test</div>
-                          <p className="mt-1 text-[#575E6B]">
+                          <div className="text-[11px] uppercase tracking-[0.06em] font-semibold text-[#566374]">
+                            Missing data &amp; next check
+                          </div>
+                          <p className="mt-1.5 text-[#566374]">
                             {h.missingData[0] || 'Core fields present.'}
                           </p>
-                          <p className="mt-1.5 text-[#171B24] font-medium">
-                            Next check: {h.howToTest}
-                          </p>
+                          <p className="mt-1 text-[#17222D] font-medium">Check: {h.howToTest}</p>
                         </div>
                       </div>
-                    </Card>
+                    </div>
                   ))}
                 </div>
               </section>
             )}
 
-            {/* Embedded What-If Simulator & Before/After (clearly labeled Estimate · Hypothetical) */}
-            <section className="space-y-4 pt-4 border-t border-[#E7E9EE]">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="ds-section-title text-[#10131B]">What-if simulator</h2>
+            <section className="space-y-4 pt-6 border-t border-[#E3E8E3]">
+              <div className="flex flex-wrap items-baseline gap-3">
+                <h2 className="type-section text-[#0C1420]">What-if simulator</h2>
                 <Badge variant="estimate">Estimate · Hypothetical</Badge>
               </div>
               <Suspense fallback={<Skeleton className="h-64 w-full" />}>
@@ -1033,32 +1303,45 @@ export const MyBusinessSection: React.FC<MyBusinessSectionProps> = ({
 
       {/* TAB 5: HEALTH & SWOT */}
       {activeTab === 'health-swot' && (
-        <div className="space-y-6">
+        <div className="space-y-8">
           <ChartWrapper
-            findingTitle={`Overall health score is ${healthScore.overallScore} / 100 (${healthScore.bandLabel})`}
+            findingTitle={`Health score is ${healthScore.overallScore} / 100 (${healthScore.bandLabel})`}
             period={`${healthScore.dataCompletenessPct}% of fields filled · ${healthScore.confidenceLevel} confidence`}
             source={profile.isDemo ? 'Sample data' : 'Calculated from fixed weights'}
             provenanceVariant={calcVariant}
             footnote={healthScore.methodologyNote}
           >
-            <div className="h-[220px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={healthScore.components.map((c) => ({
-                    area: c.label,
-                    earned: c.score ?? 0,
-                    max: c.maxScore,
-                  }))}
-                >
-                  <CartesianGrid stroke="#E7E9EE" strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="area" tick={{ fontSize: 12, fill: '#171B24' }} />
-                  <YAxis tick={{ fontSize: 12, fill: '#575E6B' }} />
-                  <RechartsTooltip />
-                  <Legend wrapperStyle={{ fontSize: 12 }} />
-                  <Bar dataKey="max" name="Max points" fill="#E7E9EE" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="earned" name="Earned" fill={CHART_SERIES[1]} radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
+            <div className="space-y-3" role="list" aria-label="Health score breakdown by area">
+              {healthScore.components.map((c) => {
+                const earned = c.score ?? 0;
+                const pct = c.maxScore > 0 ? Math.min(100, (earned / c.maxScore) * 100) : 0;
+                const fill =
+                  c.score === null
+                    ? '#D4DCD6'
+                    : c.status === 'Strong'
+                      ? '#0C7A6E'
+                      : c.status === 'Developing'
+                        ? '#172538'
+                        : '#8F5A16';
+                return (
+                  <div key={c.key} role="listitem" className="space-y-1">
+                    <div className="flex items-baseline justify-between gap-3 text-[13px]">
+                      <span className="font-medium text-[#17222D]">
+                        {c.label} <span className="text-[#566374] font-normal">· {c.status}</span>
+                      </span>
+                      <span className="tabular-nums font-semibold text-[#0C1420]">
+                        {c.score !== null ? `${c.score} / ${c.maxScore}` : 'Left out'}
+                      </span>
+                    </div>
+                    <div className="h-[6px] w-full bg-[#E3E8E3] rounded-[2px] overflow-hidden">
+                      <div
+                        className="h-full rounded-[2px] transition-[width] duration-200"
+                        style={{ width: `${c.score === null ? 0 : Math.max(2, pct)}%`, backgroundColor: fill }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </ChartWrapper>
 
@@ -1068,11 +1351,12 @@ export const MyBusinessSection: React.FC<MyBusinessSectionProps> = ({
             rowKey={(r) => r.key}
             columns={[
               { key: 'label', header: 'Area', render: (r) => <span className="font-semibold">{r.label}</span> },
-              { key: 'weight', header: 'Weight', align: 'right', render: (r) => `${r.weightPct}%` },
+              { key: 'weight', header: 'Weight', align: 'right', sortValue: (r) => r.weightPct, render: (r) => `${r.weightPct}%` },
               {
                 key: 'score',
                 header: 'Score',
                 align: 'right',
+                sortValue: (r) => r.score ?? -1,
                 render: (r) => (r.score !== null ? `${r.score} / ${r.maxScore}` : 'Left out'),
               },
               {
@@ -1099,7 +1383,7 @@ export const MyBusinessSection: React.FC<MyBusinessSectionProps> = ({
             ]}
           />
 
-          <div className="pt-4 border-t border-[#E7E9EE]">
+          <div className="pt-6 border-t border-[#E3E8E3]">
             <Suspense fallback={<Skeleton className="h-64 w-full" />}>
               <SwotPage profile={profile} swot={analysis.swot} />
             </Suspense>
@@ -1107,46 +1391,34 @@ export const MyBusinessSection: React.FC<MyBusinessSectionProps> = ({
 
           <NextTabFooter
             nextLabel="Reports"
-            hint="Preview, print, or download a clean PDF summary for your shop."
+            hint="Preview, print, or download a PDF summary for your shop."
             onNext={() => onChangeTab('reports')}
           />
         </div>
       )}
 
-      {/* TAB 6: REPORTS — Instrument Serif cover title allowed here */}
+      {/* TAB 6: REPORTS */}
       {activeTab === 'reports' && (
-        <div className="space-y-6">
-          <article className="rounded-[12px] border border-[#E7E9EE] bg-white overflow-hidden">
-            <header className="ds-stage-midnight px-6 py-7 sm:px-8 sm:py-9 text-white grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-              <div className="md:col-span-8 space-y-4">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <span className="type-annotation text-[#5EEAD4]">Business brief</span>
-                  {profile.isDemo && (
-                    <span className="px-2 py-0.5 rounded-[6px] border border-white/20 bg-white/10 text-[11.5px] font-medium text-white">
-                      Sample data
-                    </span>
-                  )}
-                  <span className="text-[12px] text-[#C5CBD6]">
-                    Generated {formatShortDate(analysis.generatedAt)}
-                  </span>
-                </div>
-                <div className="flex items-start gap-4">
-                  <ReportPublicationSeal className="w-12 h-12 sm:w-14 sm:h-14 shrink-0 mt-1" />
-                  <div className="space-y-1.5 min-w-0">
-                    <h2 className="type-report text-white">{profile.businessName}</h2>
-                    <p className="text-[13.5px] text-[#C5CBD6]">
-                      {profile.category} · {profile.location || 'Location not set'} · Health score{' '}
-                      {healthScore.overallScore}/100 ({healthScore.confidenceLevel} confidence)
-                    </p>
-                  </div>
-                </div>
+        <div className="space-y-8">
+          <article className="rounded-[16px] border border-[#E3E8E3] bg-white overflow-hidden">
+            <header className="ds-stage-midnight px-6 py-8 sm:px-8 sm:py-10 text-white space-y-3">
+              <div className="flex flex-wrap items-center gap-3 text-[13px] text-[#AEBBC8]">
+                <span className="text-[11px] uppercase tracking-[0.06em] font-semibold text-[#16B8A6]">
+                  Business brief
+                </span>
+                {profile.isDemo && <span>· Sample data</span>}
+                <span>· Generated {formatShortDate(analysis.generatedAt)}</span>
               </div>
-              <div className="md:col-span-4 hidden sm:block">
-                <ReportCoverGraphic className="max-w-[240px] ml-auto opacity-95" />
-              </div>
+              <h2 className="type-report text-white">{profile.businessName}</h2>
+              <p className="text-[15px] text-[#AEBBC8]">
+                {profile.category} · {profile.location || 'Location not set'} · Health score{' '}
+                {healthScore.overallScore}/100 ({healthScore.confidenceLevel} confidence)
+              </p>
             </header>
-            <div className="px-6 py-6 sm:px-8 space-y-2 text-[14px] leading-[1.6] text-[#171B24]">
-              <div className="type-annotation text-[#575E6B]">Five-line summary</div>
+            <div className="px-6 py-6 sm:px-8 space-y-2.5 text-[15px] leading-[1.6] text-[#17222D] max-w-[70ch]">
+              <div className="text-[11px] uppercase tracking-[0.06em] font-semibold text-[#566374]">
+                Five-line summary
+              </div>
               <p>1. {analysis.executive.financialPerformanceSummary}</p>
               <p>2. Main challenge: {analysis.executive.mainChallenge}</p>
               <p>3. Biggest opportunity: {analysis.executive.biggestOpportunity}</p>
@@ -1201,7 +1473,7 @@ export const MyBusinessSection: React.FC<MyBusinessSectionProps> = ({
           />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <CurrencyField
-              label="Total revenue"
+              label="Total sales"
               required
               currency={currency}
               value={mRev}

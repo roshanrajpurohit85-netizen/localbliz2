@@ -138,7 +138,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
             />
           ) : (
             <Card padding="md">
-              <p className="text-[14px] text-[#575E6B]">
+              <p className="text-[14px] text-[#566374]">
                 No business profile yet. Start setup to add your shop.
               </p>
               <div className="pt-3">
@@ -160,12 +160,12 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
       {activeTab === 'notifications' && (
         <Card padding="md" className="space-y-4 max-w-2xl">
           <div className="space-y-1">
-            <h2 className="text-[16px] font-semibold text-[#10131B]">In-app alert preferences</h2>
-            <p className="text-[14px] text-[#575E6B]">
+            <h2 className="text-[16px] font-semibold text-[#0C1420]">In-app alert preferences</h2>
+            <p className="text-[14px] text-[#566374]">
               Saved in this browser. Email and WhatsApp push delivery are not yet enabled.
             </p>
           </div>
-          <div className="divide-y divide-[#E7E9EE]">
+          <div className="divide-y divide-[#E3E8E3]">
             {[
               {
                 key: 'marginDrop' as const,
@@ -193,14 +193,14 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
                 className="py-3.5 flex items-start justify-between gap-4 cursor-pointer"
               >
                 <div className="space-y-0.5 text-left">
-                  <div className="text-[14px] font-medium text-[#10131B]">{item.title}</div>
-                  <div className="text-[12px] text-[#575E6B]">{item.note}</div>
+                  <div className="text-[14px] font-medium text-[#0C1420]">{item.title}</div>
+                  <div className="text-[12px] text-[#566374]">{item.note}</div>
                 </div>
                 <input
                   type="checkbox"
                   checked={prefs[item.key]}
                   onChange={() => togglePref(item.key)}
-                  className="mt-1 h-4 w-4 accent-[#10131B] cursor-pointer"
+                  className="mt-1 h-4 w-4 accent-[#0C1420] cursor-pointer"
                 />
               </label>
             ))}
@@ -212,12 +212,12 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
         <div className="space-y-4 max-w-2xl">
           <Card padding="md" className="space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-[16px] font-semibold text-[#10131B]">Sign-in status</h2>
+              <h2 className="text-[16px] font-semibold text-[#0C1420]">Sign-in status</h2>
               <Badge variant={user ? 'success' : 'neutral'}>
                 {user ? 'Signed in with Google' : 'Guest mode (this browser)'}
               </Badge>
             </div>
-            <p className="text-[14px] text-[#575E6B]">
+            <p className="text-[14px] text-[#566374]">
               {user
                 ? `Signed in as ${user.email}. Your saved business records are stored privately under your account ID.`
                 : 'You are not signed in. Your numbers are saved only in this browser until you sign in with Google.'}
@@ -240,11 +240,11 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
           </Card>
 
           <Card padding="md" className="space-y-2">
-            <div className="inline-flex items-center gap-2 text-[16px] font-semibold text-[#10131B]">
-              <Shield className="w-4 h-4 text-[#0B7A6F]" strokeWidth={1.75} aria-hidden="true" />
+            <div className="inline-flex items-center gap-2 text-[16px] font-semibold text-[#0C1420]">
+              <Shield className="w-4 h-4 text-[#0C7A6E]" strokeWidth={1.75} aria-hidden="true" />
               <span>Data isolation &amp; review privacy</span>
             </div>
-            <ul className="space-y-1.5 text-[14px] text-[#575E6B]">
+            <ul className="space-y-1.5 text-[14px] text-[#566374]">
               <li>· Per-owner database rules prevent any other user from reading your business records.</li>
               <li>· Verbatim Google Maps review snippets stay strictly in browser memory for the current session and are never saved or sent to the AI assistant.</li>
               <li>· Private API keys stay on the server and are never exposed to the browser.</li>
@@ -256,7 +256,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
       {activeTab === 'account' && (
         <div className="space-y-6">
           <Card padding="md" className="space-y-4">
-            <h2 className="text-[16px] font-semibold text-[#10131B]">Your data controls</h2>
+            <h2 className="text-[16px] font-semibold text-[#0C1420]">Your data controls</h2>
             <div className="flex flex-wrap items-center gap-2">
               <Button variant="secondary" onClick={handleExportJson}>
                 <Download className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
@@ -311,7 +311,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
           </>
         }
       >
-        <p className="text-[14px] text-[#575E6B]">
+        <p className="text-[14px] text-[#566374]">
           Download a JSON backup first if you want a copy of your records.
         </p>
       </Modal>

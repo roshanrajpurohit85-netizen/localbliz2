@@ -12,7 +12,6 @@ import type {
 import {
   Badge,
   Button,
-  Card,
   EmptyState,
   Input,
   Modal,
@@ -20,13 +19,6 @@ import {
   SegmentedControl,
   Select,
 } from './ds';
-import {
-  ActionTimelineGraphic,
-  EmptyStateArtwork,
-  ImpactEffortItem,
-  ImpactEffortMatrixGraphic,
-  ProblemToActionJourneyGraphic,
-} from './graphics/LocalBizVisuals';
 
 interface ActionsPageProps {
   profile: BusinessProfile;
@@ -80,6 +72,7 @@ export const ActionsPage: React.FC<ActionsPageProps> = ({
 }) => {
   const [view, setView] = useState<'tasks' | 'recommendations'>('recommendations');
   const [expandedRecId, setExpandedRecId] = useState<string | null>(null);
+  const [showAllRecs, setShowAllRecs] = useState(false);
   const [newTaskOpen, setNewTaskOpen] = useState(false);
   const [tTitle, setTTitle] = useState('');
   const [tKpi, setTKpi] = useState('');
@@ -94,6 +87,11 @@ export const ActionsPage: React.FC<ActionsPageProps> = ({
         (r) => decisions[r.id]?.status !== 'rejected'
       ),
     [analysis.topStrategicRecommendations, decisions]
+  );
+
+  const visibleRecs = useMemo(
+    () => (showAllRecs ? activeRecs : activeRecs.slice(0, 3)),
+    [activeRecs, showAllRecs]
   );
 
   const rejectedCount = analysis.topStrategicRecommendations.length - activeRecs.length;
@@ -118,25 +116,6 @@ export const ActionsPage: React.FC<ActionsPageProps> = ({
   const firstUnconvertedId = useMemo(
     () => activeRecs.find((r) => !convertedRecommendationIds.includes(r.id))?.id ?? null,
     [activeRecs, convertedRecommendationIds]
-  );
-
-  const matrixItems = useMemo<ImpactEffortItem[]>(
-    () =>
-      activeRecs.map((rec) => {
-        const diff = (rec.difficulty || '').toLowerCase();
-        const effort: ImpactEffortItem['effort'] =
-          diff === 'low' || diff === 'medium' || diff === 'high' ? diff : 'medium';
-        const impact: ImpactEffortItem['impact'] =
-          rec.priority === 'Critical' || rec.priority === 'High' ? 'high' : 'medium';
-        return {
-          id: rec.id,
-          title: rec.title,
-          impact,
-          effort,
-          priority: rec.priority,
-        };
-      }),
-    [activeRecs]
   );
 
   const handleAddCustomTask = (e: React.FormEvent) => {
@@ -166,26 +145,27 @@ export const ActionsPage: React.FC<ActionsPageProps> = ({
     setView('tasks');
   };
 
+  const progressPct = taskStats.total > 0 ? Math.round((taskStats.done / taskStats.total) * 100) : 0;
+
   return (
-    <div className="space-y-6 ds-enter">
+    <div className="space-y-8 ds-enter text-left">
       <div>
         <button
           type="button"
           onClick={() => onNavigatePath('/home')}
-          className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#575E6B] hover:text-[#10131B] mb-2 cursor-pointer transition-colors"
+          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#566374] hover:text-[#0C1420] mb-2 cursor-pointer transition-colors duration-150"
         >
-          <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.75} />
+          <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
           <span>Back to Home</span>
         </button>
         <SectionHeader
-          eyebrow="Growth & Actions"
-          title="Growth & Actions"
-          description="Priority steps and tracked tasks."
-          whyItMatters="Pick one practical step, turn it into a tracked task, and record whether it worked so future advice stays sharp."
+          eyebrow="Actions & tasks"
+          title="Actions & tasks"
+          description="Turn one finding into a tracked task and record whether it worked."
           action={
             <Button variant="secondary" onClick={() => setNewTaskOpen(true)}>
-              <Plus className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-              <span>Add custom task</span>
+              <Plus className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
+              <span>Add task</span>
             </Button>
           }
         />
@@ -202,76 +182,51 @@ export const ActionsPage: React.FC<ActionsPageProps> = ({
       />
 
       {view === 'recommendations' && (
-        <div className="space-y-4">
+        <div className="space-y-6">
           {whatNotToDo.length > 0 && (
-            <Card tone="subtle" padding="md" className="space-y-2">
-              <div className="ds-label text-[#8A4F0B]">What to avoid right now</div>
-              <ul className="space-y-1.5 text-[14px] text-[#171B24]">
-                {whatNotToDo.map((w) => (
+            <section className="py-4 border-y border-[#E3E8E3] space-y-2">
+              <div className="text-[11px] uppercase tracking-[0.06em] font-semibold text-[#8F5A16]">
+                Hold off on right now
+              </div>
+              <ul className="space-y-1.5 text-[15px] text-[#17222D] max-w-[65ch]">
+                {whatNotToDo.slice(0, 3).map((w) => (
                   <li key={w.option}>
-                    <strong>{w.option}:</strong> <span className="text-[#575E6B]">{w.whyAvoid}</span>
+                    <strong className="font-semibold">{w.option}:</strong>{' '}
+                    <span className="text-[#566374]">{w.whyAvoid}</span>
                   </li>
                 ))}
               </ul>
-            </Card>
-          )}
-
-          <div className="rounded-[12px] border border-[#E7E9EE] bg-white px-4 py-3 overflow-x-auto">
-            <ProblemToActionJourneyGraphic className="min-w-[520px] max-w-[780px]" />
-          </div>
-
-          {activeRecs.length >= 2 && (
-            <Card padding="md" className="space-y-3">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="type-card text-[#10131B]">Impact vs. effort</h2>
-                <span className="type-meta text-[#575E6B]">Select a point to inspect</span>
-              </div>
-              <ImpactEffortMatrixGraphic
-                items={matrixItems}
-                activeId={expandedRecId}
-                onSelect={(id) => {
-                  setExpandedRecId(id);
-                  document
-                    .getElementById(`rec-card-${id}`)
-                    ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                }}
-                className="max-w-[640px]"
-              />
-            </Card>
+            </section>
           )}
 
           {activeRecs.length === 0 ? (
             <EmptyState
-              illustration={<EmptyStateArtwork />}
               title="No active recommendations"
               description={
                 rejectedCount > 0
                   ? `You dismissed all ${rejectedCount} suggestions. Clear business memory inside Assistant if you want to restore them.`
-                  : 'Add at least one month of numbers to generate tailored recommendations.'
+                  : 'Add at least one month of numbers to see practical next steps.'
               }
               actionLabel={rejectedCount > 0 ? 'Open Assistant' : 'Add your numbers'}
-              onAction={() => onNavigatePath(rejectedCount > 0 ? '/assistant' : '/my-business/overview')}
+              onAction={() =>
+                onNavigatePath(rejectedCount > 0 ? '/assistant' : '/my-business/overview')
+              }
             />
           ) : (
-            <div className="space-y-3">
-              {activeRecs.map((rec, idx) => {
-                const converted = convertedRecommendationIds.includes(rec.id);
-                const isPrimaryAction = !converted && rec.id === firstUnconvertedId;
-                const isExpanded = expandedRecId === rec.id;
-                return (
-                  <div key={rec.id} id={`rec-card-${rec.id}`}>
-                    <Card
-                      padding="md"
-                      className={`space-y-3.5 transition-colors ${
-                        isExpanded ? 'border-[#CBD1DC]' : ''
-                      }`}
-                    >
+            <div className="space-y-4">
+              <div className="border-t border-[#E3E8E3] divide-y divide-[#E3E8E3]">
+                {visibleRecs.map((rec, idx) => {
+                  const converted = convertedRecommendationIds.includes(rec.id);
+                  const isPrimaryAction = !converted && rec.id === firstUnconvertedId;
+                  const isExpanded = expandedRecId === rec.id;
+                  return (
+                    <article key={rec.id} id={`rec-card-${rec.id}`} className="py-5 space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-2.5">
-                          <span className="type-meta text-[#0B7A6F]">
+                        <div className="flex flex-wrap items-center gap-3 text-[13px] text-[#566374] tabular-nums">
+                          <span className="font-semibold text-[#0C7A6E]">
                             {String(idx + 1).padStart(2, '0')} · {rec.tier || `Priority ${idx + 1}`}
                           </span>
-                          <span className="text-[12.5px] text-[#575E6B] tabular-nums">
+                          <span>
                             {rec.difficulty} effort · {rec.estimatedCost} · {rec.timeRequired}
                           </span>
                         </div>
@@ -282,84 +237,90 @@ export const ActionsPage: React.FC<ActionsPageProps> = ({
                         )}
                       </div>
 
-                      <div className="space-y-1">
-                        <h2 className="type-card text-[#10131B]">{rec.title}</h2>
+                      <div className="space-y-1 max-w-[65ch]">
+                        <h2 className="text-[18px] font-semibold text-[#0C1420] leading-[1.35]">
+                          {rec.title}
+                        </h2>
                         <p
-                          className={`type-body text-[#374151] ${
-                            isExpanded ? '' : 'line-clamp-1'
+                          className={`text-[15px] text-[#17222D] leading-[1.55] ${
+                            isExpanded ? '' : 'line-clamp-2'
                           }`}
                         >
                           {rec.recommendedAction}
                         </p>
                       </div>
 
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Button
-                            variant={isPrimaryAction ? 'primary' : 'secondary'}
-                            size="sm"
-                            disabled={converted}
-                            onClick={() => {
-                              onConvertToTask(rec);
-                              onUpdateDecision(rec.id, {
-                                status: 'accepted',
-                                updatedAt: new Date().toISOString(),
-                              });
-                            }}
-                          >
-                            {converted ? 'Already in tasks' : 'Convert to task'}
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            aria-expanded={isExpanded}
-                            onClick={() => setExpandedRecId(isExpanded ? null : rec.id)}
-                          >
-                            <span>{isExpanded ? 'Hide details' : 'Details'}</span>
-                            {isExpanded ? (
-                              <ChevronUp className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-                            ) : (
-                              <ChevronDown className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-                            )}
-                          </Button>
-                        </div>
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <Button
+                          variant={isPrimaryAction ? 'primary' : 'secondary'}
+                          size="sm"
+                          disabled={converted}
+                          onClick={() => {
+                            onConvertToTask(rec);
+                            onUpdateDecision(rec.id, {
+                              status: 'accepted',
+                              updatedAt: new Date().toISOString(),
+                            });
+                          }}
+                        >
+                          {converted ? 'Already in tasks' : 'Convert to task'}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          aria-expanded={isExpanded}
+                          onClick={() => setExpandedRecId(isExpanded ? null : rec.id)}
+                        >
+                          <span>{isExpanded ? 'Hide' : 'See why'}</span>
+                          {isExpanded ? (
+                            <ChevronUp className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
+                          ) : (
+                            <ChevronDown className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
+                          )}
+                        </Button>
                       </div>
 
                       {isExpanded && (
-                        <div className="space-y-4 pt-3.5 border-t border-[#E7E9EE]">
-                          <p className="type-body text-[#575E6B]">
-                            <strong className="font-semibold text-[#10131B]">Why it matters:</strong>{' '}
+                        <div className="space-y-4 pt-4 border-t border-[#E3E8E3]">
+                          <p className="text-[15px] text-[#566374] max-w-[65ch]">
+                            <strong className="font-semibold text-[#0C1420]">Why it matters:</strong>{' '}
                             {rec.whyItMatters}
                           </p>
 
-                          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-[13px] text-[#575E6B] leading-[1.55]">
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-[13px] text-[#566374] leading-[1.55]">
                             <div>
-                              <div className="font-semibold text-[#10131B]">Evidence</div>
+                              <div className="text-[11px] uppercase tracking-[0.06em] font-semibold text-[#0C1420]">
+                                Evidence
+                              </div>
                               <p className="mt-1">{rec.evidence}</p>
                             </div>
                             <div>
-                              <div className="font-semibold text-[#10131B]">Lower-cost option</div>
+                              <div className="text-[11px] uppercase tracking-[0.06em] font-semibold text-[#0C1420]">
+                                Lower-cost option
+                              </div>
                               <p className="mt-1">
                                 {rec.alternativeApproach ||
                                   'Test on one category or shelf before rolling out.'}
                               </p>
                             </div>
                             <div>
-                              <div className="font-semibold text-[#10131B]">Cost, risk &amp; measure</div>
+                              <div className="text-[11px] uppercase tracking-[0.06em] font-semibold text-[#0C1420]">
+                                Cost, risk &amp; measure
+                              </div>
                               <p className="mt-1">
-                                Cost: {rec.estimatedCost} · Success KPI: {rec.successKpi}
+                                Cost: {rec.estimatedCost} · Measure: {rec.successKpi}
                               </p>
                               <p className="mt-1">Risk: {rec.potentialRisks}</p>
                             </div>
                           </div>
 
-                          <div className="pt-3 border-t border-[#E7E9EE] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                          <div className="pt-3 border-t border-[#E3E8E3] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                             <Button variant="ghost" size="sm" onClick={() => onAskConsultant(rec)}>
                               Ask Assistant
                             </Button>
 
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="text-[12px] text-[#575E6B] mr-1">Not right?</span>
+                              <span className="text-[13px] text-[#566374] mr-1">Not right?</span>
                               {REJECT_REASONS.map((r) => (
                                 <button
                                   key={r.id}
@@ -371,7 +332,7 @@ export const ActionsPage: React.FC<ActionsPageProps> = ({
                                       updatedAt: new Date().toISOString(),
                                     })
                                   }
-                                  className="px-2.5 py-1 rounded-[8px] border border-[#E7E9EE] text-[12px] text-[#575E6B] hover:text-[#171B24] hover:bg-[#F0F2F5] cursor-pointer transition-colors"
+                                  className="px-2.5 py-1 rounded-[6px] border border-[#E3E8E3] text-[13px] text-[#566374] hover:text-[#17222D] hover:bg-white cursor-pointer transition-colors duration-150"
                                 >
                                   {r.label}
                                 </button>
@@ -380,54 +341,70 @@ export const ActionsPage: React.FC<ActionsPageProps> = ({
                           </div>
                         </div>
                       )}
-                    </Card>
-                  </div>
-                );
-              })}
+                    </article>
+                  );
+                })}
+              </div>
+
+              {activeRecs.length > 3 && (
+                <div>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setShowAllRecs((prev) => !prev)}
+                  >
+                    {showAllRecs ? 'Show top 3 only' : `Show all (${activeRecs.length})`}
+                  </Button>
+                </div>
+              )}
             </div>
           )}
         </div>
       )}
 
       {view === 'tasks' && (
-        <div className="space-y-4">
+        <div className="space-y-6">
           {visibleTasks.length > 0 && (
-            <Card padding="md" className="space-y-2.5">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="type-card text-[#10131B]">Execution progress</h2>
-                <span className="text-[12.5px] text-[#575E6B] tabular-nums">
+            <div className="space-y-2 max-w-xl">
+              <div className="flex items-baseline justify-between gap-3 text-[13px] tabular-nums">
+                <span className="font-semibold text-[#0C1420]">
                   {taskStats.done} of {taskStats.total} completed
                 </span>
+                <span className="text-[#566374]">
+                  {taskStats.inProgress} in progress
+                  {taskStats.delayed > 0 ? ` · ${taskStats.delayed} delayed` : ''}
+                </span>
               </div>
-              <ActionTimelineGraphic
-                done={taskStats.done}
-                inProgress={taskStats.inProgress}
-                delayed={taskStats.delayed}
-                total={taskStats.total}
-                className="max-w-[560px]"
-              />
-            </Card>
+              <div className="h-[4px] w-full bg-[#E3E8E3] rounded-[2px] overflow-hidden">
+                <div
+                  className="h-full bg-[#0C7A6E] transition-[width] duration-200"
+                  style={{ width: `${progressPct}%` }}
+                />
+              </div>
+            </div>
           )}
 
           {visibleTasks.length === 0 ? (
             <EmptyState
-              illustration={<EmptyStateArtwork />}
               title="No tasks yet"
-              description="Convert a recommendation or add your own custom task to track progress and outcomes."
+              description="Convert a recommendation or add your own task to track progress and outcomes."
               actionLabel="Browse recommendations"
               onAction={() => setView('recommendations')}
             />
           ) : (
-            visibleTasks.map((task) => (
-              <Card key={task.id} padding="md" className="space-y-3">
-                <div className="flex flex-col md:flex-row md:items-start justify-between gap-3">
-                  <div className="space-y-1 min-w-0">
-                    <h3 className="text-[16px] font-semibold text-[#10131B]">{task.title}</h3>
+            <div className="border-t border-b border-[#E3E8E3] divide-y divide-[#E3E8E3]">
+              {visibleTasks.map((task) => (
+                <div
+                  key={task.id}
+                  className="py-4 flex flex-col md:flex-row md:items-center justify-between gap-3"
+                >
+                  <div className="space-y-1 min-w-0 max-w-[65ch]">
+                    <h3 className="text-[15px] font-semibold text-[#0C1420]">{task.title}</h3>
                     {task.description && (
-                      <p className="text-[14px] text-[#575E6B]">{task.description}</p>
+                      <p className="text-[13px] text-[#566374]">{task.description}</p>
                     )}
-                    <p className="text-[12px] text-[#575E6B]">
-                      Success KPI: <strong className="text-[#10131B]">{task.kpi}</strong>
+                    <p className="text-[13px] text-[#566374]">
+                      Measure: <span className="text-[#17222D]">{task.kpi}</span>
                       {task.deadline ? ` · Due ${task.deadline}` : ''}
                     </p>
                   </div>
@@ -440,7 +417,7 @@ export const ActionsPage: React.FC<ActionsPageProps> = ({
                         onUpsertTask({ ...task, status: e.target.value as ExecutionTaskStatus })
                       }
                       options={TASK_STATUSES.map((s) => ({ value: s, label: s }))}
-                      className="h-9 text-[12px]"
+                      className="h-8 text-[13px]"
                     />
                     <Select
                       aria-label="Outcome"
@@ -452,20 +429,20 @@ export const ActionsPage: React.FC<ActionsPageProps> = ({
                         })
                       }
                       options={OUTCOME_OPTIONS}
-                      className="h-9 text-[12px]"
+                      className="h-8 text-[13px]"
                     />
                     <button
                       type="button"
                       onClick={() => onDeleteTask(task.id)}
                       aria-label="Delete task"
-                      className="w-9 h-9 rounded-[8px] inline-flex items-center justify-center text-[#575E6B] hover:text-[#B42318] hover:bg-[#FEF3F2] cursor-pointer"
+                      className="w-8 h-8 rounded-[6px] inline-flex items-center justify-center text-[#566374] hover:text-[#9F3C38] hover:bg-white cursor-pointer transition-colors duration-150"
                     >
-                      <Trash2 className="w-4 h-4" strokeWidth={1.75} />
+                      <Trash2 className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
                     </button>
                   </div>
                 </div>
-              </Card>
-            ))
+              ))}
+            </div>
           )}
         </div>
       )}

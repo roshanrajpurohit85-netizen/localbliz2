@@ -19,6 +19,8 @@ function trimDecimals(val: number, maxDecimals = 2): string {
   return val.toFixed(maxDecimals).replace(/\.?0+$/, '');
 }
 
+const MINUS = '\u2212';
+
 export function formatCurrency(
   value: number | null | undefined,
   currency: CurrencyCode = 'INR',
@@ -28,10 +30,11 @@ export function formatCurrency(
     return fallback;
   }
   const cfg = CURRENCY_CONFIG[currency] ?? CURRENCY_CONFIG.INR;
-  const isNegative = value < 0;
-  const absVal = Math.abs(Math.round(value));
+  const rounded = Math.round(value);
+  const isNegative = rounded < 0;
+  const absVal = Math.abs(rounded);
   const formatted = new Intl.NumberFormat(cfg.locale).format(absVal);
-  return `${isNegative ? '-' : ''}${cfg.symbol}${formatted}`;
+  return `${isNegative ? MINUS : ''}${cfg.symbol}${formatted}`;
 }
 
 export function formatSignedCurrency(
@@ -42,9 +45,10 @@ export function formatSignedCurrency(
   if (value === null || value === undefined || Number.isNaN(value) || !Number.isFinite(value)) {
     return fallback;
   }
-  const formatted = formatCurrency(Math.abs(value), currency, fallback);
-  if (value > 0) return `+${formatted}`;
-  if (value < 0) return `-${formatted}`;
+  const rounded = Math.round(value);
+  const formatted = formatCurrency(Math.abs(rounded), currency, fallback);
+  if (rounded > 0) return `+${formatted}`;
+  if (rounded < 0) return `${MINUS}${formatted}`;
   return formatted;
 }
 
@@ -53,7 +57,7 @@ export function formatINR(value: number | null | undefined, fallback = 'Not ente
 }
 
 /**
- * Compact Indian currency formatting: ₹1.25L, ₹2.4Cr, ₹48k (no stray space, trimmed trailing zeros).
+ * Compact Indian currency formatting: ₹1.25L, ₹2.4Cr, ₹48k (true minus sign for negatives).
  */
 export function formatCurrencyCompact(
   value: number | null | undefined,
@@ -65,7 +69,7 @@ export function formatCurrencyCompact(
   }
   const cfg = CURRENCY_CONFIG[currency] ?? CURRENCY_CONFIG.INR;
   const abs = Math.abs(value);
-  const sign = value < 0 ? '-' : '';
+  const sign = value < 0 && abs >= 0.5 ? MINUS : '';
   if (currency === 'INR') {
     if (abs >= 10000000) return `${sign}₹${trimDecimals(abs / 10000000, 2)}Cr`;
     if (abs >= 100000) return `${sign}₹${trimDecimals(abs / 100000, 2)}L`;
@@ -89,7 +93,9 @@ export function formatPercent(
   if (value === null || value === undefined || Number.isNaN(value) || !Number.isFinite(value)) {
     return fallback;
   }
-  return `${value.toFixed(decimals)}%`;
+  const abs = Math.abs(value).toFixed(decimals);
+  const isNeg = value < 0 && Number(abs) > 0;
+  return `${isNeg ? MINUS : ''}${abs}%`;
 }
 
 export function formatDeltaPct(
@@ -110,15 +116,16 @@ export function formatDeltaPct(
   const pct = ((current - previous) / Math.abs(previous)) * 100;
   const rounded = Math.round(pct * 10) / 10;
   const direction = rounded > 0 ? 'up' : rounded < 0 ? 'down' : 'flat';
-  const sign = rounded > 0 ? '+' : '';
-  return { pct: rounded, label: `${sign}${trimDecimals(rounded, 1)}%`, direction };
+  const sign = rounded > 0 ? '+' : rounded < 0 ? MINUS : '';
+  return { pct: rounded, label: `${sign}${trimDecimals(Math.abs(rounded), 1)}%`, direction };
 }
 
 export function formatNumber(value: number | null | undefined, fallback = 'Not entered'): string {
   if (value === null || value === undefined || Number.isNaN(value) || !Number.isFinite(value)) {
     return fallback;
   }
-  return new Intl.NumberFormat('en-IN').format(Math.round(value));
+  const rounded = Math.round(value);
+  return `${rounded < 0 ? MINUS : ''}${new Intl.NumberFormat('en-IN').format(Math.abs(rounded))}`;
 }
 
 export function formatShortDate(iso: string | null | undefined, fallback = 'Unknown date'): string {
