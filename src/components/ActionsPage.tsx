@@ -375,10 +375,10 @@ export const ActionsPage: React.FC<ActionsPageProps> = ({
                   {taskStats.delayed > 0 ? ` · ${taskStats.delayed} delayed` : ''}
                 </span>
               </div>
-              <div className="h-[4px] w-full bg-[#E3E8E3] rounded-[2px] overflow-hidden">
+              <div className="h-[4px] w-full bg-[#E2E5EB] rounded-[2px] overflow-hidden">
                 <div
-                  className="h-full bg-[#0C7A6E] transition-[width] duration-200"
-                  style={{ width: `${progressPct}%` }}
+                  className="h-full w-full bg-[#0B7A6E] origin-left transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                  style={{ transform: `scaleX(${Math.max(0, Math.min(100, progressPct)) / 100})` }}
                 />
               </div>
             </div>

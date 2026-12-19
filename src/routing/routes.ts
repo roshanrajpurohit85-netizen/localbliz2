@@ -30,6 +30,7 @@ export type ParsedRoute =
   | { kind: 'my-market'; tab: MarketTab }
   | { kind: 'assistant' }
   | { kind: 'actions' }
+  | { kind: 'smart-entry' }
   | { kind: 'settings'; tab: SettingsTab }
   | { kind: 'admin' };
 
@@ -123,6 +124,8 @@ export function parsePathname(pathname: string): ParsedRoute {
     case '/recommendations':
     case '/roadmap':
       return { kind: 'actions' };
+    case '/smart-entry':
+      return { kind: 'smart-entry' };
     case '/admin':
       return { kind: 'admin' };
     default:

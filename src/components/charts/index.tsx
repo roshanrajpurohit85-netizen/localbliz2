@@ -8,7 +8,9 @@ import {
   formatSignedCurrency,
 } from '../../utils/formatters';
 
-const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+import { MOTION_EASE_ENTER } from '../motion';
+
+const EASE = MOTION_EASE_ENTER;
 
 function useContainerWidth(fallback = 640): [React.RefObject<HTMLDivElement | null>, number] {
   const ref = useRef<HTMLDivElement | null>(null);
@@ -108,14 +110,14 @@ export const TrendLineChart: React.FC<TrendLineChartProps> = ({
   const [activeIdx, setActiveIdx] = useState<number | null>(null);
 
   const isDark = theme === 'dark';
-  const gridStroke = isDark ? 'rgba(255,255,255,0.08)' : '#E2E5DF';
-  const zeroStroke = isDark ? 'rgba(255,255,255,0.18)' : '#D5D9D2';
-  const axisFill = isDark ? '#A1ACBB' : '#545F6C';
-  const salesColor = '#16B8A6';
-  const salesLabel = isDark ? '#16B8A6' : '#006B5F';
-  const costColor = '#D49A56';
-  const costLabel = isDark ? '#D49A56' : '#835416';
-  const profitColor = isDark ? '#F5F6F2' : '#0C1420';
+  const gridStroke = isDark ? 'rgba(255,255,255,0.08)' : '#E2E6EC';
+  const zeroStroke = isDark ? 'rgba(255,255,255,0.18)' : '#CFD6E0';
+  const axisFill = isDark ? '#A7B3C4' : '#4E5A6B';
+  const salesColor = '#13B8A6';
+  const salesLabel = isDark ? '#13B8A6' : '#0B7A6E';
+  const costColor = '#E7A85C';
+  const costLabel = isDark ? '#E7A85C' : '#855210';
+  const profitColor = isDark ? '#F5F6F8' : '#10131B';
 
   const visible = useMemo(() => {
     const n = range === '3M' ? 3 : range === '6M' ? 6 : 12;
@@ -152,6 +154,16 @@ export const TrendLineChart: React.FC<TrendLineChartProps> = ({
       .map((d, i) => `${i === 0 ? 'M' : 'L'} ${xAt(i).toFixed(1)} ${yAt(getter(d)).toFixed(1)}`)
       .join(' ');
 
+  const polylineLength = (getter: (d: (typeof visible)[number]) => number) => {
+    let total = 0;
+    for (let i = 1; i < visible.length; i++) {
+      const dx = xAt(i) - xAt(i - 1);
+      const dy = yAt(getter(visible[i])) - yAt(getter(visible[i - 1]));
+      total += Math.hypot(dx, dy);
+    }
+    return Math.max(1, Math.ceil(total) + 2);
+  };
+
   const areaPath = useMemo(() => {
     if (visible.length === 0) return '';
     const baseY = yAt(Math.max(minV, 0)).toFixed(1);
@@ -187,12 +199,21 @@ export const TrendLineChart: React.FC<TrendLineChartProps> = ({
   if (visible.length === 0) return null;
 
   const last = visible[visible.length - 1];
+  const first = visible[0];
   const lastX = xAt(visible.length - 1);
   const labelStep = visible.length > 7 ? 2 : 1;
   const active = activeIdx !== null ? visible[activeIdx] : null;
   const tooltipX = activeIdx !== null ? xAt(activeIdx) : 0;
   const tooltipOnLeft = tooltipX > width * 0.62;
   const shouldDraw = reduced || inView;
+  const revenueLen = polylineLength((d) => d.revenue);
+  const expensesLen = polylineLength((d) => d.expenses);
+  const trendSummary = `${ariaLabel} from ${first.label} to ${last.label} (${visible.length} ${
+    visible.length === 1 ? 'month' : 'months'
+  }). Latest (${last.label}): revenue ${formatCurrency(last.revenue, currency)}, expenses ${formatCurrency(
+    last.expenses,
+    currency
+  )}, profit ${formatCurrency(last.profit, currency)}.`;
 
   return (
     <div className={`space-y-3 ${className}`}>
@@ -209,14 +230,14 @@ export const TrendLineChart: React.FC<TrendLineChartProps> = ({
                   setRange(opt);
                   setActiveIdx(null);
                 }}
-                className={`font-mono text-[11px] px-2.5 py-1 rounded-[7px] border transition-colors duration-150 cursor-pointer tabular-nums ${
+                className={`text-[11px] font-medium px-2.5 py-1 rounded-[7px] border cursor-pointer tabular-nums ${
                   on
                     ? isDark
-                      ? 'bg-[#172538] border-[#16B8A6] text-[#F5F6F2]'
-                      : 'bg-[#0C1420] border-[#0C1420] text-[#F5F6F2]'
+                      ? 'bg-[#18243A] border-[#13B8A6] text-[#F5F6F8]'
+                      : 'bg-[#10131B] border-[#10131B] text-[#F5F6F8]'
                     : isDark
-                      ? 'bg-transparent border-white/10 text-[#AEBBC8] hover:text-white'
-                      : 'bg-[#F5F6F2] border-[#E3E8E3] text-[#566374] hover:text-[#17222D]'
+                      ? 'bg-transparent border-white/10 text-[#A7B3C4] hover:text-white'
+                      : 'bg-[#F5F6F8] border-[#E2E6EC] text-[#4E5A6B] hover:text-[#10131B]'
                 }`}
               >
                 {opt}
@@ -237,19 +258,25 @@ export const TrendLineChart: React.FC<TrendLineChartProps> = ({
           onMouseMove={handlePointer}
           onMouseLeave={() => setActiveIdx(null)}
         >
+          <desc>{trendSummary}</desc>
           <defs>
             <linearGradient id={`salesArea-${gradId}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#16B8A6" stopOpacity={isDark ? 0.28 : 0.2} />
-              <stop offset="100%" stopColor="#16B8A6" stopOpacity="0" />
+              <stop offset="0%" stopColor="#13B8A6" stopOpacity={isDark ? 0.26 : 0.18} />
+              <stop offset="100%" stopColor="#13B8A6" stopOpacity="0" />
             </linearGradient>
             <clipPath id={`lineClip-${gradId}`}>
-              <motion.rect
+              <rect
                 x={0}
                 y={-20}
+                width={width}
                 height={height + 40}
-                initial={reduced ? { width } : { width: 0 }}
-                animate={{ width: shouldDraw ? width : 0 }}
-                transition={{ duration: 0.75, delay: 0.08, ease: EASE }}
+                style={{
+                  transformOrigin: '0 0',
+                  transform: shouldDraw ? 'scaleX(1)' : 'scaleX(0)',
+                  transition: reduced
+                    ? 'none'
+                    : 'transform 1.15s cubic-bezier(0.16, 1, 0.3, 1) 0.08s',
+                }}
               />
             </clipPath>
           </defs>
@@ -273,7 +300,7 @@ export const TrendLineChart: React.FC<TrendLineChartProps> = ({
                   textAnchor="end"
                   fill={axisFill}
                   fontSize={10.5}
-                  fontFamily="var(--font-mono)"
+                  fontFamily="var(--font-sans)"
                   className="tabular-nums"
                 >
                   {formatCurrencyCompact(t, currency)}
@@ -293,7 +320,7 @@ export const TrendLineChart: React.FC<TrendLineChartProps> = ({
                 textAnchor={i === 0 ? 'start' : i === visible.length - 1 ? 'end' : 'middle'}
                 fill={axisFill}
                 fontSize={10.5}
-                fontFamily="var(--font-mono)"
+                fontFamily="var(--font-sans)"
                 className="tabular-nums"
               >
                 {short}
@@ -308,47 +335,52 @@ export const TrendLineChart: React.FC<TrendLineChartProps> = ({
               clipPath={`url(#lineClip-${gradId})`}
               initial={reduced ? false : { opacity: 0 }}
               animate={{ opacity: shouldDraw ? 1 : 0 }}
-              transition={{ duration: 0.75, delay: 0.08, ease: EASE }}
+              transition={{ duration: 1.15, delay: 0.08, ease: EASE }}
             />
           )}
 
-          {/* Expenses line (muted amber, dashed by default — clipped left-to-right so dashes stay crisp) */}
+          {/* Expenses line (amber, dashed — clipped left-to-right via GPU scaleX so dashes stay crisp) */}
           <motion.path
             d={linePath((d) => d.expenses)}
             fill="none"
             stroke={costColor}
             strokeWidth={2}
-            strokeDasharray={dashedExpenses ? '5 4' : undefined}
+            strokeDasharray={dashedExpenses ? '5 4' : expensesLen}
             strokeLinecap="round"
             strokeLinejoin="round"
             clipPath={dashedExpenses ? `url(#lineClip-${gradId})` : undefined}
             initial={
-              reduced ? false : dashedExpenses ? { opacity: 0.9 } : { pathLength: 0, opacity: 0.4 }
+              reduced
+                ? false
+                : dashedExpenses
+                  ? { opacity: 0 }
+                  : { strokeDashoffset: expensesLen, opacity: 0.6 }
             }
             animate={
               dashedExpenses
                 ? { opacity: shouldDraw ? 1 : 0 }
                 : shouldDraw
-                  ? { pathLength: 1, opacity: 1 }
-                  : { pathLength: 0, opacity: 0.4 }
+                  ? { strokeDashoffset: 0, opacity: 1 }
+                  : { strokeDashoffset: expensesLen, opacity: 0.6 }
             }
-            transition={{ duration: 0.75, delay: 0.08, ease: EASE }}
+            transition={{ duration: 1.15, delay: 0.08, ease: EASE }}
           />
 
-          {/* Sales line (teal) */}
+          {/* Revenue line (teal, pure stroke-dashoffset draw-in once) */}
           <motion.path
             d={linePath((d) => d.revenue)}
             fill="none"
             stroke={salesColor}
             strokeWidth={2.5}
+            strokeDasharray={revenueLen}
             strokeLinecap="round"
             strokeLinejoin="round"
-            initial={reduced ? false : { pathLength: 0 }}
-            animate={shouldDraw ? { pathLength: 1 } : { pathLength: 0 }}
-            transition={{ duration: 0.75, ease: EASE }}
+            initial={reduced ? { strokeDashoffset: 0 } : { strokeDashoffset: revenueLen }}
+            animate={{ strokeDashoffset: shouldDraw ? 0 : revenueLen }}
+            transition={{ duration: 1.15, ease: EASE }}
           />
 
-          {/* Profit line (deep navy, subtle dashed — clipped left-to-right) */}
+          {/* Profit line (midnight, subtle dashed — clipped left-to-right) */}
           {showProfit && (
             <motion.path
               d={linePath((d) => d.profit)}
@@ -359,17 +391,33 @@ export const TrendLineChart: React.FC<TrendLineChartProps> = ({
               strokeLinecap="round"
               strokeLinejoin="round"
               clipPath={`url(#lineClip-${gradId})`}
-              initial={reduced ? false : { opacity: 0.75 }}
+              initial={reduced ? false : { opacity: 0 }}
               animate={{ opacity: shouldDraw ? 0.85 : 0 }}
-              transition={{ duration: 0.75, delay: 0.12, ease: EASE }}
+              transition={{ duration: 1.15, delay: 0.12, ease: EASE }}
             />
           )}
 
-          {/* Subtle end nodes */}
+          {/* End nodes + single pulse ring on latest revenue point */}
           {shouldDraw && visible.length > 0 && (
             <g aria-hidden="true">
-              <circle cx={lastX} cy={yAt(last.revenue)} r={3.5} fill={salesColor} stroke={isDark ? '#111C2B' : '#FFFFFF'} strokeWidth={1.5} />
-              <circle cx={lastX} cy={yAt(last.expenses)} r={3} fill={costColor} stroke={isDark ? '#111C2B' : '#FFFFFF'} strokeWidth={1.5} />
+              {!reduced && (
+                <g transform={`translate(${lastX}, ${yAt(last.revenue)})`}>
+                  <motion.circle
+                    cx={0}
+                    cy={0}
+                    r={4}
+                    fill="none"
+                    stroke={salesColor}
+                    strokeWidth={1.75}
+                    style={{ transformOrigin: '0 0' }}
+                    initial={{ scale: 1, opacity: 0 }}
+                    animate={{ scale: [1, 2.7], opacity: [0.7, 0] }}
+                    transition={{ duration: 0.65, delay: 1.12, ease: EASE, repeat: 0 }}
+                  />
+                </g>
+              )}
+              <circle cx={lastX} cy={yAt(last.revenue)} r={3.5} fill={salesColor} stroke={isDark ? '#18243A' : '#FFFFFF'} strokeWidth={1.5} />
+              <circle cx={lastX} cy={yAt(last.expenses)} r={3} fill={costColor} stroke={isDark ? '#18243A' : '#FFFFFF'} strokeWidth={1.5} />
             </g>
           )}
 
@@ -386,7 +434,7 @@ export const TrendLineChart: React.FC<TrendLineChartProps> = ({
                   cy={cy}
                   r={3.5}
                   fill="#FFFFFF"
-                  stroke={delta < 0 ? '#C45C58' : '#168B72'}
+                  stroke={delta < 0 ? '#D9534F' : '#13B8A6'}
                   strokeWidth={1.75}
                 />
                 <text
@@ -395,8 +443,8 @@ export const TrendLineChart: React.FC<TrendLineChartProps> = ({
                   textAnchor="middle"
                   fontSize={10.5}
                   fontWeight={600}
-                  fontFamily="var(--font-mono)"
-                  fill={delta < 0 ? '#9F3C38' : '#0C7A6E'}
+                  fontFamily="var(--font-sans)"
+                  fill={delta < 0 ? '#B03632' : '#0B7A6E'}
                   className="tabular-nums"
                 >
                   {formatSignedCurrency(delta, currency)}
@@ -444,7 +492,7 @@ export const TrendLineChart: React.FC<TrendLineChartProps> = ({
                 x2={xAt(activeIdx)}
                 y1={pad.top}
                 y2={pad.top + plotH}
-                stroke={isDark ? '#F5F6F2' : '#0C1420'}
+                stroke={isDark ? '#F5F6F8' : '#10131B'}
                 strokeWidth={1}
                 strokeDasharray="2 3"
                 opacity={0.35}
@@ -460,25 +508,25 @@ export const TrendLineChart: React.FC<TrendLineChartProps> = ({
 
         {active && activeIdx !== null && (
           <div
-            className="pointer-events-none absolute top-2 z-20 min-w-[184px] rounded-[10px] bg-[#0C1420] border border-[#22354A] px-3.5 py-2.5 text-[13px] text-[#F5F6F2] ds-elevation-md"
+            className="pointer-events-none absolute top-2 z-20 min-w-[184px] rounded-[10px] bg-[#10131B] border border-[#25334D] px-3.5 py-2.5 text-[13px] text-[#F5F6F8] ds-elevation-md"
             style={{
               left: tooltipOnLeft ? Math.max(4, tooltipX - 196) : Math.min(width - 192, tooltipX + 12),
             }}
           >
-            <div className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-[#AEBBC8] mb-1.5">
+            <div className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#A7B3C4] mb-1.5">
               {active.label}
             </div>
             <div className="flex justify-between gap-4 tabular-nums">
-              <span className="text-[#16B8A6]">Sales</span>
+              <span className="text-[#13B8A6]">Revenue</span>
               <span className="font-semibold">{formatCurrency(active.revenue, currency)}</span>
             </div>
             <div className="flex justify-between gap-4 tabular-nums">
-              <span className="text-[#D49A56]">Expenses</span>
+              <span className="text-[#E7A85C]">Expenses</span>
               <span>{formatCurrency(active.expenses, currency)}</span>
             </div>
             {showProfit && (
               <div className="flex justify-between gap-4 tabular-nums border-t border-white/10 mt-1.5 pt-1.5">
-                <span className="text-[#AEBBC8]">Profit</span>
+                <span className="text-[#A7B3C4]">Profit</span>
                 <span className="font-semibold">{formatCurrency(active.profit, currency)}</span>
               </div>
             )}
@@ -487,23 +535,26 @@ export const TrendLineChart: React.FC<TrendLineChartProps> = ({
       </div>
 
       {!hideEndLabels && width < 480 && (
-        <div className={`flex flex-wrap items-center gap-4 text-[12.5px] ${isDark ? 'text-[#AEBBC8]' : 'text-[#566374]'}`}>
+        <div className={`flex flex-wrap items-center gap-4 text-[12.5px] ${isDark ? 'text-[#A7B3C4]' : 'text-[#4E5A6B]'}`}>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-3 h-[2.5px] bg-[#16B8A6] rounded-full inline-block" />
-            Sales
+            <span className="w-3 h-[2.5px] bg-[#13B8A6] rounded-full inline-block" />
+            Revenue
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-3 h-[2px] bg-[#D49A56] rounded-full inline-block" />
+            <span className="w-3 h-[2px] border-t-2 border-dashed border-[#E7A85C] inline-block" />
             Expenses
           </span>
           {showProfit && (
             <span className="inline-flex items-center gap-1.5">
-              <span className={`w-3 h-[2px] border-t border-dashed ${isDark ? 'border-[#F5F6F2]' : 'border-[#172538]'} inline-block`} />
+              <span className={`w-3 h-[2px] border-t border-dashed ${isDark ? 'border-[#F5F6F8]' : 'border-[#10131B]'} inline-block`} />
               Profit
             </span>
           )}
         </div>
       )}
+      <p data-chart-summary="trend" className="sr-only">
+        {trendSummary}
+      </p>
     </div>
   );
 };
@@ -580,6 +631,10 @@ export const ProfitWaterfallChart: React.FC<ProfitWaterfallChartProps> = ({
   const revenueBase = computed[0]?.amount || 0;
   const shouldAnimate = reduced || inView;
 
+  const waterfallSummary = `Profit waterfall: ${computed
+    .map((c) => `${c.label} ${formatCurrency(c.kind === 'subtract' ? -c.amount : c.amount, currency)}`)
+    .join(', ')}.`;
+
   return (
     <div ref={wrapRef} className={`relative w-full select-none ${className}`}>
       <svg
@@ -587,9 +642,10 @@ export const ProfitWaterfallChart: React.FC<ProfitWaterfallChartProps> = ({
         height={height}
         viewBox={`0 0 ${width} ${height}`}
         role="img"
-        aria-label="Profit waterfall from sales to operating profit"
+        aria-label="Profit waterfall from revenue to operating profit"
         className="block w-full overflow-visible"
       >
+        <desc>{waterfallSummary}</desc>
         {!suppressAxis &&
           ticks.map((t) => (
             <g key={t}>
@@ -602,10 +658,10 @@ export const ProfitWaterfallChart: React.FC<ProfitWaterfallChartProps> = ({
                   t === 0
                     ? isDark
                       ? 'rgba(255,255,255,0.2)'
-                      : '#D5D9D2'
+                      : '#CFD6E0'
                     : isDark
                       ? 'rgba(255,255,255,0.08)'
-                      : '#E2E5DF'
+                      : '#E2E6EC'
                 }
                 strokeWidth={1}
               />
@@ -614,8 +670,8 @@ export const ProfitWaterfallChart: React.FC<ProfitWaterfallChartProps> = ({
                 y={yAt(t) + 4}
                 textAnchor="end"
                 fontSize={10.5}
-                fontFamily="var(--font-mono)"
-                fill={isDark ? '#929CA5' : '#687586'}
+                fontFamily="var(--font-sans)"
+                fill={isDark ? '#A7B3C4' : '#4E5A6B'}
                 className="tabular-nums"
               >
                 {formatCurrencyCompact(t, currency)}
@@ -632,15 +688,16 @@ export const ProfitWaterfallChart: React.FC<ProfitWaterfallChartProps> = ({
           const fill =
             c.kind === 'start'
               ? isDark
-                ? '#16B8A6'
-                : '#0C1420'
+                ? '#13B8A6'
+                : '#10131B'
               : c.kind === 'total'
                 ? c.amount < 0
-                  ? '#BA1A1A'
-                  : '#16B8A6'
-                : '#D49A56';
+                  ? '#D9534F'
+                  : '#13B8A6'
+                : '#E7A85C';
           const next = computed[i + 1];
           const connectorVal = c.kind === 'subtract' ? c.from : c.to;
+          const dropsFromTop = c.kind === 'subtract' || (c.kind === 'total' && c.amount < 0);
 
           return (
             <g
@@ -654,63 +711,76 @@ export const ProfitWaterfallChart: React.FC<ProfitWaterfallChartProps> = ({
               onBlur={() => setHoverIdx(null)}
               className="cursor-pointer outline-none"
             >
-              {next && (
-                <line
-                  x1={x + barW}
-                  x2={pad.left + slotW * (i + 1) + slotW / 2 - barW / 2}
-                  y1={yAt(connectorVal)}
-                  y2={yAt(connectorVal)}
-                  stroke={isDark ? 'rgba(255,255,255,0.2)' : '#D4DCD6'}
-                  strokeDasharray="2 3"
-                  strokeWidth={1}
+              {next && (() => {
+                const nextX = pad.left + slotW * (i + 1) + slotW / 2 - barW / 2;
+                const connLen = Math.max(0, nextX - (x + barW));
+                return (
+                  <g transform={`translate(${x + barW}, ${yAt(connectorVal)})`}>
+                    <line
+                      x1={0}
+                      x2={connLen}
+                      y1={0}
+                      y2={0}
+                      stroke={isDark ? 'rgba(255,255,255,0.2)' : '#CFD6E0'}
+                      strokeDasharray="2 3"
+                      strokeWidth={1}
+                      style={{
+                        transformOrigin: '0 0',
+                        transform: shouldAnimate ? 'scaleX(1)' : 'scaleX(0)',
+                        transition: reduced
+                          ? 'none'
+                          : `transform 0.18s cubic-bezier(0.16, 1, 0.3, 1) ${i * 0.14 + 0.18}s`,
+                      }}
+                    />
+                  </g>
+                );
+              })()}
+              <g transform={`translate(${x}, ${dropsFromTop ? yTop : yBot})`}>
+                <rect
+                  x={0}
+                  y={dropsFromTop ? 0 : -h}
+                  width={barW}
+                  height={h}
+                  rx={compact ? 4 : 5}
+                  fill={fill}
+                  style={{
+                    transformOrigin: '0 0',
+                    transform: shouldAnimate ? 'scaleY(1)' : 'scaleY(0)',
+                    opacity: shouldAnimate ? (hoverIdx === null || hoverIdx === i ? 0.96 : 0.42) : 0.35,
+                    transition: reduced
+                      ? 'none'
+                      : `transform 0.45s cubic-bezier(0.16, 1, 0.3, 1) ${i * 0.14}s, opacity 0.16s cubic-bezier(0.16, 1, 0.3, 1)`,
+                  }}
                 />
-              )}
-              <motion.rect
-                x={x}
-                width={barW}
-                rx={compact ? 4 : 5}
-                fill={fill}
-                initial={reduced ? { y: yTop, height: h, opacity: 1 } : { y: yBot, height: 0, opacity: 0.25 }}
-                animate={
-                  shouldAnimate
-                    ? { y: yTop, height: h, opacity: hoverIdx === null || hoverIdx === i ? 0.96 : 0.42 }
-                    : { y: yBot, height: 0, opacity: 0.25 }
-                }
-                transition={{
-                  duration: 0.55,
-                  delay: shouldAnimate ? i * 0.06 : 0,
-                  ease: EASE,
-                  opacity: { duration: 0.16, delay: 0 },
-                }}
-              />
+              </g>
               <motion.text
                 x={cx}
                 y={yTop - 7}
                 textAnchor="middle"
                 fontSize={compact ? 10 : 11}
                 fontWeight={600}
-                fontFamily="var(--font-mono)"
+                fontFamily="var(--font-sans)"
                 fill={
                   c.kind === 'total' && c.amount < 0
                     ? isDark
                       ? '#E58A86'
-                      : '#BA1A1A'
+                      : '#B03632'
                     : c.kind === 'subtract'
                       ? isDark
-                        ? '#D49A56'
-                        : '#835416'
+                        ? '#E7A85C'
+                        : '#855210'
                       : c.kind === 'total'
                         ? isDark
-                          ? '#16B8A6'
-                          : '#006B5F'
+                          ? '#13B8A6'
+                          : '#0B7A6E'
                         : isDark
-                          ? '#F5F6F2'
-                          : '#17222D'
+                          ? '#F5F6F8'
+                          : '#10131B'
                 }
                 className="tabular-nums"
                 initial={reduced ? false : { opacity: 0 }}
                 animate={{ opacity: shouldAnimate ? 1 : 0 }}
-                transition={{ duration: 0.35, delay: 0.28 + i * 0.06, ease: EASE }}
+                transition={{ duration: 0.25, delay: shouldAnimate ? i * 0.14 + 0.24 : 0, ease: EASE }}
               >
                 {c.kind === 'subtract'
                   ? `−${formatCurrencyCompact(c.amount, currency)}`
@@ -720,9 +790,10 @@ export const ProfitWaterfallChart: React.FC<ProfitWaterfallChartProps> = ({
                 x={cx}
                 y={height - (compact ? 6 : 10)}
                 textAnchor="middle"
-                fontSize={compact ? 10.5 : 11.5}
+                fontSize={compact ? 10 : 11.5}
                 fontWeight={500}
-                fill={isDark ? '#AEBBC8' : '#566374'}
+                fontFamily="var(--font-sans)"
+                fill={isDark ? '#A7B3C4' : '#4E5A6B'}
               >
                 {c.label}
               </text>
@@ -735,13 +806,16 @@ export const ProfitWaterfallChart: React.FC<ProfitWaterfallChartProps> = ({
         const c = computed[hoverIdx];
         const share = revenueBase > 0 ? (Math.abs(c.amount) / revenueBase) * 100 : null;
         return (
-          <div className={`mt-1.5 text-[13px] tabular-nums ${isDark ? 'text-[#AEBBC8]' : 'text-[#566374]'}`}>
-            <span className={`font-semibold ${isDark ? 'text-[#F5F6F2]' : 'text-[#17222D]'}`}>{c.label}:</span>{' '}
+          <div className={`mt-1.5 text-[13px] tabular-nums ${isDark ? 'text-[#A7B3C4]' : 'text-[#4E5A6B]'}`}>
+            <span className={`font-semibold ${isDark ? 'text-[#F5F6F8]' : 'text-[#10131B]'}`}>{c.label}:</span>{' '}
             {formatCurrency(c.kind === 'subtract' ? -c.amount : c.amount, currency)}
-            {share !== null ? ` (${formatPercent(share)} of sales)` : ''}
+            {share !== null ? ` (${formatPercent(share)} of revenue)` : ''}
           </div>
         );
       })()}
+      <p data-chart-summary="waterfall" className="sr-only">
+        {waterfallSummary}
+      </p>
     </div>
   );
 };
@@ -755,7 +829,7 @@ export interface DonutSlice {
   color?: string;
 }
 
-const DEFAULT_DONUT_PALETTE = ['#0C1420', '#16B8A6', '#D49A56', '#687586', '#929CA5'];
+const DEFAULT_DONUT_PALETTE = ['#10131B', '#13B8A6', '#E7A85C', '#18243A', '#647184'];
 
 export interface ExpenseDonutChartProps {
   slices: DonutSlice[];
@@ -779,6 +853,7 @@ export const ExpenseDonutChart: React.FC<ExpenseDonutChartProps> = ({
   className = '',
 }) => {
   const reduced = useReducedMotion();
+  const maskId = useId().replace(/:/g, '');
   const ref = useRef<HTMLDivElement | null>(null);
   const inView = useInView(ref, { once: true, amount: 0.2 });
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
@@ -818,6 +893,10 @@ export const ExpenseDonutChart: React.FC<ExpenseDonutChartProps> = ({
     );
   }
 
+  const donutSummary = `Expense breakdown totalling ${formatCurrency(total, currency)}: ${arcs
+    .map((a) => `${a.label} ${formatCurrency(a.amount, currency)} (${Math.round(a.sharePct)}%)`)
+    .join(', ')}.`;
+
   return (
     <div ref={ref} className={`flex flex-col gap-5 ${className}`}>
       <div className="relative mx-auto flex items-center justify-center" style={{ width: size, height: size }}>
@@ -829,53 +908,62 @@ export const ExpenseDonutChart: React.FC<ExpenseDonutChartProps> = ({
           aria-label="Expense breakdown donut chart"
           className="-rotate-90"
         >
+          <desc>{donutSummary}</desc>
+          <defs>
+            <mask id={`donutMask-${maskId}`}>
+              <motion.circle
+                cx={size / 2}
+                cy={size / 2}
+                r={radius}
+                fill="none"
+                stroke="#FFFFFF"
+                strokeWidth={thickness + 10}
+                strokeDasharray={circumference}
+                initial={reduced ? { strokeDashoffset: 0 } : { strokeDashoffset: circumference }}
+                animate={{ strokeDashoffset: shouldAnimate ? 0 : circumference }}
+                transition={{ duration: 1.0, ease: EASE }}
+              />
+            </mask>
+          </defs>
           <circle
             cx={size / 2}
             cy={size / 2}
             r={radius}
             fill="none"
-            stroke={isDark ? 'rgba(255,255,255,0.08)' : '#EEF1EE'}
+            stroke={isDark ? 'rgba(255,255,255,0.08)' : '#ECEFF3'}
             strokeWidth={thickness}
           />
-          {arcs.map((arc, i) => (
-            <motion.circle
-              key={arc.label}
-              cx={size / 2}
-              cy={size / 2}
-              r={radius}
-              fill="none"
-              stroke={arc.color}
-              strokeWidth={hoverIdx === i ? thickness + 3 : thickness}
-              strokeLinecap="butt"
-              strokeDashoffset={arc.offset}
-              initial={
-                reduced
-                  ? { strokeDasharray: `${arc.dashLen} ${circumference}` }
-                  : { strokeDasharray: `0 ${circumference}` }
-              }
-              animate={
-                shouldAnimate
-                  ? { strokeDasharray: `${arc.dashLen} ${circumference}` }
-                  : { strokeDasharray: `0 ${circumference}` }
-              }
-              transition={{ duration: 0.65, delay: i * 0.06, ease: EASE }}
-              opacity={hoverIdx === null || hoverIdx === i ? 1 : 0.45}
-              onMouseEnter={() => setHoverIdx(i)}
-              onMouseLeave={() => setHoverIdx(null)}
-              className="cursor-pointer transition-[stroke-width,opacity] duration-[160ms]"
-            />
-          ))}
+          <g mask={`url(#donutMask-${maskId})`}>
+            {arcs.map((arc, i) => (
+              <circle
+                key={arc.label}
+                cx={size / 2}
+                cy={size / 2}
+                r={radius}
+                fill="none"
+                stroke={arc.color}
+                strokeWidth={thickness}
+                strokeLinecap="butt"
+                strokeDasharray={`${arc.dashLen} ${circumference}`}
+                strokeDashoffset={arc.offset}
+                opacity={hoverIdx === null || hoverIdx === i ? 1 : 0.4}
+                onMouseEnter={() => setHoverIdx(i)}
+                onMouseLeave={() => setHoverIdx(null)}
+                className="cursor-pointer transition-opacity duration-[160ms]"
+              />
+            ))}
+          </g>
         </svg>
 
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-4">
-          <span className={`font-sans text-[11px] font-medium ${isDark ? 'text-[#A1ACBB]' : 'text-[#545F6C]'}`}>
+          <span className={`font-sans text-[11px] font-medium ${isDark ? 'text-[#A7B3C4]' : 'text-[#4E5A6B]'}`}>
             {active ? active.label : centerLabel}
           </span>
-          <span className={`font-mono text-[20px] font-semibold tracking-[-0.02em] tabular-nums mt-0.5 ${isDark ? 'text-[#F5F6F2]' : 'text-[#0C1420]'}`}>
+          <span className={`font-sans text-[20px] font-semibold tracking-[-0.02em] tabular-nums mt-0.5 ${isDark ? 'text-[#F5F6F8]' : 'text-[#10131B]'}`}>
             {formatCurrencyCompact(active ? active.amount : total, currency)}
           </span>
           {active && (
-            <span className={`font-mono text-[10.5px] tabular-nums ${isDark ? 'text-[#16B8A6]' : 'text-[#006B5F]'}`}>
+            <span className={`font-sans text-[11px] font-medium tabular-nums ${isDark ? 'text-[#13B8A6]' : 'text-[#0B7A6E]'}`}>
               {formatPercent(active.sharePct)}
             </span>
           )}
@@ -888,8 +976,8 @@ export const ExpenseDonutChart: React.FC<ExpenseDonutChartProps> = ({
             key={arc.label}
             onMouseEnter={() => setHoverIdx(i)}
             onMouseLeave={() => setHoverIdx(null)}
-            className={`flex items-center justify-between gap-3 text-[13px] rounded-[8px] px-2 py-1 -mx-2 transition-colors duration-150 cursor-default ${
-              hoverIdx === i ? (isDark ? 'bg-white/[0.05]' : 'bg-[#F5F6F2]') : ''
+            className={`flex items-center justify-between gap-3 text-[13px] rounded-[8px] px-2 py-1 -mx-2 cursor-default ${
+              hoverIdx === i ? (isDark ? 'bg-white/[0.05]' : 'bg-[#F5F6F8]') : ''
             }`}
           >
             <span className="inline-flex items-center gap-2.5 min-w-0">
@@ -923,6 +1011,9 @@ export const ExpenseDonutChart: React.FC<ExpenseDonutChartProps> = ({
           </li>
         ))}
       </ul>
+      <p data-chart-summary="donut" className="sr-only">
+        {donutSummary}
+      </p>
     </div>
   );
 };
@@ -949,11 +1040,19 @@ export const CostShareChart: React.FC<{
   const shouldAnimate = reduced || inView;
   const maxAmt = Math.max(1, ...items.map((i) => i.amount));
   const toneFill: Record<NonNullable<CostShareItem['tone']>, string> = {
-    navy: '#172538',
-    amber: '#D49A56',
-    teal: '#109889',
-    slate: '#687586',
+    navy: '#18243A',
+    amber: '#E7A85C',
+    teal: '#13B8A6',
+    slate: '#647184',
   };
+  const costSummary = `Cost breakdown: ${items
+    .map(
+      (item) =>
+        `${item.label} ${formatCurrency(item.amount, currency)}${
+          item.sharePct !== null ? ` (${formatPercent(item.sharePct)})` : ''
+        }`
+    )
+    .join(', ')}.`;
 
   return (
     <div ref={ref} className={`space-y-3.5 ${className}`} role="list" aria-label="Cost breakdown">
@@ -962,31 +1061,38 @@ export const CostShareChart: React.FC<{
         return (
           <div key={item.label} role="listitem" className="space-y-1.5">
             <div className="flex items-baseline justify-between gap-3 text-[13.5px]">
-              <span className="text-[#17222D] font-medium">
+              <span className="text-[#10131B] font-medium">
                 {item.label}
-                {item.note && <span className="text-[#566374] font-normal"> · {item.note}</span>}
+                {item.note && <span className="text-[#4E5A6B] font-normal"> · {item.note}</span>}
               </span>
-              <span className="tabular-nums text-[#17222D] font-semibold whitespace-nowrap">
+              <span className="tabular-nums text-[#10131B] font-semibold whitespace-nowrap">
                 {formatCurrency(item.amount, currency)}
                 {item.sharePct !== null && (
-                  <span className="font-mono text-[11.5px] text-[#687586] font-normal ml-2">
+                  <span className="text-[11.5px] text-[#5D697A] font-normal ml-2 tabular-nums">
                     {formatPercent(item.sharePct)}
                   </span>
                 )}
               </span>
             </div>
-            <div className="h-[7px] w-full bg-[#EEF1EE] rounded-[4px] overflow-hidden">
+            <div className="h-[7px] w-full bg-[#ECEFF3] rounded-[4px] overflow-hidden">
               <motion.div
                 className="h-full rounded-[4px]"
-                style={{ backgroundColor: toneFill[item.tone || 'navy'] }}
-                initial={reduced ? { width: `${pctWidth}%` } : { width: '0%' }}
-                animate={{ width: shouldAnimate ? `${pctWidth}%` : '0%' }}
-                transition={{ duration: 0.55, delay: idx * 0.06, ease: EASE }}
+                style={{
+                  width: `${pctWidth}%`,
+                  transformOrigin: 'left center',
+                  backgroundColor: toneFill[item.tone || 'navy'],
+                }}
+                initial={reduced ? { scaleX: 1 } : { scaleX: 0 }}
+                animate={{ scaleX: shouldAnimate ? 1 : 0 }}
+                transition={{ duration: 0.95, delay: idx * 0.06, ease: EASE }}
               />
             </div>
           </div>
         );
       })}
+      <p data-chart-summary="cost-share" className="sr-only">
+        {costSummary}
+      </p>
     </div>
   );
 };
@@ -1015,6 +1121,8 @@ export const HorizontalBarChart: React.FC<{
   const ceiling = maxValue ?? Math.max(1, ...items.map((i) => i.value));
   const shouldAnimate = reduced || inView;
 
+  const barSummary = `${ariaLabel}: ${items.map((i) => `${i.label} ${i.valueLabel}`).join(', ')}.`;
+
   return (
     <div ref={ref} role="list" aria-label={ariaLabel} className={`space-y-3 ${className}`}>
       {items.map((item, idx) => {
@@ -1022,26 +1130,33 @@ export const HorizontalBarChart: React.FC<{
         return (
           <div key={item.id} role="listitem" className="space-y-1">
             <div className="flex items-baseline justify-between gap-3 text-[13.5px]">
-              <span className="truncate font-medium text-[#17222D]">
+              <span className="truncate font-medium text-[#10131B]">
                 {item.label}
-                {item.meta && <span className="text-[#566374] font-normal ml-1.5 text-[12.5px]">{item.meta}</span>}
+                {item.meta && <span className="text-[#4E5A6B] font-normal ml-1.5 text-[12.5px]">{item.meta}</span>}
               </span>
-              <span className="font-mono text-[12px] font-medium text-[#17222D] tabular-nums shrink-0">
+              <span className="text-[12px] font-medium text-[#10131B] tabular-nums shrink-0">
                 {item.valueLabel}
               </span>
             </div>
-            <div className="h-[8px] w-full rounded-[4px] bg-[#EEF1EE] overflow-hidden">
+            <div className="h-[8px] w-full rounded-[4px] bg-[#ECEFF3] overflow-hidden">
               <motion.div
                 className="h-full rounded-[4px]"
-                style={{ backgroundColor: item.highlight ? '#16B8A6' : '#22354A' }}
-                initial={reduced ? { width: `${pct}%` } : { width: '0%' }}
-                animate={{ width: shouldAnimate ? `${pct}%` : '0%' }}
-                transition={{ duration: 0.55, delay: idx * 0.06, ease: EASE }}
+                style={{
+                  width: `${pct}%`,
+                  transformOrigin: 'left center',
+                  backgroundColor: item.highlight ? '#13B8A6' : '#18243A',
+                }}
+                initial={reduced ? { scaleX: 1 } : { scaleX: 0 }}
+                animate={{ scaleX: shouldAnimate ? 1 : 0 }}
+                transition={{ duration: 0.95, delay: idx * 0.06, ease: EASE }}
               />
             </div>
           </div>
         );
       })}
+      <p data-chart-summary="bar" className="sr-only">
+        {barSummary}
+      </p>
     </div>
   );
 };
@@ -1103,6 +1218,13 @@ export const CompetitorPositionMap: React.FC<{
 
   const active = plotted.find((p) => p.id === (hoverId || selectedId)) || null;
 
+  const positionSummary = `Competitor position map for ${plotted.length} in-area ${
+    plotted.length === 1 ? 'listing' : 'listings'
+  }: ${plotted
+    .slice(0, 12)
+    .map((p) => `${p.name} (${p.rating.toFixed(1)} rating, ${p.priceTier || 'Unlisted'})`)
+    .join(', ')}.`;
+
   return (
     <div ref={wrapRef} className={`relative w-full select-none ${className}`}>
       <svg
@@ -1113,18 +1235,19 @@ export const CompetitorPositionMap: React.FC<{
         aria-label="In-area competitors plotted by price tier and public rating"
         className="block w-full"
       >
+        <desc>{positionSummary}</desc>
         {[1, 2, 3, 4, 5].map((r) => {
           const y = pad.top + plotH - ((r - 1) / 4) * plotH;
           return (
             <g key={r}>
-              <line x1={pad.left} x2={pad.left + plotW} y1={y} y2={y} stroke="#E3E8E3" strokeWidth={1} />
+              <line x1={pad.left} x2={pad.left + plotW} y1={y} y2={y} stroke="#E2E6EC" strokeWidth={1} />
               <text
                 x={pad.left - 8}
                 y={y + 4}
                 textAnchor="end"
                 fontSize={10.5}
-                fontFamily="var(--font-mono)"
-                fill="#687586"
+                fontFamily="var(--font-sans)"
+                fill="#5D697A"
                 className="tabular-nums"
               >
                 {r}.0
@@ -1140,7 +1263,8 @@ export const CompetitorPositionMap: React.FC<{
             y={height - 8}
             textAnchor="middle"
             fontSize={11}
-            fill="#566374"
+            fontFamily="var(--font-sans)"
+            fill="#4E5A6B"
           >
             {tier}
           </text>
@@ -1154,10 +1278,10 @@ export const CompetitorPositionMap: React.FC<{
               key={pt.id}
               cx={pt.cx}
               cy={pt.cy}
-              r={isHovered || isSelected ? pt.r + 1.5 : pt.r}
-              fill={isSelected ? '#16B8A6' : '#172538'}
+              r={pt.r}
+              fill={isSelected ? '#13B8A6' : '#18243A'}
               fillOpacity={isSelected || isHovered ? 0.95 : 0.72}
-              stroke={isSelected ? '#0C1420' : '#FFFFFF'}
+              stroke={isSelected ? '#10131B' : '#FFFFFF'}
               strokeWidth={1.5}
               tabIndex={0}
               role="button"
@@ -1173,20 +1297,28 @@ export const CompetitorPositionMap: React.FC<{
               onMouseLeave={() => setHoverId(null)}
               onFocus={() => setHoverId(pt.id)}
               onBlur={() => setHoverId(null)}
-              className="cursor-pointer outline-none transition-[r] duration-150"
+              style={{
+                transformBox: 'fill-box',
+                transformOrigin: 'center',
+                transform: isHovered || isSelected ? 'scale(1.18)' : 'scale(1)',
+              }}
+              className="cursor-pointer outline-none transition-transform duration-150"
             />
           );
         })}
       </svg>
 
       {active && (
-        <div className="mt-1.5 text-[13px] text-[#566374] tabular-nums">
-          <span className="font-semibold text-[#17222D]">{active.name}</span> ·{' '}
+        <div className="mt-1.5 text-[13px] text-[#4E5A6B] tabular-nums">
+          <span className="font-semibold text-[#10131B]">{active.name}</span> ·{' '}
           {active.rating.toFixed(1)} / 5 ({active.reviewCount.toLocaleString('en-IN')} reviews) ·{' '}
           {active.priceTier || 'Unlisted'}
           {typeof active.distanceKm === 'number' ? ` · ${active.distanceKm.toFixed(1)} km` : ''}
         </div>
       )}
+      <p data-chart-summary="position" className="sr-only">
+        {positionSummary}
+      </p>
     </div>
   );
 };
@@ -1198,7 +1330,7 @@ export const InlineSparkline: React.FC<{
   data: number[];
   stroke?: string;
   className?: string;
-}> = ({ data, stroke = '#16B8A6', className = '' }) => {
+}> = ({ data, stroke = '#13B8A6', className = '' }) => {
   if (data.length < 2) return null;
   const w = 58;
   const h = 20;

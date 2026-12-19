@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useMemo, useState } from 'react';
 import { ArrowRight, Globe, MapPin, Plus, Star, Trash2, Upload } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
 import type {
   AnalysisResult,
   BusinessProfile,
@@ -31,7 +32,7 @@ import {
   Textarea,
 } from './ds';
 import { MarketAnalysisReport } from './MarketAnalysisReport';
-import { Reveal, StaggerGroup, StaggerItem } from './motion';
+import { Reveal, TabPanel } from './motion';
 
 const CompetitorsPage = lazy(() =>
   import('./CompetitorsPage').then((m) => ({ default: m.CompetitorsPage }))
@@ -297,6 +298,7 @@ export const MyMarketSection: React.FC<MyMarketSectionProps> = ({
       />
 
       <Tabs
+        idPrefix="market"
         ariaLabel="My Market sections"
         activeId={activeTab}
         onChange={onChangeTab}
@@ -307,9 +309,15 @@ export const MyMarketSection: React.FC<MyMarketSectionProps> = ({
         ]}
       />
 
+      <AnimatePresence mode="wait" initial={false}>
       {/* TAB 1: COMPETITORS */}
       {activeTab === 'competitors' && (
-        <div className="space-y-8">
+        <TabPanel
+          key="competitors"
+          id="market-panel-competitors"
+          labelledBy="market-tab-competitors"
+          className="space-y-8"
+        >
           <Suspense fallback={<Skeleton className="h-80 w-full" />}>
             <CompetitorsPage
               profile={profile}
@@ -328,71 +336,68 @@ export const MyMarketSection: React.FC<MyMarketSectionProps> = ({
           </Suspense>
 
           {discovered.length > 0 && (
-            <StaggerGroup stagger={0.08} className="grid grid-cols-1 md:grid-cols-3 gap-4 text-left">
-              <StaggerItem className="h-full">
-                <div className="h-full rounded-[16px] border border-[#E2E5DF] bg-white p-6 ds-elevation-sm card-lifted-hover space-y-2.5">
-                  <div className="font-sans text-[11px] font-semibold uppercase tracking-[0.06em] text-[#545F6C]">
-                    IN-AREA LISTINGS
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="font-mono text-[26px] font-semibold tracking-[-0.02em] text-[#0C1420] tabular-nums">
-                      {discovered.length}
-                    </span>
-                    <span className="inline-flex rounded-full px-2.5 py-0.5 bg-[#E5F4F0] text-[#006B5F] font-mono text-[11px] font-medium whitespace-nowrap">
-                      {plotPoints.length} rated
-                    </span>
-                  </div>
-                  <p className="text-[12.5px] text-[#545F6C] truncate">
-                    {scanDate ? `${provider} · ${scanDate}` : provider}
-                  </p>
+            <Reveal className="grid grid-cols-1 md:grid-cols-3 gap-4 text-left">
+              <div className="h-full rounded-[16px] border border-[#E2E6EC] bg-white p-6 ds-elevation-sm card-lifted-hover space-y-2.5">
+                <div className="font-sans text-[11px] font-semibold uppercase tracking-[0.06em] text-[#4E5A6B]">
+                  IN-AREA LISTINGS
                 </div>
-              </StaggerItem>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-[26px] font-semibold tracking-[-0.02em] text-[#10131B] tabular-nums">
+                    {discovered.length}
+                  </span>
+                  <span className="inline-flex rounded-full px-2.5 py-0.5 bg-[#E4F6F4] text-[#0B7A6E] text-[11px] font-semibold whitespace-nowrap">
+                    {plotPoints.length} rated
+                  </span>
+                </div>
+                <p
+                  data-provenance={scanDate ? `${provider} · ${scanDate}` : provider}
+                  className="text-[12.5px] text-[#4E5A6B] truncate"
+                >
+                  {scanDate ? `${provider} · ${scanDate}` : provider}
+                </p>
+              </div>
 
-              <StaggerItem className="h-full">
-                <div className="h-full rounded-[16px] border border-[#E2E5DF] bg-white p-6 ds-elevation-sm card-lifted-hover space-y-2.5">
-                  <div className="font-sans text-[11px] font-semibold uppercase tracking-[0.06em] text-[#545F6C]">
-                    AVERAGE PUBLIC RATING
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="font-mono text-[26px] font-semibold tracking-[-0.02em] text-[#0C1420] tabular-nums">
-                      {avgPlotRating ? `${avgPlotRating} / 5` : '—'}
-                    </span>
-                    <span className="inline-flex rounded-full px-2.5 py-0.5 bg-[#E5F4F0] text-[#006B5F] font-mono text-[11px] font-medium whitespace-nowrap">
-                      In-area peers
-                    </span>
-                  </div>
-                  <p className="text-[12.5px] text-[#545F6C]">
-                    Mean across rated listings inside your boundary
-                  </p>
+              <div className="h-full rounded-[16px] border border-[#E2E6EC] bg-white p-6 ds-elevation-sm card-lifted-hover space-y-2.5">
+                <div className="font-sans text-[11px] font-semibold uppercase tracking-[0.06em] text-[#4E5A6B]">
+                  AVERAGE PUBLIC RATING
                 </div>
-              </StaggerItem>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-[26px] font-semibold tracking-[-0.02em] text-[#10131B] tabular-nums">
+                    {avgPlotRating ? `${avgPlotRating} / 5` : '—'}
+                  </span>
+                  <span className="inline-flex rounded-full px-2.5 py-0.5 bg-[#E4F6F4] text-[#0B7A6E] text-[11px] font-semibold whitespace-nowrap">
+                    In-area peers
+                  </span>
+                </div>
+                <p data-provenance="Calculated · in-area only" className="text-[12.5px] text-[#4E5A6B]">
+                  Mean across rated listings inside your boundary
+                </p>
+              </div>
 
-              <StaggerItem className="h-full">
-                <div className="h-full rounded-[16px] border border-[#E2E5DF] bg-white p-6 ds-elevation-sm card-lifted-hover space-y-2.5">
-                  <div className="font-sans text-[11px] font-semibold uppercase tracking-[0.06em] text-[#545F6C]">
-                    TOP-RATED PEER
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="font-mono text-[26px] font-semibold tracking-[-0.02em] text-[#0C1420] tabular-nums">
-                      {topPeer ? `${topPeer.rating.toFixed(1)} ★` : '—'}
-                    </span>
-                    {topPeer && topPeer.reviewCount > 0 && (
-                      <span className="inline-flex rounded-full px-2.5 py-0.5 bg-[#FFEEDF] text-[#835416] font-mono text-[11px] font-medium tabular-nums whitespace-nowrap">
-                        {topPeer.reviewCount.toLocaleString('en-IN')} reviews
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-[12.5px] text-[#545F6C] truncate">
-                    {topPeer ? topPeer.name : 'No rated peer yet'}
-                  </p>
+              <div className="h-full rounded-[16px] border border-[#E2E6EC] bg-white p-6 ds-elevation-sm card-lifted-hover space-y-2.5">
+                <div className="font-sans text-[11px] font-semibold uppercase tracking-[0.06em] text-[#4E5A6B]">
+                  TOP-RATED PEER
                 </div>
-              </StaggerItem>
-            </StaggerGroup>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-[26px] font-semibold tracking-[-0.02em] text-[#10131B] tabular-nums">
+                    {topPeer ? `${topPeer.rating.toFixed(1)} ★` : '—'}
+                  </span>
+                  {topPeer && topPeer.reviewCount > 0 && (
+                    <span className="inline-flex rounded-full px-2.5 py-0.5 bg-[#FDF3E6] text-[#855210] text-[11px] font-semibold tabular-nums whitespace-nowrap">
+                      {topPeer.reviewCount.toLocaleString('en-IN')} reviews
+                    </span>
+                  )}
+                </div>
+                <p data-provenance="From source · in-area only" className="text-[12.5px] text-[#4E5A6B] truncate">
+                  {topPeer ? topPeer.name : 'No rated peer yet'}
+                </p>
+              </div>
+            </Reveal>
           )}
 
           {plotPoints.length >= 2 && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              <Reveal className="lg:col-span-8 min-w-0">
+            <Reveal className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              <div className="lg:col-span-8 min-w-0">
                 <ChartWrapper
                   findingTitle={`Average rating is ${avgPlotRating} / 5 across ${plotPoints.length} rated in-area listings`}
                   period="Price tier vs. public rating · circle size shows review count"
@@ -406,9 +411,9 @@ export const MyMarketSection: React.FC<MyMarketSectionProps> = ({
                     onSelect={(id) => setSelectedId(id)}
                   />
                 </ChartWrapper>
-              </Reveal>
+              </div>
 
-              <Reveal delay={0.08} className="lg:col-span-4 min-w-0">
+              <div className="lg:col-span-4 min-w-0">
                 <aside className="rounded-[16px] border border-[#E3E8E3] bg-white p-5 sm:p-6 space-y-5 text-left">
                 <div className="space-y-1">
                   <p className="type-label text-[#0C7A6E]">In-area summary</p>
@@ -478,8 +483,8 @@ export const MyMarketSection: React.FC<MyMarketSectionProps> = ({
                   </span>
                 </div>
                 </aside>
-              </Reveal>
-            </div>
+              </div>
+            </Reveal>
           )}
 
           {topRatedBars.length >= 2 && (
@@ -561,70 +566,66 @@ export const MyMarketSection: React.FC<MyMarketSectionProps> = ({
           {analysis.competitorSynthesis &&
             (analysis.competitorSynthesis.differentiationOpportunities?.length > 0 ||
               analysis.competitorSynthesis.positioningSummary) && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-left">
-                <Reveal delay={0} className="h-full">
-                  <div className="h-full group rounded-[16px] border border-[#E2E5DF] bg-white p-6 ds-elevation-sm card-lifted-hover flex flex-col justify-between gap-5">
-                    <div className="space-y-3">
-                      <span className="inline-flex rounded-full px-2.5 py-1 bg-[#E5F4F0] text-[#006B5F] font-mono text-[10.5px] font-semibold uppercase tracking-[0.07em]">
-                        GROWTH OPPORTUNITY
-                      </span>
-                      <h3 className="text-[17px] font-semibold text-[#0C1420] leading-snug">
-                        Stand out inside {profile.location || 'your area'}
-                      </h3>
-                      <p className="text-[13.5px] text-[#545F6C] leading-[1.6]">
-                        {analysis.competitorSynthesis.differentiationOpportunities?.[0] ||
-                          analysis.competitorSynthesis.positioningSummary}
-                      </p>
-                    </div>
-                    <div className="flex items-center justify-end">
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        onClick={() => onNavigatePath('/my-business/profitability')}
-                      >
-                        <span>Model margin impact</span>
-                        <ArrowRight
-                          className="w-3.5 h-3.5 transition-transform duration-[160ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1"
-                          strokeWidth={2}
-                          aria-hidden="true"
-                        />
-                      </Button>
-                    </div>
+              <Reveal className="grid grid-cols-1 md:grid-cols-2 gap-5 text-left">
+                <div className="h-full group rounded-[16px] border border-[#E2E6EC] bg-white p-6 ds-elevation-sm card-lifted-hover flex flex-col justify-between gap-5">
+                  <div className="space-y-3">
+                    <span className="inline-flex rounded-full px-2.5 py-1 bg-[#E4F6F4] text-[#0B7A6E] text-[10.5px] font-semibold uppercase tracking-[0.07em]">
+                      GROWTH OPPORTUNITY
+                    </span>
+                    <h3 className="text-[17px] font-semibold text-[#10131B] leading-snug">
+                      Stand out inside {profile.location || 'your area'}
+                    </h3>
+                    <p className="text-[13.5px] text-[#4E5A6B] leading-[1.6]">
+                      {analysis.competitorSynthesis.differentiationOpportunities?.[0] ||
+                        analysis.competitorSynthesis.positioningSummary}
+                    </p>
                   </div>
-                </Reveal>
+                  <div className="flex items-center justify-end">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => onNavigatePath('/my-business/profitability')}
+                    >
+                      <span>Model margin impact</span>
+                      <ArrowRight
+                        className="w-3.5 h-3.5 transition-transform duration-[160ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1"
+                        strokeWidth={2}
+                        aria-hidden="true"
+                      />
+                    </Button>
+                  </div>
+                </div>
 
-                <Reveal delay={0.1} className="h-full">
-                  <div className="h-full group rounded-[16px] border border-[#26313D] bg-[#0C1420] text-[#F5F6F2] p-6 shadow-[0_14px_30px_rgba(12,20,32,0.16)] card-lifted-hover flex flex-col justify-between gap-5">
-                    <div className="space-y-3">
-                      <span className="inline-flex rounded-full px-2.5 py-1 bg-[#3A2710] text-[#F4B86A] font-mono text-[10.5px] font-semibold uppercase tracking-[0.07em]">
-                        MARKET SIGNAL
-                      </span>
-                      <h3 className="text-[17px] font-semibold text-[#F5F6F2] leading-snug">
-                        Local positioning summary
-                      </h3>
-                      <p className="text-[13.5px] text-[#A1ACBB] leading-[1.6]">
-                        {analysis.competitorSynthesis.positioningSummary ||
-                          analysis.competitorSynthesis.differentiationOpportunities?.[1] ||
-                          analysis.competitorSynthesis.differentiationOpportunities?.[0]}
-                      </p>
-                    </div>
-                    <div className="flex items-center justify-end">
-                      <Button
-                        variant="primary-bright"
-                        size="sm"
-                        onClick={() => onNavigatePath('/assistant')}
-                      >
-                        <span>Discuss with advisor</span>
-                        <ArrowRight
-                          className="w-3.5 h-3.5 transition-transform duration-[160ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1"
-                          strokeWidth={2}
-                          aria-hidden="true"
-                        />
-                      </Button>
-                    </div>
+                <div className="h-full group rounded-[16px] border border-[#25334D] bg-[#10131B] text-[#F5F6F8] p-6 shadow-[0_14px_30px_rgba(16,19,27,0.16)] card-lifted-hover flex flex-col justify-between gap-5">
+                  <div className="space-y-3">
+                    <span className="inline-flex rounded-full px-2.5 py-1 bg-[#2D2010] text-[#E7A85C] text-[10.5px] font-semibold uppercase tracking-[0.07em]">
+                      MARKET SIGNAL
+                    </span>
+                    <h3 className="text-[17px] font-semibold text-[#F5F6F8] leading-snug">
+                      Local positioning summary
+                    </h3>
+                    <p className="text-[13.5px] text-[#A7B3C4] leading-[1.6]">
+                      {analysis.competitorSynthesis.positioningSummary ||
+                        analysis.competitorSynthesis.differentiationOpportunities?.[1] ||
+                        analysis.competitorSynthesis.differentiationOpportunities?.[0]}
+                    </p>
                   </div>
-                </Reveal>
-              </div>
+                  <div className="flex items-center justify-end">
+                    <Button
+                      variant="outline-light"
+                      size="sm"
+                      onClick={() => onNavigatePath('/assistant')}
+                    >
+                      <span>Discuss with advisor</span>
+                      <ArrowRight
+                        className="w-3.5 h-3.5 transition-transform duration-[160ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1"
+                        strokeWidth={2}
+                        aria-hidden="true"
+                      />
+                    </Button>
+                  </div>
+                </div>
+              </Reveal>
             )}
 
           {/* Single quiet hairline row for unavailable offline footfall */}
@@ -638,31 +639,34 @@ export const MyMarketSection: React.FC<MyMarketSectionProps> = ({
             hint="Group customer remarks into nine themes and turn complaints into tasks."
             onNext={() => onChangeTab('customers')}
           />
-        </div>
+        </TabPanel>
       )}
 
       {/* TAB 2: CUSTOMERS */}
       {activeTab === 'customers' && (
-        <div className="space-y-8 text-left">
-          <StaggerGroup immediate stagger={0.08} className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <TabPanel
+          key="customers"
+          id="market-panel-customers"
+          labelledBy="market-tab-customers"
+          className="space-y-8 text-left"
+        >
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             {[
-              { label: 'Total remarks', value: String(voiceAnalysis.totalSamples), tone: 'text-[#17222D]' },
-              { label: 'Positive', value: String(voiceAnalysis.positiveCount), tone: 'text-[#168B72]' },
-              { label: 'Neutral', value: String(voiceAnalysis.neutralCount), tone: 'text-[#566374]' },
+              { label: 'Total remarks', value: String(voiceAnalysis.totalSamples), tone: 'text-[#10131B]' },
+              { label: 'Positive', value: String(voiceAnalysis.positiveCount), tone: 'text-[#0B7A6E]' },
+              { label: 'Neutral', value: String(voiceAnalysis.neutralCount), tone: 'text-[#4E5A6B]' },
               {
                 label: 'Negative',
                 value: String(voiceAnalysis.negativeCount),
-                tone: voiceAnalysis.negativeCount > 0 ? 'text-[#C45C58]' : 'text-[#566374]',
+                tone: voiceAnalysis.negativeCount > 0 ? 'text-[#B03632]' : 'text-[#4E5A6B]',
               },
             ].map((s) => (
-              <StaggerItem key={s.label}>
-                <div className="rounded-[14px] border border-[#E3E8E3] bg-white p-4 sm:p-5 card-lifted-hover">
-                  <div className="type-label text-[#566374]">{s.label}</div>
-                  <div className={`type-kpi mt-1.5 ${s.tone}`}>{s.value}</div>
-                </div>
-              </StaggerItem>
+              <div key={s.label} className="rounded-[14px] border border-[#E2E6EC] bg-white p-4 sm:p-5 card-lifted-hover">
+                <div className="type-label text-[#4E5A6B]">{s.label}</div>
+                <div className={`type-kpi mt-1.5 ${s.tone}`}>{s.value}</div>
+              </div>
             ))}
-          </StaggerGroup>
+          </div>
 
           {voiceAnalysis.sampleSizeWarning && (
             <p className="text-[13px] text-[#566374]">{voiceAnalysis.sampleSizeWarning}</p>
@@ -898,20 +902,26 @@ export const MyMarketSection: React.FC<MyMarketSectionProps> = ({
             hint="Read the sourced market report for your category and area."
             onNext={() => onChangeTab('market-analysis')}
           />
-        </div>
+        </TabPanel>
       )}
 
       {/* TAB 3: MARKET REPORT */}
       {activeTab === 'market-analysis' && (
-        <div className="space-y-8">
+        <TabPanel
+          key="market-analysis"
+          id="market-panel-market-analysis"
+          labelledBy="market-tab-market-analysis"
+          className="space-y-8"
+        >
           <MarketAnalysisReport profile={profile} analysis={analysis} />
           <NextTabFooter
             nextLabel="Assistant"
             hint="Ask plain-English questions using your shop's numbers and retrieved listings."
             onNext={() => onNavigatePath('/assistant')}
           />
-        </div>
+        </TabPanel>
       )}
+      </AnimatePresence>
 
       <Drawer
         open={presenceOpen}

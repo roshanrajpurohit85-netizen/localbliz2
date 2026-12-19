@@ -1,7 +1,9 @@
 {
   "name": "LocalBiz AI",
   "description": "LocalBiz AI turns your shop's sales, expenses, and local competitors into clear monthly profit decisions.",
-  "requestFramePermissions": [],
+  "requestFramePermissions": [
+    "microphone"
+  ],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
   ]

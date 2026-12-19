@@ -426,7 +426,7 @@ export interface FinancialLedgerEntry {
   costBehavior?: 'Fixed' | 'Variable';
   amount: number;
   notes: string;
-  source: 'manual' | 'csv';
+  source: 'manual' | 'csv' | 'smart-entry';
   updatedAt?: string;
 }
 

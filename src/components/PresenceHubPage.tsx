@@ -615,7 +615,7 @@ export const PresenceHubPage: React.FC<PresenceHubPageProps> = ({
                 onClick={() => void handleGenerateDraft()}
                 className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0F766E] hover:bg-[#0F766E] rounded-[10px] cursor-pointer whitespace-nowrap disabled:opacity-60"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${generating ? 'animate-spin' : ''}`} />
+                <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{generating ? 'Drafting...' : draftContent ? 'Regenerate' : 'Generate Draft'}</span>
               </button>
             </div>

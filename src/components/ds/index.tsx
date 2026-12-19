@@ -14,7 +14,6 @@ import {
   Database,
   HelpCircle,
   Info,
-  Loader2,
   Lock,
   Minus,
   Pencil,
@@ -27,7 +26,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { GLOSSARY } from '../../config/glossary';
 import type { CurrencyCode } from '../../types/business';
 import { getCurrencySymbol } from '../../utils/formatters';
-import { CountUpValue, MOTION_DURATIONS, MOTION_EASE } from '../motion';
+import { CountUpValue, MOTION_DURATIONS, MOTION_EASE, MOTION_EASE_ENTER, MOTION_EASE_MOVE } from '../motion';
 
 /* ============================================================================
    1. Button — primary (Teal, 1 per screen!), secondary, ghost, destructive
@@ -50,23 +49,24 @@ export const Button: React.FC<ButtonProps> = ({
   type = 'button',
   ...rest
 }) => {
+  const isTactile = variant === 'primary' || variant === 'primary-bright';
   const base =
-    'inline-flex items-center justify-center gap-2 font-medium rounded-[8px] border transition-[transform,background-color,border-color,color,box-shadow] duration-[160ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-[2px] active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:active:scale-100 focus-visible:outline-2 focus-visible:outline-[#16B8A6] focus-visible:outline-offset-2';
+    `inline-flex items-center justify-center gap-2 font-medium rounded-[8px] border transition-transform duration-[140ms] ease-[cubic-bezier(0.16,1,0.3,1)] whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-[#13B8A6] focus-visible:outline-offset-2 ${
+      isTactile ? '' : 'hover:-translate-y-[1px] active:scale-[0.98] disabled:hover:translate-y-0 disabled:active:scale-100'
+    }`;
 
   const variants: Record<NonNullable<ButtonProps['variant']>, string> = {
-    primary:
-      'bg-[#006B5F] text-white border-[#006B5F] font-medium hover:bg-[#00574D] hover:border-[#00574D] hover:shadow-[0_6px_16px_rgba(0,107,95,0.22)]',
-    'primary-bright':
-      'bg-[#16B8A6] text-[#00201C] border-[#16B8A6] font-semibold hover:bg-[#1BC4B1] hover:border-[#1BC4B1] hover:shadow-[0_8px_20px_rgba(22,184,166,0.28)]',
-    dark: 'bg-[#0C1420] text-[#F5F6F2] border-[#0C1420] font-medium hover:bg-[#182538] hover:border-[#182538]',
+    primary: 'bg-[#0B7A6E] text-white border-[#0B7A6E] font-semibold btn-tactile',
+    'primary-bright': 'bg-[#13B8A6] text-[#10131B] border-[#13B8A6] font-semibold btn-tactile btn-tactile-bright',
+    dark: 'bg-[#10131B] text-[#F5F6F8] border-[#10131B] font-medium hover:bg-[#18243A] hover:border-[#18243A]',
     'outline-light':
-      'bg-[#111C2B]/70 text-[#F5F6F2] border-[#26313D] hover:bg-[#182538] hover:border-[#3A4A5C]',
+      'bg-[#18243A]/80 text-[#F5F6F8] border-[#25334D] hover:bg-[#18243A] hover:border-[#3A4D6E]',
     secondary:
-      'bg-white text-[#17222D] border-[#D5D9D2] hover:bg-[#F5F6F2] hover:border-[#C2C8BE]',
+      'bg-white text-[#10131B] border-[#CFD6E0] hover:bg-[#F5F6F8] hover:border-[#A7B3C4]',
     ghost:
-      'bg-transparent text-[#545F6C] border-transparent hover:text-[#17222D] hover:bg-[#EAECE6] hover:translate-y-0',
+      'bg-transparent text-[#4E5A6B] border-transparent hover:text-[#10131B] hover:bg-[#ECEFF3] hover:translate-y-0',
     destructive:
-      'bg-[#FDECEC] text-[#BA1A1A] border-[#F2C6C6] hover:bg-[#FADADA]',
+      'bg-[#FDECEC] text-[#B03632] border-[#F2C3C1] hover:bg-[#FADADA]',
   };
 
   const sizes: Record<NonNullable<ButtonProps['size']>, string> = {
@@ -80,11 +80,12 @@ export const Button: React.FC<ButtonProps> = ({
       type={type}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
+      data-tactile-primary={isTactile ? 'true' : undefined}
       className={`${base} ${variants[variant]} ${sizes[size]} ${fullWidth ? 'w-full' : ''} ${className}`}
       {...rest}
     >
-      {loading && <Loader2 className="w-4 h-4 animate-spin shrink-0" strokeWidth={1.5} aria-hidden="true" />}
       {children}
+      {loading && <span aria-hidden="true" className="opacity-80">…</span>}
     </button>
   );
 };
@@ -136,10 +137,10 @@ const FieldShell: React.FC<FieldShellProps> = ({
 );
 
 const controlBaseClass = (hasError: boolean) =>
-  `w-full min-h-[42px] h-[42px] px-3.5 rounded-[8px] border bg-[#F5F6F2]/70 text-[14px] text-[#17222D] placeholder:text-[#687586] transition-colors duration-150 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#16B8A6]/25 disabled:bg-[#EAECE6] disabled:text-[#687586] disabled:cursor-not-allowed ${
+  `w-full min-h-[42px] h-[42px] px-3.5 rounded-[8px] border bg-[#F5F6F8]/80 text-[14px] text-[#10131B] placeholder:text-[#5D697A] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#13B8A6]/30 disabled:bg-[#ECEFF3] disabled:text-[#5D697A] disabled:cursor-not-allowed ${
     hasError
-      ? 'border-[#BA1A1A] focus:border-[#BA1A1A]'
-      : 'border-[#D5D9D2] hover:border-[#BFC6BC] focus:border-[#006B5F]'
+      ? 'border-[#D9534F] focus:border-[#B03632]'
+      : 'border-[#CFD6E0] hover:border-[#A7B3C4] focus:border-[#0B7A6E]'
   }`;
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
@@ -320,8 +321,8 @@ export const Textarea: React.FC<TextareaProps> = ({
         required={required}
         aria-invalid={Boolean(error) || undefined}
         aria-describedby={error ? `${id}-err` : hint ? `${id}-hint` : undefined}
-        className={`w-full px-3.5 py-2.5 rounded-[8px] border bg-[#F5F6F2]/70 text-[14px] text-[#17222D] placeholder:text-[#687586] transition-colors duration-150 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#16B8A6]/25 disabled:bg-[#EAECE6] disabled:text-[#687586] ${
-          error ? 'border-[#BA1A1A]' : 'border-[#D5D9D2] hover:border-[#BFC6BC] focus:border-[#006B5F]'
+        className={`w-full px-3.5 py-2.5 rounded-[8px] border bg-[#F5F6F8]/80 text-[14px] text-[#10131B] placeholder:text-[#5D697A] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#13B8A6]/30 disabled:bg-[#ECEFF3] disabled:text-[#5D697A] ${
+          error ? 'border-[#D9534F]' : 'border-[#CFD6E0] hover:border-[#A7B3C4] focus:border-[#0B7A6E]'
         } ${className}`}
         {...rest}
       />
@@ -348,10 +349,10 @@ export const Card: React.FC<CardProps> = ({
 }) => {
   const toneCls =
     tone === 'midnight'
-      ? 'bg-[#0C1420] text-[#F5F6F2] border-[#26313D]'
+      ? 'bg-[#10131B] text-[#F5F6F8] border-[#25334D]'
       : tone === 'subtle'
-        ? 'bg-[#EAECE6] text-[#17222D] border-[#E2E5DF]'
-        : 'bg-white text-[#17222D] border-[#E2E5DF]';
+        ? 'bg-[#ECEFF3] text-[#10131B] border-[#E2E6EC]'
+        : 'bg-white text-[#10131B] border-[#E2E6EC]';
 
   const padCls =
     padding === 'none'
@@ -394,17 +395,17 @@ const BADGE_MAP: Record<
   BadgeVariant,
   { cls: string; Icon: React.ComponentType<{ className?: string; strokeWidth?: number }>; defaultLabel: string }
 > = {
-  entered: { cls: 'text-[#566374]', Icon: Pencil, defaultLabel: 'Entered by you' },
-  calculated: { cls: 'text-[#0C7A6E]', Icon: Calculator, defaultLabel: 'Calculated' },
-  source: { cls: 'text-[#172538]', Icon: Database, defaultLabel: 'From source' },
-  estimate: { cls: 'text-[#8F5A16]', Icon: Tag, defaultLabel: 'Estimate' },
-  ai: { cls: 'text-[#0C7A6E]', Icon: Sparkles, defaultLabel: 'AI explanation' },
-  sample: { cls: 'text-[#8F5A16]', Icon: AlertCircle, defaultLabel: 'Sample data' },
-  success: { cls: 'text-[#168B72]', Icon: CheckCircle2, defaultLabel: 'Healthy' },
-  warning: { cls: 'text-[#8F5A16]', Icon: AlertTriangle, defaultLabel: 'Needs attention' },
-  danger: { cls: 'text-[#9F3C38]', Icon: XCircle, defaultLabel: 'At risk' },
-  info: { cls: 'text-[#172538]', Icon: Info, defaultLabel: 'Info' },
-  neutral: { cls: 'text-[#566374]', Icon: Minus, defaultLabel: 'Neutral' },
+  entered: { cls: 'text-[#4E5A6B]', Icon: Pencil, defaultLabel: 'Entered by you' },
+  calculated: { cls: 'text-[#0B7A6E]', Icon: Calculator, defaultLabel: 'Calculated' },
+  source: { cls: 'text-[#18243A]', Icon: Database, defaultLabel: 'From source' },
+  estimate: { cls: 'text-[#855210]', Icon: Tag, defaultLabel: 'Estimate' },
+  ai: { cls: 'text-[#5E43A6]', Icon: Sparkles, defaultLabel: 'AI explanation' },
+  sample: { cls: 'text-[#855210]', Icon: AlertCircle, defaultLabel: 'Sample data' },
+  success: { cls: 'text-[#0B7A6E]', Icon: CheckCircle2, defaultLabel: 'Healthy' },
+  warning: { cls: 'text-[#855210]', Icon: AlertTriangle, defaultLabel: 'Needs attention' },
+  danger: { cls: 'text-[#B03632]', Icon: XCircle, defaultLabel: 'At risk' },
+  info: { cls: 'text-[#18243A]', Icon: Info, defaultLabel: 'Info' },
+  neutral: { cls: 'text-[#4E5A6B]', Icon: Minus, defaultLabel: 'Neutral' },
 };
 
 export interface BadgeProps {
@@ -469,7 +470,7 @@ export const Tooltip: React.FC<TooltipProps> = ({ text, label = 'What this means
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 2 }}
             transition={{ duration: 0.15, ease: MOTION_EASE }}
-            className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-40 w-60 max-w-[80vw] rounded-[8px] bg-[#0C1420] text-[#F5F6F2] text-[12px] font-normal leading-[1.45] px-3 py-2 ds-elevation-md pointer-events-none text-left border border-[#26313D]"
+            className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-40 w-60 max-w-[80vw] rounded-[8px] bg-[#10131B] text-[#F5F6F8] text-[12px] font-normal leading-[1.45] px-3 py-2 ds-elevation-md pointer-events-none text-left border border-[#25334D]"
           >
             {text}
           </motion.span>
@@ -546,29 +547,39 @@ export const MetricTile: React.FC<MetricTileProps> = ({
   valueTone = 'default',
   className = '',
 }) => {
+  const reduced = useReducedMotion();
+  const isAnimatedNumeric = Boolean(
+    animateKey && formatValue && typeof numericValue === 'number' && Number.isFinite(numericValue)
+  );
+  const [countDone, setCountDone] = useState<boolean>(() => Boolean(reduced || !isAnimatedNumeric));
+
+  useEffect(() => {
+    setCountDone(Boolean(reduced || !isAnimatedNumeric));
+  }, [animateKey, reduced, isAnimatedNumeric]);
+
   const tip = tooltip || (glossaryKey ? GLOSSARY[glossaryKey] : undefined);
 
   const valColor =
     valueTone === 'positive'
-      ? 'text-[#168B72]'
+      ? 'text-[#0B7A6E]'
       : valueTone === 'negative'
-        ? 'text-[#9F3C38]'
+        ? 'text-[#B03632]'
         : valueTone === 'warning'
-          ? 'text-[#8F5A16]'
-          : 'text-[#17222D]';
+          ? 'text-[#855210]'
+          : 'text-[#10131B]';
 
-  let deltaColor = 'text-[#566374]';
-  let sparkStroke = '#16B8A6';
+  let deltaColor = 'text-[#4E5A6B]';
+  let sparkStroke = '#13B8A6';
   let DeltaIcon = Minus;
   if (delta) {
     if (delta.direction === 'up') {
       DeltaIcon = ArrowUp;
-      deltaColor = delta.invertColor ? 'text-[#9F3C38]' : 'text-[#168B72]';
-      sparkStroke = delta.invertColor ? '#C45C58' : '#16B8A6';
+      deltaColor = delta.invertColor ? 'text-[#B03632]' : 'text-[#0B7A6E]';
+      sparkStroke = delta.invertColor ? '#D9534F' : '#13B8A6';
     } else if (delta.direction === 'down') {
       DeltaIcon = ArrowDown;
-      deltaColor = delta.invertColor ? 'text-[#168B72]' : 'text-[#9F3C38]';
-      sparkStroke = delta.invertColor ? '#16B8A6' : '#C45C58';
+      deltaColor = delta.invertColor ? 'text-[#0B7A6E]' : 'text-[#B03632]';
+      sparkStroke = delta.invertColor ? '#13B8A6' : '#D9534F';
     }
   }
 
@@ -613,8 +624,14 @@ export const MetricTile: React.FC<MetricTileProps> = ({
         </div>
         <div className="flex items-end justify-between gap-3">
           <div className={`type-kpi ${valColor} break-words min-w-0`}>
-            {animateKey && formatValue && typeof numericValue === 'number' && Number.isFinite(numericValue) ? (
-              <CountUpValue value={numericValue} format={formatValue} sessionKey={animateKey} fallback={value} />
+            {isAnimatedNumeric && animateKey && formatValue ? (
+              <CountUpValue
+                value={numericValue}
+                format={formatValue}
+                sessionKey={animateKey}
+                fallback={value}
+                onComplete={() => setCountDone(true)}
+              />
             ) : (
               value
             )}
@@ -626,17 +643,25 @@ export const MetricTile: React.FC<MetricTileProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           {delta ? (
-            <span className={`inline-flex items-center gap-1 text-[13px] font-medium ds-num ${deltaColor}`}>
+            <motion.span
+              initial={reduced || !isAnimatedNumeric ? false : { opacity: 0, y: 6 }}
+              animate={countDone ? { opacity: 1, y: 0 } : { opacity: 0, y: 6 }}
+              transition={{ duration: 0.2, ease: MOTION_EASE_ENTER }}
+              className={`inline-flex items-center gap-1 text-[13px] font-medium ds-num ${deltaColor}`}
+            >
               <DeltaIcon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <span>{delta.label}</span>
-              {subtext && <span className="font-normal text-[#566374] ml-0.5">{subtext}</span>}
-            </span>
+              {subtext && <span className="font-normal text-[#4E5A6B] ml-0.5">{subtext}</span>}
+            </motion.span>
           ) : (
-            <span className="text-[13px] text-[#566374]">{deltaFallback || subtext || '—'}</span>
+            <span className="text-[13px] text-[#4E5A6B]">{deltaFallback || subtext || '—'}</span>
           )}
         </div>
         {provenance && (
-          <span className="font-mono text-[10.5px] uppercase tracking-[0.07em] font-medium text-[#687586] whitespace-nowrap">
+          <span
+            data-provenance={provenance.label ?? BADGE_MAP[provenance.variant].defaultLabel}
+            className="text-[10.5px] uppercase tracking-[0.07em] font-medium text-[#5D697A] whitespace-nowrap"
+          >
             {provenance.label ?? BADGE_MAP[provenance.variant].defaultLabel}
           </span>
         )}
@@ -660,6 +685,7 @@ export interface TabsProps<T extends string = string> {
   activeId: T;
   onChange: (id: T) => void;
   ariaLabel: string;
+  idPrefix?: string;
   className?: string;
 }
 
@@ -668,10 +694,12 @@ export function Tabs<T extends string = string>({
   activeId,
   onChange,
   ariaLabel,
+  idPrefix,
   className = '',
 }: TabsProps<T>) {
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
   const groupId = useId();
+  const reduced = useReducedMotion();
 
   const handleKeyDown = (e: React.KeyboardEvent, idx: number) => {
     if (e.key === 'ArrowRight') {
@@ -691,13 +719,15 @@ export function Tabs<T extends string = string>({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className={`flex items-center gap-1 border-b border-[#E3E8E3] overflow-x-auto no-scrollbar ${className}`}
+      className={`flex items-center gap-1 border-b border-[#E2E6EC] overflow-x-auto no-scrollbar ${className}`}
     >
       {items.map((item, idx) => {
         const active = item.id === activeId;
         return (
           <button
             key={item.id}
+            id={idPrefix ? `${idPrefix}-tab-${item.id}` : undefined}
+            aria-controls={idPrefix ? `${idPrefix}-panel-${item.id}` : undefined}
             ref={(el) => {
               refs.current[idx] = el;
             }}
@@ -707,22 +737,22 @@ export function Tabs<T extends string = string>({
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(item.id)}
             onKeyDown={(e) => handleKeyDown(e, idx)}
-            className={`relative inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-3 font-sans text-[14px] whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer ${
+            className={`relative inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-4 py-3 font-sans text-[13px] sm:text-[14px] whitespace-nowrap shrink-0 cursor-pointer ${
               active
-                ? 'text-[#17222D] font-semibold'
-                : 'text-[#566374] font-medium hover:text-[#17222D]'
+                ? 'text-[#10131B] font-semibold'
+                : 'text-[#4E5A6B] font-medium hover:text-[#10131B]'
             }`}
           >
-            {item.locked && <Lock className="w-3.5 h-3.5 text-[#687586]" strokeWidth={1.5} aria-hidden="true" />}
+            {item.locked && <Lock className="w-3.5 h-3.5 text-[#5D697A]" strokeWidth={1.5} aria-hidden="true" />}
             <span>{item.label}</span>
             {typeof item.count === 'number' && (
-              <span className="font-mono text-[11.5px] ds-num text-[#687586]">({item.count})</span>
+              <span className="text-[11.5px] ds-num text-[#5D697A]">({item.count})</span>
             )}
             {active && (
               <motion.span
                 layoutId={`tab-line-${groupId}`}
-                transition={{ duration: MOTION_DURATIONS.normal, ease: MOTION_EASE }}
-                className="absolute left-0 right-0 bottom-0 h-[2px] rounded-t-[1px] bg-[#0C1420]"
+                transition={{ duration: reduced ? 0 : 0.22, ease: MOTION_EASE_MOVE }}
+                className="absolute left-0 right-0 bottom-0 h-[2px] rounded-t-[1px] bg-[#13B8A6]"
                 aria-hidden="true"
               />
             )}
@@ -738,39 +768,43 @@ export function SegmentedControl<T extends string = string>({
   activeId,
   onChange,
   ariaLabel,
+  idPrefix,
   className = '',
 }: TabsProps<T>) {
   const groupId = useId();
+  const reduced = useReducedMotion();
   return (
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className={`inline-flex items-center p-1 rounded-[10px] bg-[#EEF1EE] border border-[#E3E8E3] overflow-x-auto no-scrollbar max-w-full ${className}`}
+      className={`inline-flex items-center p-1 rounded-[10px] bg-[#ECEFF3] border border-[#E2E6EC] overflow-x-auto no-scrollbar max-w-full ${className}`}
     >
       {items.map((item) => {
         const active = item.id === activeId;
         return (
           <button
             key={item.id}
+            id={idPrefix ? `${idPrefix}-tab-${item.id}` : undefined}
+            aria-controls={idPrefix ? `${idPrefix}-panel-${item.id}` : undefined}
             type="button"
             role="tab"
             aria-selected={active}
             onClick={() => onChange(item.id)}
-            className={`relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[7px] font-sans text-[12.5px] font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer ${
-              active ? 'text-[#17222D]' : 'text-[#566374] hover:text-[#17222D]'
+            className={`relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[7px] font-sans text-[12.5px] font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
+              active ? 'text-[#10131B]' : 'text-[#4E5A6B] hover:text-[#10131B]'
             }`}
           >
             {active && (
               <motion.span
                 layoutId={`seg-bg-${groupId}`}
-                transition={{ duration: MOTION_DURATIONS.normal, ease: MOTION_EASE }}
-                className="absolute inset-0 rounded-[7px] bg-white border border-[#E3E8E3] ds-elevation-sm"
+                transition={{ duration: reduced ? 0 : 0.22, ease: MOTION_EASE_MOVE }}
+                className="absolute inset-0 rounded-[7px] bg-white border border-[#E2E6EC] ds-elevation-sm"
                 aria-hidden="true"
               />
             )}
             <span className="relative z-10">{item.label}</span>
             {typeof item.count === 'number' && (
-              <span className="relative z-10 font-mono text-[11px] ds-num text-[#687586]">({item.count})</span>
+              <span className="relative z-10 text-[11px] ds-num text-[#5D697A]">({item.count})</span>
             )}
           </button>
         );
@@ -801,6 +835,8 @@ export interface DataTableProps<T> {
   className?: string;
   onRowClick?: (row: T) => void;
   selectedRowKey?: string | null;
+  dimmed?: boolean;
+  animateRowsKey?: string;
 }
 
 export function DataTable<T>({
@@ -812,7 +848,10 @@ export function DataTable<T>({
   className = '',
   onRowClick,
   selectedRowKey,
+  dimmed = false,
+  animateRowsKey,
 }: DataTableProps<T>) {
+  const reduced = useReducedMotion();
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
 
@@ -853,16 +892,12 @@ export function DataTable<T>({
   }
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.08 }}
-      transition={{ duration: MOTION_DURATIONS.card, ease: MOTION_EASE }}
-      className={`w-full overflow-x-auto rounded-[16px] border border-[#E2E5DF] bg-white ds-elevation-sm ${className}`}
+    <div
+      className={`w-full overflow-x-auto rounded-[16px] border border-[#E2E6EC] bg-white ds-elevation-sm ${className}`}
     >
       <table className="w-full border-collapse text-left">
         {caption && <caption className="sr-only">{caption}</caption>}
-        <thead className="bg-[#F8F9F6] border-b border-[#E2E5DF] sticky top-0 z-10">
+        <thead className="bg-[#F5F6F8] border-b border-[#E2E6EC] sticky top-0 z-10">
           <tr>
             {columns.map((col) => {
               const isRight = col.align === 'right';
@@ -873,7 +908,7 @@ export function DataTable<T>({
                   key={col.key}
                   scope="col"
                   aria-sort={isSorted ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}
-                  className={`px-5 py-3.5 font-sans text-[11px] font-semibold uppercase tracking-[0.06em] text-[#545F6C] whitespace-nowrap ${
+                  className={`px-5 py-3.5 font-sans text-[11px] font-semibold uppercase tracking-[0.06em] text-[#4E5A6B] whitespace-nowrap ${
                     isRight ? 'text-right' : 'text-left'
                   } ${col.className || ''}`}
                 >
@@ -881,9 +916,9 @@ export function DataTable<T>({
                     <button
                       type="button"
                       onClick={() => toggleSort(col.key)}
-                      className={`inline-flex items-center gap-1 hover:text-[#17222D] cursor-pointer ${
+                      className={`inline-flex items-center gap-1 hover:text-[#10131B] cursor-pointer ${
                         isRight ? 'flex-row-reverse' : ''
-                      } ${isSorted ? 'text-[#0C7A6E]' : ''}`}
+                      } ${isSorted ? 'text-[#0B7A6E]' : ''}`}
                     >
                       <span>{col.header}</span>
                       <ArrowUpDown className="w-3 h-3" strokeWidth={1.5} aria-hidden="true" />
@@ -896,46 +931,70 @@ export function DataTable<T>({
             })}
           </tr>
         </thead>
-        <tbody className="divide-y divide-[#E3E8E3]">
+        <tbody
+          className={`divide-y divide-[#E2E6EC] transition-opacity duration-[140ms] ${
+            dimmed ? 'opacity-60' : 'opacity-100'
+          }`}
+        >
           {sortedRows.map((row, idx) => {
             const key = rowKey(row, idx);
             const selected = selectedRowKey !== null && selectedRowKey !== undefined && key === selectedRowKey;
+            const rowCls = `${selected ? 'bg-[#E4F6F4]' : 'hover:bg-[#F5F6F8]/80'} ${
+              onRowClick ? 'cursor-pointer' : ''
+            }`;
+            const handleRowKey = onRowClick
+              ? (e: React.KeyboardEvent) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onRowClick(row);
+                  }
+                }
+              : undefined;
+            const cells = columns.map((col) => (
+              <td
+                key={col.key}
+                className={`px-4 py-3 text-[14.5px] text-[#10131B] align-top ${
+                  col.align === 'right' ? 'text-right ds-num whitespace-nowrap' : 'text-left'
+                } ${col.className || ''}`}
+              >
+                {col.render(row)}
+              </td>
+            ));
+
+            if (animateRowsKey && !reduced && idx < 12) {
+              return (
+                <motion.tr
+                  key={`${animateRowsKey}-${key}`}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.2, delay: idx * 0.04, ease: MOTION_EASE_ENTER }}
+                  onClick={onRowClick ? () => onRowClick(row) : undefined}
+                  tabIndex={onRowClick ? 0 : undefined}
+                  onKeyDown={handleRowKey}
+                  aria-selected={onRowClick ? selected : undefined}
+                  className={rowCls}
+                >
+                  {cells}
+                </motion.tr>
+              );
+            }
+
             return (
               <tr
                 key={key}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
                 tabIndex={onRowClick ? 0 : undefined}
-                onKeyDown={
-                  onRowClick
-                    ? (e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          onRowClick(row);
-                        }
-                      }
-                    : undefined
-                }
+                onKeyDown={handleRowKey}
                 aria-selected={onRowClick ? selected : undefined}
-                className={`transition-colors duration-150 ${
-                  selected ? 'bg-[#EDFAF7]' : 'hover:bg-[#F5F6F2]/70'
-                } ${onRowClick ? 'cursor-pointer' : ''}`}
+                className={rowCls}
               >
-                {columns.map((col) => (
-                  <td
-                    key={col.key}
-                    className={`px-4 py-3 text-[14.5px] text-[#17222D] align-top ${
-                      col.align === 'right' ? 'text-right ds-num whitespace-nowrap' : 'text-left'
-                    } ${col.className || ''}`}
-                  >
-                    {col.render(row)}
-                  </td>
-                ))}
+                {cells}
               </tr>
             );
           })}
         </tbody>
       </table>
-    </motion.div>
+    </div>
   );
 }
 
@@ -1187,7 +1246,16 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
 );
 
 export const Skeleton: React.FC<{ className?: string }> = ({ className = 'h-6 w-full' }) => (
-  <div className={`rounded-[8px] bg-[#E8EEEA] ${className}`} aria-hidden="true" />
+  <div
+    data-skeleton="true"
+    className={`relative overflow-hidden rounded-[8px] bg-[#E3E7EE] ${className}`}
+    aria-hidden="true"
+  >
+    <span
+      data-skeleton="true"
+      className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/60 to-transparent skeleton-shimmer"
+    />
+  </div>
 );
 
 export interface ErrorStateProps {
@@ -1252,7 +1320,11 @@ export const ChartWrapper: React.FC<ChartWrapperProps> = ({
         <h3 className="type-card text-[#17222D]">{findingTitle}</h3>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[#566374]">
           {period && <span className="font-mono text-[11.5px]">{period}</span>}
-          {source && <Badge variant={provenanceVariant}>{source}</Badge>}
+          {source && (
+            <span data-provenance={source}>
+              <Badge variant={provenanceVariant}>{source}</Badge>
+            </span>
+          )}
         </div>
       </div>
       {action && <div className="shrink-0">{action}</div>}
@@ -1436,12 +1508,64 @@ export const LockedStepCard: React.FC<{
     <h3 className="type-card text-[#17222D]">{title}</h3>
     <p className="type-body text-[#566374]">{reason}</p>
     <div className="pt-2">
-      <Button variant="primary" onClick={onAction}>
+      <Button variant="secondary" onClick={onAction}>
         {actionLabel}
       </Button>
     </div>
   </div>
 );
+
+export interface FilterChipProps {
+  label: string;
+  active: boolean;
+  count?: number;
+  onClick: () => void;
+  className?: string;
+}
+
+export const FilterChip: React.FC<FilterChipProps> = ({
+  label,
+  active,
+  count,
+  onClick,
+  className = '',
+}) => {
+  const reduced = useReducedMotion();
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-full border text-[12.5px] font-medium whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-[#13B8A6] focus-visible:outline-offset-2 ${
+        active
+          ? 'bg-[#13B8A6]/12 border-[#13B8A6] text-[#0B7A6E]'
+          : 'bg-white border-[#CFD6E0] text-[#4E5A6B] hover:border-[#10131B] hover:text-[#10131B]'
+      } ${className}`}
+    >
+      <AnimatePresence initial={false}>
+        {active && (
+          <motion.span
+            key="tick"
+            initial={reduced ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.4 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.4 }}
+            transition={{ duration: 0.16, ease: MOTION_EASE_ENTER }}
+            className="inline-flex items-center"
+            aria-hidden="true"
+          >
+            <Check className="w-3.5 h-3.5 text-[#0B7A6E]" strokeWidth={2.25} />
+          </motion.span>
+        )}
+      </AnimatePresence>
+      <span>{label}</span>
+      {typeof count === 'number' && (
+        <span className={`text-[11px] tabular-nums ${active ? 'text-[#0B7A6E]/80' : 'text-[#5D697A]'}`}>
+          {count}
+        </span>
+      )}
+    </button>
+  );
+};
 
 export const SectionHeader: React.FC<{
   eyebrow?: string;
@@ -1452,12 +1576,12 @@ export const SectionHeader: React.FC<{
 }> = ({ eyebrow, title, description, whyItMatters, action }) => (
   <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-2">
     <div className="space-y-1.5 max-w-2xl text-left">
-      {eyebrow && <p className="type-label text-[#0C7A6E]">{eyebrow}</p>}
+      {eyebrow && <p className="type-label text-[#0B7A6E]">{eyebrow}</p>}
       <div className="inline-flex items-center gap-2 flex-wrap">
-        <h1 className="type-page text-[#17222D]">{title}</h1>
+        <h1 className="type-page text-[#10131B]">{title}</h1>
         {whyItMatters && <Tooltip text={whyItMatters} label={`About ${title}`} />}
       </div>
-      {description && <p className="type-body text-[#566374]">{description}</p>}
+      {description && <p className="type-body text-[#4E5A6B]">{description}</p>}
     </div>
     {action && <div className="flex flex-wrap items-center gap-2.5 shrink-0">{action}</div>}
   </div>

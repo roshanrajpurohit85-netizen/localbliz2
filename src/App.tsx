@@ -1,10 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { APIProvider } from '@vis.gl/react-google-maps';
-import { DashboardOverview } from './components/DashboardOverview';
-import { DesignSystemPage } from './components/DesignSystemPage';
-import { LandingPage } from './components/LandingPage';
-import { QuickOnboardingPage } from './components/QuickOnboardingPage';
-import { PublicInfoPage } from './components/website/PublicInfoPage';
 import { WorkspaceLayout } from './components/WorkspaceLayout';
 import { AnimatePresence, MotionConfig } from 'motion/react';
 import { Skeleton } from './components/ds';
@@ -60,7 +55,23 @@ import {
   setActiveProfileId,
   upsertSavedProfile,
 } from './utils/storage';
+import type { SmartEntryCommitPayload } from './components/smart-entry/SmartEntryPage';
 
+const DashboardOverview = lazy(() =>
+  import('./components/DashboardOverview').then((m) => ({ default: m.DashboardOverview }))
+);
+const DesignSystemPage = lazy(() =>
+  import('./components/DesignSystemPage').then((m) => ({ default: m.DesignSystemPage }))
+);
+const LandingPage = lazy(() =>
+  import('./components/LandingPage').then((m) => ({ default: m.LandingPage }))
+);
+const QuickOnboardingPage = lazy(() =>
+  import('./components/QuickOnboardingPage').then((m) => ({ default: m.QuickOnboardingPage }))
+);
+const PublicInfoPage = lazy(() =>
+  import('./components/website/PublicInfoPage').then((m) => ({ default: m.PublicInfoPage }))
+);
 const MyBusinessSection = lazy(() =>
   import('./components/MyBusinessSection').then((m) => ({ default: m.MyBusinessSection }))
 );
@@ -78,6 +89,9 @@ const SettingsSection = lazy(() =>
 );
 const AdminConsolePage = lazy(() =>
   import('./components/AdminConsolePage').then((m) => ({ default: m.AdminConsolePage }))
+);
+const SmartEntryPage = lazy(() =>
+  import('./components/smart-entry/SmartEntryPage').then((m) => ({ default: m.SmartEntryPage }))
 );
 
 function loadLocalArray<T>(key: string): T[] {
@@ -146,6 +160,9 @@ function AppInner() {
   const savedProfilesRef = useRef(savedProfiles);
   savedProfilesRef.current = savedProfiles;
 
+  const routeKindRef = useRef(route.kind);
+  routeKindRef.current = route.kind;
+
   const mapsApiKey = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '').trim();
 
   const handleToggleLocale = (next: AppLocale) => {
@@ -156,6 +173,7 @@ function AppInner() {
   const navigatePath = useCallback((rawPath: string, replace = false) => {
     const parsed = parsePathname(rawPath);
     const canonical = routeToPath(parsed);
+    const kindChanged = parsed.kind !== routeKindRef.current;
     if (parsed.kind === 'my-business') rememberTab('my-business', parsed.tab);
     if (parsed.kind === 'my-market') rememberTab('my-market', parsed.tab);
     if (parsed.kind === 'settings') rememberTab('settings', parsed.tab);
@@ -165,8 +183,8 @@ function AppInner() {
       if (replace) window.history.replaceState(null, '', canonical);
       else window.history.pushState(null, '', canonical);
     }
-    if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (typeof window !== 'undefined' && kindChanged) {
+      window.scrollTo({ top: 0, behavior: 'auto' });
     }
   }, []);
 
@@ -744,6 +762,66 @@ function AppInner() {
     showToast('Entry removed');
   };
 
+  const handleSmartEntryCommit = (payload: SmartEntryCommitPayload) => {
+    if (!activeProfile) return;
+    const bizId = activeProfile.id;
+
+    if (payload.ledgerEntries.length > 0) {
+      const existing = ledgerMap[bizId] ?? [];
+      const normalized = payload.ledgerEntries.map((entry) => ({ ...entry, businessId: bizId }));
+      const existingIds = new Set(normalized.map((e) => e.id));
+      const next = [...normalized, ...existing.filter((e) => !existingIds.has(e.id))];
+      setLedgerMap((prev) => ({ ...prev, [bizId]: next }));
+      saveLocalArray(`localbiz_ai_ledger_${bizId}`, next);
+      if (user && !activeProfile.isDemo) {
+        void Promise.all(
+          normalized.map((entry) => upsertLedgerEntryToFirestore(user.uid, bizId, entry))
+        ).catch(() => {
+          showToast('Saved locally — cloud sync will retry');
+        });
+      }
+    }
+
+    if (payload.syncMonthlySummary) {
+      const { monthLabel, revenue, expenses } = payload.syncMonthlySummary;
+      const kpis = activeProfile.kpiHistory || [];
+      const record: MonthlyKpiRecord = {
+        id: `kpi-${Date.now()}`,
+        monthLabel,
+        revenue,
+        expenses,
+        customers: null,
+        marketingSpend: null,
+        retentionRatePct: null,
+        notes: 'Added via Smart Entry',
+      };
+      const existingIdx = kpis.findIndex(
+        (k) => k.monthLabel.toLowerCase() === monthLabel.toLowerCase()
+      );
+      const nextKpis =
+        existingIdx >= 0
+          ? kpis.map((k, i) => (i === existingIdx ? { ...record, id: k.id } : k))
+          : [...kpis, record];
+      const latest = nextKpis[nextKpis.length - 1];
+      const updatedProfile: BusinessProfile = {
+        ...activeProfile,
+        kpiHistory: nextKpis,
+        monthlyRevenue: latest.revenue,
+        monthlyOperatingExpenses: latest.expenses,
+      };
+      persistProfileChange(updatedProfile);
+      if (user && !activeProfile.isDemo) {
+        void syncKpiRecordToFirestore(user.uid, bizId, record).catch(() => undefined);
+      }
+    }
+
+    if (payload.balanceSheet) {
+      showToast('Balance sheet saved separately');
+    } else if (payload.ledgerEntries.length > 0) {
+      showToast(`Added ${payload.ledgerEntries.length} verified entries`);
+    }
+  };
+
   // Feedback handlers
   const handleAddFeedbackBatch = (records: CustomerFeedbackRecord[]) => {
     if (!activeProfile || records.length === 0) return;
@@ -861,12 +939,23 @@ function AppInner() {
     </div>
   ) : null;
 
+  const publicFallback = (
+    <div className="min-h-screen bg-[#10131B] flex items-center justify-center p-6">
+      <div className="w-full max-w-md space-y-3">
+        <Skeleton className="h-8 w-40 bg-[#18243A]" />
+        <Skeleton className="h-28 w-full bg-[#18243A]" />
+      </div>
+    </div>
+  );
+
   // In-app /design showcase
   if (route.kind === 'design') {
     return (
       <>
         {quotaBanner}
-        <DesignSystemPage onBack={() => navigatePath(activeProfile ? '/home' : '/')} />
+        <Suspense fallback={<div className="p-8"><ModuleSkeleton /></div>}>
+          <DesignSystemPage onBack={() => navigatePath(activeProfile ? '/home' : '/')} />
+        </Suspense>
       </>
     );
   }
@@ -876,15 +965,17 @@ function AppInner() {
     return (
       <>
         {quotaBanner}
-        <LandingPage
-          onStartAnalysis={handleStartNewAnalysis}
-          onNavigate={navigateLegacyPage}
-          onNavigatePath={navigatePath}
-          isAuthenticated={Boolean(user)}
-          hasSavedProfile={Boolean(activeProfile)}
-          onOpenDashboard={() => navigatePath(activeProfile ? '/home' : '/onboarding')}
-          onLoadSampleDemo={handleLoadSampleDemo}
-        />
+        <Suspense fallback={publicFallback}>
+          <LandingPage
+            onStartAnalysis={handleStartNewAnalysis}
+            onNavigate={navigateLegacyPage}
+            onNavigatePath={navigatePath}
+            isAuthenticated={Boolean(user)}
+            hasSavedProfile={Boolean(activeProfile)}
+            onOpenDashboard={() => navigatePath(activeProfile ? '/home' : '/onboarding')}
+            onLoadSampleDemo={handleLoadSampleDemo}
+          />
+        </Suspense>
       </>
     );
   }
@@ -901,19 +992,21 @@ function AppInner() {
     return (
       <>
         {quotaBanner}
-        <PublicInfoPage
-          kind={route.kind}
-          isAuthenticated={Boolean(user)}
-          hasSavedProfile={Boolean(activeProfile)}
-          currentPlanId={plan.id}
-          userEmail={user?.email}
-          authError={authError}
-          onGoogleSignIn={handleGoogleSignIn}
-          onNavigatePath={navigatePath}
-          onStartQuickSetup={handleStartNewAnalysis}
-          onOpenWorkspace={() => navigatePath(activeProfile ? '/home' : '/onboarding')}
-          onLoadSampleDemo={handleLoadSampleDemo}
-        />
+        <Suspense fallback={publicFallback}>
+          <PublicInfoPage
+            kind={route.kind}
+            isAuthenticated={Boolean(user)}
+            hasSavedProfile={Boolean(activeProfile)}
+            currentPlanId={plan.id}
+            userEmail={user?.email}
+            authError={authError}
+            onGoogleSignIn={handleGoogleSignIn}
+            onNavigatePath={navigatePath}
+            onStartQuickSetup={handleStartNewAnalysis}
+            onOpenWorkspace={() => navigatePath(activeProfile ? '/home' : '/onboarding')}
+            onLoadSampleDemo={handleLoadSampleDemo}
+          />
+        </Suspense>
       </>
     );
   }
@@ -923,13 +1016,15 @@ function AppInner() {
     return (
       <>
         {quotaBanner}
-        <QuickOnboardingPage
-          onCompleteQuickSetup={(p) =>
-            handleSubmitProfile(p, `Workspace ready for ${p.businessName}`, true)
-          }
-          onCancel={() => navigatePath(activeProfile ? '/home' : '/')}
-          onLoadSampleDemo={handleLoadSampleDemo}
-        />
+        <Suspense fallback={<div className="p-8"><ModuleSkeleton /></div>}>
+          <QuickOnboardingPage
+            onCompleteQuickSetup={(p) =>
+              handleSubmitProfile(p, `Workspace ready for ${p.businessName}`, true)
+            }
+            onCancel={() => navigatePath(activeProfile ? '/home' : '/')}
+            onLoadSampleDemo={handleLoadSampleDemo}
+          />
+        </Suspense>
       </>
     );
   }
@@ -978,20 +1073,22 @@ function AppInner() {
     return (
       <>
         {quotaBanner}
-        <LandingPage
-          onStartAnalysis={handleStartNewAnalysis}
-          onNavigate={navigateLegacyPage}
-          onNavigatePath={navigatePath}
-          isAuthenticated={Boolean(user)}
-          hasSavedProfile={false}
-          onOpenDashboard={handleStartNewAnalysis}
-          onLoadSampleDemo={handleLoadSampleDemo}
-        />
+        <Suspense fallback={publicFallback}>
+          <LandingPage
+            onStartAnalysis={handleStartNewAnalysis}
+            onNavigate={navigateLegacyPage}
+            onNavigatePath={navigatePath}
+            isAuthenticated={Boolean(user)}
+            hasSavedProfile={false}
+            onOpenDashboard={handleStartNewAnalysis}
+            onLoadSampleDemo={handleLoadSampleDemo}
+          />
+        </Suspense>
       </>
     );
   }
 
-  const workspaceRouteKey = 'tab' in route ? `${route.kind}-${route.tab}` : route.kind;
+  const workspaceRouteKey = route.kind;
 
   const workspaceContent = (
     <WorkspaceLayout
@@ -1011,20 +1108,20 @@ function AppInner() {
     >
       <AnimatePresence mode="wait" initial={false}>
         <PageTransition key={workspaceRouteKey}>
-        {route.kind === 'home' && (
-        <DashboardOverview
-          profile={activeProfile}
-          analysis={analysis}
-          executionTasks={activeExecutionTasks}
-          executionTaskStats={executionTaskStats}
-          onNavigatePath={navigatePath}
-          onStartRecommendation={handleConvertRecommendationToTask}
-          onRemoveSampleData={activeProfile.isDemo ? handleRemoveSampleData : undefined}
-          onLoadSampleDemo={handleLoadSampleDemo}
-        />
-      )}
-
       <Suspense fallback={<ModuleSkeleton />}>
+        {route.kind === 'home' && (
+          <DashboardOverview
+            profile={activeProfile}
+            analysis={analysis}
+            executionTasks={activeExecutionTasks}
+            executionTaskStats={executionTaskStats}
+            onNavigatePath={navigatePath}
+            onStartRecommendation={handleConvertRecommendationToTask}
+            onRemoveSampleData={activeProfile.isDemo ? handleRemoveSampleData : undefined}
+            onLoadSampleDemo={handleLoadSampleDemo}
+          />
+        )}
+
         {route.kind === 'my-business' && (
           <MyBusinessSection
             activeTab={route.tab}
@@ -1091,6 +1188,15 @@ function AppInner() {
             onAskConsultant={handleAskConsultantFromRec}
             onUpsertTask={handleUpsertExecutionTask}
             onDeleteTask={handleDeleteExecutionTask}
+            onNavigatePath={navigatePath}
+          />
+        )}
+
+        {route.kind === 'smart-entry' && (
+          <SmartEntryPage
+            profile={activeProfile}
+            ledgerEntries={activeLedger}
+            onCommitSmartEntry={handleSmartEntryCommit}
             onNavigatePath={navigatePath}
           />
         )}

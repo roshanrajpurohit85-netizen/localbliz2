@@ -185,7 +185,7 @@ service cloud.firestore {
         data.entryType in ['revenue', 'expense'] &&
         data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
         data.amount is number && data.amount >= 0 &&
-        data.source in ['manual', 'csv'] &&
+        data.source in ['manual', 'csv', 'smart-entry'] &&
         (!('costBehavior' in data) || data.costBehavior in ['Fixed', 'Variable']) &&
         (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
         data.createdAt is timestamp &&

@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   Banknote,
@@ -11,7 +11,7 @@ import {
   Receipt,
   TrendingUp,
 } from 'lucide-react';
-import { motion, useInView, useReducedMotion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import { useAuth } from '../contexts/AuthContext';
 import type {
   AnalysisResult,
@@ -36,7 +36,7 @@ import {
   type WaterfallStep,
 } from './charts';
 import { Button } from './ds';
-import { CountUpValue, MOTION_DURATIONS, MOTION_EASE, Reveal } from './motion';
+import { CountUpValue, MOTION_DURATIONS, MOTION_EASE, MOTION_EASE_ENTER, Reveal } from './motion';
 
 interface DashboardOverviewProps {
   profile: BusinessProfile;
@@ -54,7 +54,7 @@ interface DashboardOverviewProps {
   onLoadSampleDemo?: () => void;
 }
 
-const DONUT_ORDER_COLORS = ['#0C1420', '#16B8A6', '#D49A56', '#687586', '#929CA5'];
+const DONUT_ORDER_COLORS = ['#10131B', '#13B8A6', '#E7A85C', '#18243A', '#647184'];
 
 function getTimeGreeting(): string {
   const hour = new Date().getHours();
@@ -79,8 +79,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
   const hasCore = financials.hasCoreFinancials;
 
   const [svgFailed, setSvgFailed] = useState(false);
-  const emptySceneRef = useRef<HTMLDivElement | null>(null);
-  const emptyInView = useInView(emptySceneRef, { amount: 0.1 });
+  const [doneKpis, setDoneKpis] = useState<Record<string, boolean>>({});
   const [range, setRange] = useState<RangeOption>(() =>
     kpis.length <= 3 ? '3M' : kpis.length <= 6 ? '6M' : '12M'
   );
@@ -208,31 +207,27 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
       }));
   }, [financials, profile, expensesVal]);
 
-  // Real waterfall built from actual sales and expense lines
+  // Real waterfall in canonical order: Revenue, COGS, Rent, Payroll, Ops, Profit (non-zero real fields only)
   const waterfallSteps = useMemo<WaterfallStep[]>(() => {
     if (salesVal === null || expensesVal === null) return [];
-    const steps: WaterfallStep[] = [{ label: 'Sales', amount: salesVal, kind: 'start' }];
+    const steps: WaterfallStep[] = [{ label: 'Revenue', amount: salesVal, kind: 'start' }];
+    const cogs = financials.otherOperatingCosts ?? profile.otherOperatingCosts ?? 0;
     const rent = financials.monthlyRent ?? profile.monthlyRent ?? 0;
-    const staff = financials.employeeExpenses ?? profile.employeeExpenses ?? 0;
+    const payroll = financials.employeeExpenses ?? profile.employeeExpenses ?? 0;
     const marketing = financials.monthlyMarketingBudget ?? profile.monthlyMarketingBudget ?? 0;
-    const other = financials.otherOperatingCosts ?? profile.otherOperatingCosts ?? 0;
-    const itemized = [
-      { label: 'Stock & other', amount: other },
-      { label: 'Rent', amount: rent },
-      { label: 'Payroll', amount: staff },
-      { label: 'Marketing', amount: marketing },
-    ]
-      .filter((x) => x.amount > 0)
-      .sort((a, b) => b.amount - a.amount);
+    const knownSum = cogs + rent + payroll + marketing;
 
-    const itemizedSum = itemized.reduce((s, x) => s + x.amount, 0);
-    if (itemized.length > 0 && itemizedSum <= expensesVal * 1.05) {
-      for (const item of itemized) {
+    if (knownSum > 0 && knownSum <= expensesVal * 1.05) {
+      const rem = Math.max(0, expensesVal - knownSum);
+      const ops = marketing + rem;
+      const canonical = [
+        { label: 'COGS', amount: cogs },
+        { label: 'Rent', amount: rent },
+        { label: 'Payroll', amount: payroll },
+        { label: 'Ops', amount: ops },
+      ].filter((x) => x.amount > 0);
+      for (const item of canonical) {
         steps.push({ label: item.label, amount: item.amount, kind: 'subtract' });
-      }
-      const rem = expensesVal - itemizedSum;
-      if (rem > 1) {
-        steps.push({ label: 'Other', amount: rem, kind: 'subtract' });
       }
     } else if (expensesVal > 0) {
       steps.push({ label: 'Expenses', amount: expensesVal, kind: 'subtract' });
@@ -245,12 +240,15 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
   const firstName = user?.displayName?.trim().split(/\s+/)[0] || null;
   const greetingText = firstName ? `${getTimeGreeting()}, ${firstName}.` : `${getTimeGreeting()}.`;
 
+  useEffect(() => {
+    setDoneKpis({});
+  }, [profile.id, periodStamp]);
+
   // ============================================================================
   // EMPTY STATE — Centered editorial hero + storefront diorama + 3 stacked cards
   //               (Matches Stitch 03_empty_dashboard)
   // ============================================================================
   if (!hasCore) {
-    const idlePaused = !emptyInView ? 'motion-paused' : '';
     return (
       <div className="pb-8">
         <div className="max-w-2xl mx-auto text-center pt-6 sm:pt-10 pb-10 sm:pb-12 space-y-4">
@@ -258,7 +256,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
             initial={reduced ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: MOTION_DURATIONS.card, delay: 0, ease: MOTION_EASE }}
-            className="font-mono text-[11px] font-semibold uppercase tracking-[0.09em] text-[#006B5F]"
+            className="text-[11px] font-semibold uppercase tracking-[0.09em] text-[#0B7A6E]"
           >
             {profile.businessName.toUpperCase()}
           </motion.p>
@@ -266,7 +264,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
             initial={reduced ? false : { opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: MOTION_DURATIONS.large, delay: 0.06, ease: MOTION_EASE }}
-            className="font-serif text-[40px] sm:text-[52px] leading-[1.06] tracking-[-0.015em] text-[#0C1420] font-normal"
+            className="font-serif text-[40px] sm:text-[52px] leading-[1.06] tracking-[-0.015em] text-[#10131B] font-normal"
           >
             No monthly numbers yet.
           </motion.h1>
@@ -274,7 +272,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
             initial={reduced ? false : { opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: MOTION_DURATIONS.card, delay: 0.14, ease: MOTION_EASE }}
-            className="text-[15.5px] sm:text-[16px] text-[#545F6C] leading-[1.6] max-w-xl mx-auto"
+            className="text-[15.5px] sm:text-[16px] text-[#4E5A6B] leading-[1.6] max-w-xl mx-auto"
           >
             Add last month&apos;s sales and expenses to see your operating profit and one clear next
             step.
@@ -288,10 +286,10 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
             <Button
               variant="primary"
               size="lg"
-              onClick={() => onNavigatePath('/my-business/overview')}
+              onClick={() => onNavigatePath('/smart-entry')}
             >
               <BarChart3 className="w-4 h-4" strokeWidth={1.85} aria-hidden="true" />
-              <span>Add monthly numbers</span>
+              <span>Add business data</span>
             </Button>
             {onLoadSampleDemo && (
               <Button variant="secondary" size="lg" onClick={onLoadSampleDemo}>
@@ -299,24 +297,30 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
               </Button>
             )}
           </motion.div>
+          <motion.div
+            initial={reduced ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: MOTION_DURATIONS.card, delay: 0.28, ease: MOTION_EASE }}
+          >
+            <button
+              type="button"
+              onClick={() => onNavigatePath('/my-business/overview')}
+              className="text-[13px] font-medium text-[#4E5A6B] hover:text-[#0B7A6E] underline underline-offset-2 cursor-pointer"
+            >
+              Enter manually
+            </button>
+          </motion.div>
         </div>
 
         {/* Storefront illustration + 3-branch dashed teal connector + 3 stacked preview cards */}
-        <div
-          ref={emptySceneRef}
-          className="max-w-[960px] mx-auto grid grid-cols-1 lg:grid-cols-[1.08fr_84px_1fr] items-center gap-5 lg:gap-0"
-        >
+        <div className="max-w-[960px] mx-auto grid grid-cols-1 lg:grid-cols-[1.08fr_84px_1fr] items-center gap-5 lg:gap-0">
           {/* 1. Left framed isometric storefront */}
           <motion.div
             initial={reduced ? false : { opacity: 0, y: 18, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ duration: MOTION_DURATIONS.large, delay: 0.08, ease: MOTION_EASE }}
           >
-            <div
-              className={`rounded-[20px] border border-[#E2E5DF] bg-white p-3.5 ds-elevation-sm ${
-                !reduced ? `empty-idle-store ${idlePaused}` : ''
-              }`}
-            >
+            <div className="rounded-[20px] border border-[#E2E6EC] bg-white p-3.5 ds-elevation-sm">
               {!svgFailed ? (
                 <img
                   src="/images/business-insight-illustration.svg"
@@ -325,9 +329,9 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                   className="w-full aspect-[4/3] rounded-[14px] object-cover select-none block"
                 />
               ) : (
-                <div className="w-full aspect-[4/3] rounded-[14px] bg-[#F2F1EC] flex flex-col items-center justify-center text-center p-6 gap-2">
-                  <IndianRupee className="w-8 h-8 text-[#006B5F]" aria-hidden="true" />
-                  <p className="text-[14px] text-[#545F6C] max-w-xs">
+                <div className="w-full aspect-[4/3] rounded-[14px] bg-[#ECEFF3] flex flex-col items-center justify-center text-center p-6 gap-2">
+                  <IndianRupee className="w-8 h-8 text-[#0B7A6E]" aria-hidden="true" />
+                  <p className="text-[14px] text-[#4E5A6B] max-w-xs">
                     Your sales, expenses, and profit summary will appear once entered.
                   </p>
                 </div>
@@ -335,7 +339,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
             </div>
           </motion.div>
 
-          {/* 5. Center 3-branch dashed curved teal connector (desktop only, clipPath keeps dashes intact) */}
+          {/* 5. Center 3-branch dashed curved teal connector (desktop only, GPU scaleX clipPath) */}
           <div className="hidden lg:flex items-center justify-center" aria-hidden="true">
             <svg viewBox="0 0 84 260" className="w-[84px] h-[260px] overflow-visible" fill="none">
               <defs>
@@ -343,10 +347,12 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                   <motion.rect
                     x={0}
                     y={0}
+                    width={84}
                     height={260}
-                    initial={reduced ? { width: 84 } : { width: 0 }}
-                    animate={{ width: 84 }}
-                    transition={{ duration: 0.65, delay: 0.68, ease: MOTION_EASE }}
+                    style={{ transformOrigin: 'left center', transformBox: 'fill-box' }}
+                    initial={reduced ? { scaleX: 1 } : { scaleX: 0 }}
+                    animate={{ scaleX: 1 }}
+                    transition={{ duration: 0.65, delay: 0.45, ease: MOTION_EASE }}
                   />
                 </clipPath>
               </defs>
@@ -354,27 +360,28 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                 cx="14"
                 cy="130"
                 r="3.2"
-                fill="#0C1420"
+                fill="#10131B"
+                style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
                 initial={reduced ? false : { opacity: 0, scale: 0 }}
                 animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.26, delay: 0.66, ease: MOTION_EASE }}
+                transition={{ duration: 0.22, delay: 0.42, ease: MOTION_EASE }}
               />
               <g clipPath="url(#emptyConnectorReveal)">
                 <path
                   d="M 14 130 C 42 130, 42 42, 70 42"
-                  stroke="#16B8A6"
+                  stroke="#13B8A6"
                   strokeWidth="1.6"
                   strokeDasharray="3 4"
                 />
                 <path
                   d="M 14 130 L 70 130"
-                  stroke="#16B8A6"
+                  stroke="#13B8A6"
                   strokeWidth="1.6"
                   strokeDasharray="3 4"
                 />
                 <path
                   d="M 14 130 C 42 130, 42 218, 70 218"
-                  stroke="#16B8A6"
+                  stroke="#13B8A6"
                   strokeWidth="1.6"
                   strokeDasharray="3 4"
                 />
@@ -383,119 +390,116 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                 cx="70"
                 cy="42"
                 r="3.2"
-                fill="#16B8A6"
+                fill="#13B8A6"
+                style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
                 initial={reduced ? false : { opacity: 0, scale: 0 }}
                 animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.26, delay: 1.05, ease: MOTION_EASE }}
+                transition={{ duration: 0.22, delay: 0.85, ease: MOTION_EASE }}
               />
               <motion.circle
                 cx="70"
                 cy="130"
                 r="3.2"
-                fill="#16B8A6"
+                fill="#13B8A6"
+                style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
                 initial={reduced ? false : { opacity: 0, scale: 0 }}
                 animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.26, delay: 1.08, ease: MOTION_EASE }}
+                transition={{ duration: 0.22, delay: 0.88, ease: MOTION_EASE }}
               />
               <motion.circle
                 cx="70"
                 cy="218"
                 r="3.2"
-                fill="#16B8A6"
+                fill="#13B8A6"
+                style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
                 initial={reduced ? false : { opacity: 0, scale: 0 }}
                 animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.26, delay: 1.11, ease: MOTION_EASE }}
+                transition={{ duration: 0.22, delay: 0.91, ease: MOTION_EASE }}
               />
             </svg>
           </div>
 
-          {/* 2–4. Right 3 stacked clickable cards (Sales from left, Expenses from top, Profit from right) */}
+          {/* 2–4. Right 3 stacked clickable cards (play once, then rest) */}
           <div className="space-y-4">
             <motion.div
-              initial={reduced ? false : { opacity: 0, x: -24 }}
-              animate={{ opacity: 1, x: 0 }}
+              initial={reduced ? false : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: MOTION_DURATIONS.card, delay: 0.2, ease: MOTION_EASE }}
+            >
+              <button
+                type="button"
+                onClick={() => onNavigatePath('/my-business/overview')}
+                className="w-full rounded-[16px] border border-[#E2E6EC] bg-white px-5 py-4.5 ds-elevation-sm card-lifted-hover flex items-center justify-between gap-4 text-left cursor-pointer"
+              >
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <span className="w-10 h-10 rounded-[10px] bg-[#E4F6F4] text-[#0B7A6E] inline-flex items-center justify-center shrink-0">
+                    <Banknote className="w-[18px] h-[18px]" strokeWidth={1.75} aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-[15px] font-semibold text-[#10131B]">Sales</div>
+                    <div className="text-[13px] text-[#4E5A6B] truncate mt-0.5">
+                      Monthly sales, UPI &amp; cash totals
+                    </div>
+                  </div>
+                </div>
+                <span className="text-[15px] text-[#4E5A6B] tabular-nums shrink-0">
+                  ₹ — —
+                </span>
+              </button>
+            </motion.div>
+
+            <motion.div
+              initial={reduced ? false : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
               transition={{ duration: MOTION_DURATIONS.card, delay: 0.28, ease: MOTION_EASE }}
             >
-              <div className={!reduced ? `empty-idle-a ${idlePaused}` : ''}>
-                <button
-                  type="button"
-                  onClick={() => onNavigatePath('/my-business/overview')}
-                  className="w-full rounded-[16px] border border-[#E2E5DF] bg-white px-5 py-4.5 ds-elevation-sm card-lifted-hover flex items-center justify-between gap-4 text-left cursor-pointer"
-                >
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <span className="w-10 h-10 rounded-[10px] bg-[#E5F4F0] text-[#006B5F] inline-flex items-center justify-center shrink-0">
-                      <Banknote className="w-[18px] h-[18px]" strokeWidth={1.75} aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0">
-                      <div className="text-[15px] font-semibold text-[#17222D]">Sales</div>
-                      <div className="text-[13px] text-[#545F6C] truncate mt-0.5">
-                        Monthly sales, UPI &amp; cash totals
-                      </div>
+              <button
+                type="button"
+                onClick={() => onNavigatePath('/my-business/overview')}
+                className="w-full rounded-[16px] border border-[#E2E6EC] bg-white px-5 py-4.5 ds-elevation-sm card-lifted-hover flex items-center justify-between gap-4 text-left cursor-pointer"
+              >
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <span className="w-10 h-10 rounded-[10px] bg-[#FDF3E6] text-[#855210] inline-flex items-center justify-center shrink-0">
+                    <Receipt className="w-[18px] h-[18px]" strokeWidth={1.75} aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-[15px] font-semibold text-[#10131B]">Expenses</div>
+                    <div className="text-[13px] text-[#4E5A6B] truncate mt-0.5">
+                      Supplier bills, rent &amp; payroll
                     </div>
                   </div>
-                  <span className="font-mono text-[15px] text-[#545F6C] tabular-nums shrink-0">
-                    ₹ — —
-                  </span>
-                </button>
-              </div>
+                </div>
+                <span className="text-[15px] text-[#4E5A6B] tabular-nums shrink-0">
+                  ₹ — —
+                </span>
+              </button>
             </motion.div>
 
             <motion.div
-              initial={reduced ? false : { opacity: 0, y: -22 }}
+              initial={reduced ? false : { opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: MOTION_DURATIONS.card, delay: 0.42, ease: MOTION_EASE }}
+              transition={{ duration: MOTION_DURATIONS.card, delay: 0.36, ease: MOTION_EASE }}
             >
-              <div className={!reduced ? `empty-idle-b ${idlePaused}` : ''}>
-                <button
-                  type="button"
-                  onClick={() => onNavigatePath('/my-business/overview')}
-                  className="w-full rounded-[16px] border border-[#E2E5DF] bg-white px-5 py-4.5 ds-elevation-sm card-lifted-hover flex items-center justify-between gap-4 text-left cursor-pointer"
-                >
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <span className="w-10 h-10 rounded-[10px] bg-[#FFEEDF] text-[#835416] inline-flex items-center justify-center shrink-0">
-                      <Receipt className="w-[18px] h-[18px]" strokeWidth={1.75} aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0">
-                      <div className="text-[15px] font-semibold text-[#17222D]">Expenses</div>
-                      <div className="text-[13px] text-[#545F6C] truncate mt-0.5">
-                        Supplier bills, rent &amp; payroll
-                      </div>
+              <button
+                type="button"
+                onClick={() => onNavigatePath('/my-business/overview')}
+                className="w-full rounded-[16px] border border-[#25334D] bg-[#10131B] text-[#F5F6F8] px-5 py-4.5 shadow-[0_14px_30px_rgba(16,19,27,0.18)] card-lifted-hover flex items-center justify-between gap-4 text-left cursor-pointer"
+              >
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <span className="w-10 h-10 rounded-[10px] bg-[#18243A] text-[#13B8A6] inline-flex items-center justify-center shrink-0">
+                    <TrendingUp className="w-[18px] h-[18px]" strokeWidth={1.75} aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-[15px] font-semibold text-[#F5F6F8]">Profit</div>
+                    <div className="text-[13px] text-[#A7B3C4] truncate mt-0.5">
+                      Operating margin &amp; break-even
                     </div>
                   </div>
-                  <span className="font-mono text-[15px] text-[#545F6C] tabular-nums shrink-0">
-                    ₹ — —
-                  </span>
-                </button>
-              </div>
-            </motion.div>
-
-            <motion.div
-              initial={reduced ? false : { opacity: 0, x: 24 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: MOTION_DURATIONS.card, delay: 0.56, ease: MOTION_EASE }}
-            >
-              <div className={!reduced ? `empty-idle-c ${idlePaused}` : ''}>
-                <button
-                  type="button"
-                  onClick={() => onNavigatePath('/my-business/overview')}
-                  className="w-full rounded-[16px] border border-[#26313D] bg-[#0C1420] text-[#F5F6F2] px-5 py-4.5 shadow-[0_14px_30px_rgba(12,20,32,0.18)] card-lifted-hover flex items-center justify-between gap-4 text-left cursor-pointer"
-                >
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <span className="w-10 h-10 rounded-[10px] bg-[#003731] text-[#16B8A6] inline-flex items-center justify-center shrink-0">
-                      <TrendingUp className="w-[18px] h-[18px]" strokeWidth={1.75} aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0">
-                      <div className="text-[15px] font-semibold text-[#F5F6F2]">Profit</div>
-                      <div className="text-[13px] text-[#A1ACBB] truncate mt-0.5">
-                        Operating margin &amp; break-even
-                      </div>
-                    </div>
-                  </div>
-                  <span className="font-mono text-[15px] text-[#16B8A6] tabular-nums shrink-0">
-                    ₹ — —
-                  </span>
-                </button>
-              </div>
+                </div>
+                <span className="text-[15px] text-[#13B8A6] tabular-nums shrink-0">
+                  ₹ — —
+                </span>
+              </button>
             </motion.div>
           </div>
         </div>
@@ -506,6 +510,9 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
   // ============================================================================
   // POPULATED STATE — Matches Stitch 02_business_dashboard
   // ============================================================================
+  const enteredProvenance = profile.isDemo ? 'Sample data' : 'Entered by you';
+  const calcProvenance = profile.isDemo ? 'Sample · calculated' : 'Calculated';
+
   const kpiCards = [
     {
       id: 'sales',
@@ -516,9 +523,10 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
       delta: salesDelta,
       isExpense: false,
       Icon: Banknote,
-      iconColor: 'text-[#006B5F]',
+      iconColor: 'text-[#0B7A6E]',
       path: '/my-business/revenue',
-      valueTone: 'text-[#0C1420]',
+      valueTone: 'text-[#10131B]',
+      provenance: enteredProvenance,
     },
     {
       id: 'expenses',
@@ -529,9 +537,10 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
       delta: expensesDelta,
       isExpense: true,
       Icon: Receipt,
-      iconColor: 'text-[#835416]',
+      iconColor: 'text-[#855210]',
       path: '/my-business/expenses',
-      valueTone: 'text-[#0C1420]',
+      valueTone: 'text-[#10131B]',
+      provenance: enteredProvenance,
     },
     {
       id: 'profit',
@@ -542,9 +551,10 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
       delta: profitDelta,
       isExpense: false,
       Icon: TrendingUp,
-      iconColor: profitVal !== null && profitVal < 0 ? 'text-[#BA1A1A]' : 'text-[#006B5F]',
+      iconColor: profitVal !== null && profitVal < 0 ? 'text-[#B03632]' : 'text-[#0B7A6E]',
       path: '/my-business/profitability',
-      valueTone: profitVal !== null && profitVal < 0 ? 'text-[#BA1A1A]' : 'text-[#0C1420]',
+      valueTone: profitVal !== null && profitVal < 0 ? 'text-[#B03632]' : 'text-[#10131B]',
+      provenance: calcProvenance,
     },
     {
       id: 'margin',
@@ -555,9 +565,10 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
       delta: marginDelta,
       isExpense: false,
       Icon: Percent,
-      iconColor: marginVal !== null && marginVal < 0 ? 'text-[#BA1A1A]' : 'text-[#006B5F]',
+      iconColor: marginVal !== null && marginVal < 0 ? 'text-[#B03632]' : 'text-[#0B7A6E]',
       path: '/my-business/profitability',
-      valueTone: marginVal !== null && marginVal < 0 ? 'text-[#BA1A1A]' : 'text-[#0C1420]',
+      valueTone: marginVal !== null && marginVal < 0 ? 'text-[#B03632]' : 'text-[#10131B]',
+      provenance: calcProvenance,
     },
   ];
 
@@ -567,7 +578,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
     <div className="space-y-6 ds-enter text-left">
       {/* Sample banner when viewing demo */}
       {profile.isDemo && (
-        <div className="rounded-[12px] border border-[#EDD5B2] bg-[#FFEEDF] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[13.5px] text-[#835416]">
+        <div className="rounded-[12px] border border-[#F2D6B0] bg-[#FDF3E6] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[13.5px] text-[#855210]">
           <span>
             Viewing sample data for{' '}
             <strong className="font-semibold text-[#5C370A]">{profile.businessName}</strong>{' '}
@@ -577,7 +588,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
             <button
               type="button"
               onClick={() => onNavigatePath('/onboarding')}
-              className="font-semibold text-[#0C1420] underline underline-offset-2 cursor-pointer"
+              className="font-semibold text-[#10131B] underline underline-offset-2 cursor-pointer"
             >
               Enter my shop
             </button>
@@ -585,7 +596,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
               <button
                 type="button"
                 onClick={onRemoveSampleData}
-                className="text-[#835416] hover:text-[#0C1420] cursor-pointer"
+                className="text-[#855210] hover:text-[#10131B] cursor-pointer"
               >
                 Remove
               </button>
@@ -597,9 +608,9 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div className="space-y-1.5 min-w-0">
-          <h1 className="type-page text-[#0C1420]">{greetingText}</h1>
-          <p className="text-[14.5px] text-[#545F6C]">
-            Here is how <span className="font-medium text-[#17222D]">{profile.businessName}</span>{' '}
+          <h1 className="type-page text-[#10131B]">{greetingText}</h1>
+          <p className="text-[14.5px] text-[#4E5A6B]">
+            Here is how <span className="font-medium text-[#10131B]">{profile.businessName}</span>{' '}
             performed across sales, costs, and operating margin
             {latestKpi ? ` in ${latestKpi.monthLabel}` : ''}.
           </p>
@@ -610,7 +621,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
             <div
               role="group"
               aria-label="Chart period"
-              className="inline-flex p-1 rounded-[8px] bg-white border border-[#E2E5DF]"
+              className="inline-flex p-1 rounded-[8px] bg-white border border-[#E2E6EC]"
             >
               {(['3M', '6M', '12M'] as RangeOption[]).map((opt) => {
                 const on = range === opt;
@@ -620,10 +631,10 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                     type="button"
                     aria-pressed={on}
                     onClick={() => setRange(opt)}
-                    className={`font-mono text-[11px] font-medium px-2.5 py-1.5 rounded-[6px] transition-colors cursor-pointer ${
+                    className={`text-[11px] font-semibold px-2.5 py-1.5 rounded-[6px] cursor-pointer tabular-nums ${
                       on
-                        ? 'bg-[#0C1420] text-[#F5F6F2]'
-                        : 'text-[#545F6C] hover:text-[#17222D]'
+                        ? 'bg-[#10131B] text-[#F5F6F8]'
+                        : 'text-[#4E5A6B] hover:text-[#10131B]'
                     }`}
                   >
                     {opt}
@@ -643,10 +654,10 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
           <Button
             variant="primary"
             size="md"
-            onClick={() => onNavigatePath('/my-business/overview')}
+            onClick={() => onNavigatePath('/smart-entry')}
           >
             <Plus className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
-            <span>Add numbers</span>
+            <span>Add business data</span>
           </Button>
         </div>
       </div>
@@ -655,22 +666,24 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {kpiCards.map((card, idx) => {
           const { Icon, delta, isExpense } = card;
-          let pillCls = 'bg-[#EAECE6] text-[#545F6C]';
+          const hasNumeric = typeof card.numeric === 'number' && Number.isFinite(card.numeric);
+          const isDone = Boolean(reduced || !hasNumeric || doneKpis[card.id]);
+          let pillCls = 'bg-[#ECEFF3] text-[#4E5A6B]';
           if (delta) {
             if (isExpense) {
               pillCls =
                 delta.direction === 'up'
-                  ? 'bg-[#FFEEDF] text-[#835416]'
+                  ? 'bg-[#FDF3E6] text-[#855210]'
                   : delta.direction === 'down'
-                    ? 'bg-[#E5F4F0] text-[#006B5F]'
-                    : 'bg-[#EAECE6] text-[#545F6C]';
+                    ? 'bg-[#E4F6F4] text-[#0B7A6E]'
+                    : 'bg-[#ECEFF3] text-[#4E5A6B]';
             } else {
               pillCls =
                 delta.direction === 'up'
-                  ? 'bg-[#E5F4F0] text-[#006B5F]'
+                  ? 'bg-[#E4F6F4] text-[#0B7A6E]'
                   : delta.direction === 'down'
-                    ? 'bg-[#FDECEC] text-[#BA1A1A]'
-                    : 'bg-[#EAECE6] text-[#545F6C]';
+                    ? 'bg-[#FDECEC] text-[#B03632]'
+                    : 'bg-[#ECEFF3] text-[#4E5A6B]';
             }
           }
 
@@ -679,76 +692,96 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
               key={card.id}
               type="button"
               onClick={() => onNavigatePath(card.path)}
-              initial={reduced ? false : { opacity: 0, y: 16 }}
+              initial={reduced ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: MOTION_DURATIONS.card, delay: idx * 0.08, ease: MOTION_EASE }}
-              className="group rounded-[16px] border border-[#E2E5DF] bg-white p-6 ds-elevation-sm card-lifted-hover flex flex-col justify-between gap-4 text-left cursor-pointer"
+              transition={{ duration: 0.22, delay: idx * 0.04, ease: MOTION_EASE_ENTER }}
+              className="group rounded-[16px] border border-[#E2E6EC] bg-white p-6 ds-elevation-sm card-lifted-hover flex flex-col justify-between gap-3.5 text-left cursor-pointer"
             >
               <div className="flex items-center justify-between gap-2 w-full">
-                <span className="font-sans text-[11px] font-semibold tracking-[0.06em] uppercase text-[#545F6C]">
+                <span className="font-sans text-[11px] font-semibold tracking-[0.06em] uppercase text-[#4E5A6B]">
                   {card.label}
                 </span>
                 <Icon className={`w-[18px] h-[18px] shrink-0 ${card.iconColor}`} strokeWidth={1.75} aria-hidden="true" />
               </div>
 
               <div className={`type-kpi ${card.valueTone} truncate w-full`}>
-                {typeof card.numeric === 'number' && Number.isFinite(card.numeric) ? (
+                {hasNumeric ? (
                   <CountUpValue
                     value={card.numeric}
                     format={card.format}
                     sessionKey={`home-kpi-${profile.id}-${card.id}-${periodStamp}`}
-                    durationMs={750}
+                    durationMs={1000}
                     fallback={card.display}
                     animateOnChange
+                    onComplete={() =>
+                      setDoneKpis((prev) => (prev[card.id] ? prev : { ...prev, [card.id]: true }))
+                    }
                   />
                 ) : (
                   card.display
                 )}
               </div>
 
-              <div className="flex items-center gap-2 w-full min-w-0">
-                {delta ? (
-                  <>
-                    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-mono text-[11.5px] font-medium tabular-nums shrink-0 ${pillCls}`}>
-                      {delta.label}
-                    </span>
-                    {prevShortMonth && (
-                      <span className="text-[12.5px] text-[#545F6C] truncate">
-                        vs {prevShortMonth}
+              <div className="flex flex-col gap-1.5 w-full min-w-0">
+                <div className="flex items-center gap-2 min-w-0">
+                  {delta ? (
+                    <motion.div
+                      data-delta-chip={card.id}
+                      initial={reduced ? false : { opacity: 0, y: 6 }}
+                      animate={isDone ? { opacity: 1, y: 0 } : { opacity: 0, y: 6 }}
+                      transition={{ duration: 0.2, ease: MOTION_EASE_ENTER }}
+                      className="flex items-center gap-2 min-w-0"
+                    >
+                      <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold tabular-nums shrink-0 ${pillCls}`}>
+                        {delta.label}
                       </span>
-                    )}
-                  </>
-                ) : (
-                  <span className="font-mono text-[11px] text-[#545F6C]">No prior month</span>
-                )}
+                      {prevShortMonth && (
+                        <span className="text-[12px] text-[#4E5A6B] whitespace-nowrap">
+                          vs {prevShortMonth}
+                        </span>
+                      )}
+                    </motion.div>
+                  ) : (
+                    <span className="text-[11px] text-[#4E5A6B]">No prior month</span>
+                  )}
+                </div>
+                <span
+                  data-provenance={card.provenance}
+                  className="text-[10px] font-medium uppercase tracking-[0.06em] text-[#5D697A] whitespace-nowrap"
+                >
+                  {card.provenance}
+                </span>
               </div>
             </motion.button>
           );
         })}
       </div>
 
-      {/* Row 2: 8-col Revenue & Expense Trajectory + 4-col Expense Breakdown */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        <Reveal delay={0} className="lg:col-span-8 flex min-w-0">
-          <section className="w-full rounded-[16px] border border-[#E2E5DF] bg-white p-6 ds-elevation-sm flex flex-col justify-between gap-5">
+      {/* Row 2: 8-col Revenue & Expense Trajectory + 4-col Expense Breakdown (section-only Reveal) */}
+      <Reveal className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <section className="lg:col-span-8 min-w-0 w-full rounded-[16px] border border-[#E2E6EC] bg-white p-6 ds-elevation-sm flex flex-col justify-between gap-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="text-[18px] font-semibold tracking-[-0.01em] text-[#0C1420]">
+              <h2 className="text-[18px] font-semibold tracking-[-0.01em] text-[#10131B]">
                 Revenue &amp; Expense Trajectory
               </h2>
-              <p className="text-[13px] text-[#545F6C] mt-0.5">
+              <p className="text-[13px] text-[#4E5A6B] mt-0.5">
                 {trendData.length >= 2
                   ? `${visibleMonthCount}-month trailing performance`
                   : 'Monthly sales and operating cost comparison'}
+                {' · '}
+                <span data-provenance={enteredProvenance} className="text-[#5D697A]">
+                  {enteredProvenance}
+                </span>
               </p>
             </div>
-            <div className="flex items-center gap-4 text-[12.5px] text-[#545F6C]">
+            <div className="flex items-center gap-4 text-[12.5px] text-[#4E5A6B]">
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#16B8A6]" aria-hidden="true" />
+                <span className="w-2.5 h-2.5 rounded-full bg-[#13B8A6]" aria-hidden="true" />
                 Revenue
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#D49A56]" aria-hidden="true" />
+                <span className="w-3 h-[2px] border-t-2 border-dashed border-[#E7A85C] inline-block" aria-hidden="true" />
                 Expenses
               </span>
             </div>
@@ -767,11 +800,11 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
               controlledRange={range}
             />
           ) : (
-            <div className="rounded-[12px] border border-dashed border-[#D5D9D2] bg-[#F5F6F2]/70 px-6 py-14 text-center space-y-3 my-auto">
-              <p className="text-[15px] font-semibold text-[#17222D]">
+            <div className="rounded-[12px] border border-dashed border-[#CFD6E0] bg-[#F5F6F8]/70 px-6 py-14 text-center space-y-3 my-auto">
+              <p className="text-[15px] font-semibold text-[#10131B]">
                 Add a second month to see your trajectory
               </p>
-              <p className="text-[13.5px] text-[#545F6C] max-w-md mx-auto">
+              <p className="text-[13.5px] text-[#4E5A6B] max-w-md mx-auto">
                 Once two or more months are logged, sales and expense movement appears here
                 automatically.
               </p>
@@ -784,26 +817,28 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
               </Button>
             </div>
           )}
-          </section>
-        </Reveal>
+        </section>
 
-        <Reveal delay={0.08} className="lg:col-span-4 flex min-w-0">
-          <section className="w-full rounded-[16px] border border-[#E2E5DF] bg-white p-6 ds-elevation-sm flex flex-col gap-5">
+        <section className="lg:col-span-4 min-w-0 w-full rounded-[16px] border border-[#E2E6EC] bg-white p-6 ds-elevation-sm flex flex-col gap-5">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <h2 className="text-[18px] font-semibold tracking-[-0.01em] text-[#0C1420]">
+              <h2 className="text-[18px] font-semibold tracking-[-0.01em] text-[#10131B]">
                 Expense Breakdown
               </h2>
-              <p className="text-[13px] text-[#545F6C] mt-0.5 tabular-nums">
+              <p className="text-[13px] text-[#4E5A6B] mt-0.5 tabular-nums">
                 {expensesVal !== null
                   ? `Share of ${formatCurrency(expensesVal, currency)} monthly spend`
                   : 'Entered monthly cost split'}
+                {' · '}
+                <span data-provenance={enteredProvenance} className="text-[#5D697A]">
+                  {enteredProvenance}
+                </span>
               </p>
             </div>
             <button
               type="button"
               onClick={() => onNavigatePath('/my-business/expenses')}
-              className="text-[12.5px] font-medium text-[#006B5F] hover:underline cursor-pointer shrink-0 pt-0.5"
+              className="text-[12.5px] font-medium text-[#0B7A6E] hover:underline cursor-pointer shrink-0 pt-0.5"
             >
               Details
             </button>
@@ -818,29 +853,31 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
               compactLegend
             />
           </div>
-          </section>
-        </Reveal>
-      </div>
+        </section>
+      </Reveal>
 
-      {/* Row 3: 8-col Profit Movement Waterfall + 4-col WHITE Insight & DARK Action */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        <Reveal delay={0} className="lg:col-span-8 flex min-w-0">
-          <section className="w-full rounded-[16px] border border-[#E2E5DF] bg-white p-6 ds-elevation-sm flex flex-col justify-between gap-4">
+      {/* Row 3: 8-col Profit Movement Waterfall + 4-col WHITE Insight & DARK Action (section-only Reveal) */}
+      <Reveal className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <section className="lg:col-span-8 min-w-0 w-full rounded-[16px] border border-[#E2E6EC] bg-white p-6 ds-elevation-sm flex flex-col justify-between gap-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="text-[18px] font-semibold tracking-[-0.01em] text-[#0C1420]">
+              <h2 className="text-[18px] font-semibold tracking-[-0.01em] text-[#10131B]">
                 Profit Movement Waterfall
               </h2>
-              <p className="text-[13px] text-[#545F6C] mt-0.5">
-                How gross sales convert into net operating profit
+              <p className="text-[13px] text-[#4E5A6B] mt-0.5">
+                How revenue converts into net operating profit
+                {' · '}
+                <span data-provenance={calcProvenance} className="text-[#5D697A]">
+                  {calcProvenance}
+                </span>
               </p>
             </div>
             {profitVal !== null && (
               <span
-                className={`inline-flex items-center rounded-full px-3 py-1 font-mono text-[11.5px] font-semibold tabular-nums ${
+                className={`inline-flex items-center rounded-full px-3 py-1 text-[11.5px] font-semibold tabular-nums ${
                   profitVal < 0
-                    ? 'bg-[#FDECEC] text-[#BA1A1A]'
-                    : 'bg-[#E5F4F0] text-[#006B5F]'
+                    ? 'bg-[#FDECEC] text-[#B03632]'
+                    : 'bg-[#E4F6F4] text-[#0B7A6E]'
                 }`}
               >
                 Net {formatCurrencyCompact(profitVal, currency)}
@@ -856,59 +893,57 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
               hideAxis
             />
           ) : (
-            <p className="text-[14px] text-[#545F6C] py-8">
+            <p className="text-[14px] text-[#4E5A6B] py-8">
               Enter sales and expenses to generate your profit bridge.
             </p>
           )}
-          </section>
-        </Reveal>
+        </section>
 
         <div className="lg:col-span-4 flex flex-col gap-5 min-w-0">
-          {/* Top-right: WHITE Business Insight card (Stitch 02 polarity) */}
-          <Reveal delay={0.08}>
-            <section className="rounded-[16px] border border-[#E2E5DF] bg-white p-6 ds-elevation-sm space-y-2.5">
+          {/* Top-right: WHITE Business Insight card */}
+          <section className="rounded-[16px] border border-[#E2E6EC] bg-white p-6 ds-elevation-sm space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <div className="inline-flex items-center gap-1.5 font-mono text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#006B5F]">
+              <div className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#0B7A6E]">
                 <TrendingUp className="w-3.5 h-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
                 <span>BUSINESS INSIGHT</span>
               </div>
-              <span className="text-[11.5px] text-[#545F6C] truncate">{periodStamp}</span>
+              <span data-provenance={calcProvenance} className="text-[11px] text-[#5D697A] truncate">
+                {calcProvenance} · {periodStamp}
+              </span>
             </div>
-            <h3 className="text-[15.5px] font-semibold text-[#0C1420] leading-snug">
+            <h3 className="text-[15.5px] font-semibold text-[#10131B] leading-snug">
               {insightCopy.headline}
             </h3>
-            <p className="text-[13.5px] leading-[1.55] text-[#545F6C]">{insightCopy.detail}</p>
+            <p className="text-[13.5px] leading-[1.55] text-[#4E5A6B]">{insightCopy.detail}</p>
             <button
               type="button"
               onClick={() => onNavigatePath('/assistant')}
-              className="inline-flex items-center gap-1 text-[13px] font-medium text-[#006B5F] hover:underline cursor-pointer pt-1"
+              className="inline-flex items-center gap-1 text-[13px] font-medium text-[#0B7A6E] hover:underline cursor-pointer pt-1"
             >
               <span>Ask assistant</span>
               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
-            </section>
-          </Reveal>
+          </section>
 
-          {/* Bottom-right: DARK Midnight Navy Recommended Next Action card (Stitch 02 polarity) */}
-          <Reveal delay={0.16} className="flex-1 flex">
-            <section className="w-full rounded-[16px] border border-[#26313D] bg-[#0C1420] text-[#F5F6F2] p-6 shadow-[0_14px_30px_rgba(12,20,32,0.16)] flex-1 flex flex-col justify-between gap-5">
+          {/* Bottom-right: DARK Midnight Recommended Next Action card (secondary button so only 1 tactile primary per screen) */}
+          <section className="w-full rounded-[16px] border border-[#25334D] bg-[#10131B] text-[#F5F6F8] p-6 shadow-[0_14px_30px_rgba(16,19,27,0.16)] flex-1 flex flex-col justify-between gap-5">
             <div className="space-y-2.5">
-              <div className="inline-flex items-center gap-1.5 font-mono text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#D49A56]">
+              <div className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#E7A85C]">
                 <Lightbulb className="w-3.5 h-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
                 <span>RECOMMENDED NEXT ACTION</span>
               </div>
 
               {topRec ? (
                 <>
-                  <h3 className="text-[16px] font-semibold text-[#F5F6F2] leading-snug">
+                  <h3 className="text-[16px] font-semibold text-[#F5F6F8] leading-snug">
                     {topRec.title}
                   </h3>
-                  <p className="text-[13px] text-[#A1ACBB] leading-[1.55] line-clamp-3">
+                  <p className="text-[13px] text-[#A7B3C4] leading-[1.55] line-clamp-3">
                     {topRec.recommendedAction}
                   </p>
                 </>
               ) : (
-                <p className="text-[13.5px] text-[#A1ACBB] leading-[1.55]">
+                <p className="text-[13.5px] text-[#A7B3C4] leading-[1.55]">
                   Review your expenses and local competitors to pick this month&apos;s priority.
                 </p>
               )}
@@ -916,11 +951,11 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
 
             {topRec ? (
               <div className="flex items-center justify-between gap-3 pt-1">
-                <span className="font-mono text-[11px] text-[#16B8A6] leading-snug line-clamp-2 min-w-0">
+                <span className="text-[11px] font-medium text-[#13B8A6] leading-snug line-clamp-2 min-w-0">
                   {topRec.difficulty} · {topRec.timeRequired}
                 </span>
                 <Button
-                  variant="primary-bright"
+                  variant="outline-light"
                   size="sm"
                   className="shrink-0"
                   onClick={() => {
@@ -933,7 +968,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
               </div>
             ) : (
               <Button
-                variant="primary-bright"
+                variant="outline-light"
                 size="sm"
                 fullWidth
                 onClick={() => onNavigatePath('/actions')}
@@ -941,10 +976,9 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                 Open actions
               </Button>
             )}
-            </section>
-          </Reveal>
+          </section>
         </div>
-      </div>
+      </Reveal>
     </div>
   );
 };

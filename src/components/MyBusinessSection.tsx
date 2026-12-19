@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { CalendarDays, Download, Pencil, PieChart, Plus, Printer, Store, Trash2 } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
 import retailImg from '../assets/images/industry_retail_store_1797591783086.jpg';
 import restaurantImg from '../assets/images/industry_restaurant_cafe_1797591782839.jpg';
 import apparelImg from '../assets/images/industry_apparel_shop_1797591809557.jpg';
@@ -44,7 +45,7 @@ import {
   Skeleton,
   Tabs,
 } from './ds';
-import { Reveal, StaggerGroup, StaggerItem } from './motion';
+import { Reveal, StaggerGroup, StaggerItem, TabPanel } from './motion';
 
 const GrowthSimulatorPage = lazy(() =>
   import('./GrowthSimulatorPage').then((m) => ({ default: m.GrowthSimulatorPage }))
@@ -351,17 +352,31 @@ export const MyBusinessSection: React.FC<MyBusinessSectionProps> = ({
   const waterfallSteps = useMemo<WaterfallStep[]>(() => {
     const rev = financials.monthlyRevenue ?? 0;
     if (rev <= 0) return [];
-    const steps: WaterfallStep[] = [{ label: 'Sales', amount: rev, kind: 'start' }];
-    if (expenseBreakdown.length > 0) {
-      for (const row of expenseBreakdown) {
-        steps.push({ label: row.shortLabel, amount: row.amount, kind: 'subtract' });
+    const steps: WaterfallStep[] = [{ label: 'Revenue', amount: rev, kind: 'start' }];
+    const cogs = financials.otherOperatingCosts ?? profile.otherOperatingCosts ?? 0;
+    const rent = financials.monthlyRent ?? profile.monthlyRent ?? 0;
+    const payroll = financials.employeeExpenses ?? profile.employeeExpenses ?? 0;
+    const marketing = financials.monthlyMarketingBudget ?? profile.monthlyMarketingBudget ?? 0;
+    const knownSum = cogs + rent + payroll + marketing;
+
+    if (knownSum > 0 && knownSum <= totalOperatingExpenses * 1.05) {
+      const rem = Math.max(0, totalOperatingExpenses - knownSum);
+      const ops = marketing + rem;
+      const canonical = [
+        { label: 'COGS', amount: cogs },
+        { label: 'Rent', amount: rent },
+        { label: 'Payroll', amount: payroll },
+        { label: 'Ops', amount: ops },
+      ].filter((x) => x.amount > 0);
+      for (const item of canonical) {
+        steps.push({ label: item.label, amount: item.amount, kind: 'subtract' });
       }
     } else if (totalOperatingExpenses > 0) {
       steps.push({ label: 'Expenses', amount: totalOperatingExpenses, kind: 'subtract' });
     }
     steps.push({ label: 'Profit', amount: surplusAmount, kind: 'total' });
     return steps;
-  }, [financials.monthlyRevenue, expenseBreakdown, totalOperatingExpenses, surplusAmount]);
+  }, [financials, profile, totalOperatingExpenses, surplusAmount]);
 
   const expenseFindingTitle = useMemo(() => {
     if (expenseBreakdown.length === 0) return 'No cost breakdown entered yet';
@@ -566,15 +581,22 @@ export const MyBusinessSection: React.FC<MyBusinessSectionProps> = ({
       })()}
 
       <Tabs
+        idPrefix="business"
         ariaLabel="My Business sections"
         items={tabItems}
         activeId={activeTab}
         onChange={onChangeTab}
       />
 
+      <AnimatePresence mode="wait" initial={false}>
       {/* TAB 1: OVERVIEW */}
       {activeTab === 'overview' && (
-        <div className="space-y-8">
+        <TabPanel
+          key="overview"
+          id="business-panel-overview"
+          labelledBy="business-tab-overview"
+          className="space-y-8"
+        >
           <StaggerGroup stagger={0.08} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             <StaggerItem className="h-full">
               <MetricTile
@@ -861,12 +883,18 @@ export const MyBusinessSection: React.FC<MyBusinessSectionProps> = ({
             hint="Inspect your sales trend, customer count, and average bill."
             onNext={() => onChangeTab('revenue')}
           />
-        </div>
+        </TabPanel>
       )}
 
       {/* TAB 2: REVENUE */}
-      {activeTab === 'revenue' &&
-        (!hasNumbers ? (
+      {activeTab === 'revenue' && (
+        <TabPanel
+          key="revenue"
+          id="business-panel-revenue"
+          labelledBy="business-tab-revenue"
+          className="space-y-8"
+        >
+        {!hasNumbers ? (
           renderLocked('Revenue')
         ) : (
           <div className="space-y-8">
@@ -989,11 +1017,19 @@ export const MyBusinessSection: React.FC<MyBusinessSectionProps> = ({
               onNext={() => onChangeTab('expenses')}
             />
           </div>
-        ))}
+        )}
+        </TabPanel>
+      )}
 
       {/* TAB 3: EXPENSES */}
-      {activeTab === 'expenses' &&
-        (!hasNumbers ? (
+      {activeTab === 'expenses' && (
+        <TabPanel
+          key="expenses"
+          id="business-panel-expenses"
+          labelledBy="business-tab-expenses"
+          className="space-y-8"
+        >
+        {!hasNumbers ? (
           renderLocked('Expenses')
         ) : (
           <div className="space-y-8">
@@ -1149,11 +1185,19 @@ export const MyBusinessSection: React.FC<MyBusinessSectionProps> = ({
               onNext={() => onChangeTab('profitability')}
             />
           </div>
-        ))}
+        )}
+        </TabPanel>
+      )}
 
       {/* TAB 4: PROFITABILITY */}
-      {activeTab === 'profitability' &&
-        (!hasNumbers ? (
+      {activeTab === 'profitability' && (
+        <TabPanel
+          key="profitability"
+          id="business-panel-profitability"
+          labelledBy="business-tab-profitability"
+          className="space-y-8"
+        >
+        {!hasNumbers ? (
           renderLocked('Profitability')
         ) : (
           <div className="space-y-8">
@@ -1299,11 +1343,18 @@ export const MyBusinessSection: React.FC<MyBusinessSectionProps> = ({
               onNext={() => onChangeTab('health-swot')}
             />
           </div>
-        ))}
+        )}
+        </TabPanel>
+      )}
 
       {/* TAB 5: HEALTH & SWOT */}
       {activeTab === 'health-swot' && (
-        <div className="space-y-8">
+        <TabPanel
+          key="health-swot"
+          id="business-panel-health-swot"
+          labelledBy="business-tab-health-swot"
+          className="space-y-8"
+        >
           <ChartWrapper
             findingTitle={`Health score is ${healthScore.overallScore} / 100 (${healthScore.bandLabel})`}
             period={`${healthScore.dataCompletenessPct}% of fields filled · ${healthScore.confidenceLevel} confidence`}
@@ -1333,10 +1384,13 @@ export const MyBusinessSection: React.FC<MyBusinessSectionProps> = ({
                         {c.score !== null ? `${c.score} / ${c.maxScore}` : 'Left out'}
                       </span>
                     </div>
-                    <div className="h-[6px] w-full bg-[#E3E8E3] rounded-[2px] overflow-hidden">
+                    <div className="h-[6px] w-full bg-[#E2E5EB] rounded-[2px] overflow-hidden">
                       <div
-                        className="h-full rounded-[2px] transition-[width] duration-200"
-                        style={{ width: `${c.score === null ? 0 : Math.max(2, pct)}%`, backgroundColor: fill }}
+                        className="h-full w-full rounded-[2px] origin-left transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                        style={{
+                          transform: `scaleX(${c.score === null ? 0 : Math.max(2, pct) / 100})`,
+                          backgroundColor: fill,
+                        }}
                       />
                     </div>
                   </div>
@@ -1394,12 +1448,17 @@ export const MyBusinessSection: React.FC<MyBusinessSectionProps> = ({
             hint="Preview, print, or download a PDF summary for your shop."
             onNext={() => onChangeTab('reports')}
           />
-        </div>
+        </TabPanel>
       )}
 
       {/* TAB 6: REPORTS */}
       {activeTab === 'reports' && (
-        <div className="space-y-8">
+        <TabPanel
+          key="reports"
+          id="business-panel-reports"
+          labelledBy="business-tab-reports"
+          className="space-y-8"
+        >
           <article className="rounded-[16px] border border-[#E3E8E3] bg-white overflow-hidden">
             <header className="ds-stage-midnight px-6 py-8 sm:px-8 sm:py-10 text-white space-y-3">
               <div className="flex flex-wrap items-center gap-3 text-[13px] text-[#AEBBC8]">
@@ -1443,8 +1502,9 @@ export const MyBusinessSection: React.FC<MyBusinessSectionProps> = ({
             hint="See who is listed near your shop in My Market."
             onNext={() => onNavigatePath('/my-market/competitors')}
           />
-        </div>
+        </TabPanel>
       )}
+      </AnimatePresence>
 
       {/* Log a month Modal */}
       <Modal
@@ -1464,6 +1524,16 @@ export const MyBusinessSection: React.FC<MyBusinessSectionProps> = ({
         }
       >
         <form id="log-month-form" onSubmit={handleSaveMonth} className="space-y-4">
+          <button
+            type="button"
+            onClick={() => {
+              setMonthModalOpen(false);
+              onNavigatePath('/smart-entry');
+            }}
+            className="w-full rounded-[10px] border border-[#B2E7DF] bg-[#E4F6F4] px-3.5 py-2.5 text-left text-[13px] font-medium text-[#0B7A6E] hover:bg-[#D2F0EC] transition-colors cursor-pointer"
+          >
+            Prefer voice, photo, or PDF? Use Smart Entry →
+          </button>
           <Input
             label="Month label"
             required

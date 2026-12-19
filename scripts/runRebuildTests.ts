@@ -36,6 +36,15 @@ import {
   formatSignedCurrency,
   safeNumber,
 } from '../src/utils/formatters';
+import {
+  detectNonOperatingFlags,
+  mapToLocalBizCategory,
+  normalizeBalanceSheet,
+  parseIndianAmount,
+  validateSmartEntry,
+} from '../src/utils/smartEntryValidation';
+import type { FinancialLedgerEntry } from '../src/types/business';
+import type { SmartEntryCandidate } from '../src/types/smartEntry';
 
 interface TestResult {
   name: string;
@@ -724,6 +733,10 @@ test('regression: zero banned buzzwords in active UI & engine', () => {
     'src/components/website/PublicHeader.tsx',
     'src/components/website/PublicFooter.tsx',
     'src/components/website/PublicInfoPage.tsx',
+    'src/components/smart-entry/SmartEntryPage.tsx',
+    'src/components/smart-entry/VoiceRecorderPanel.tsx',
+    'src/components/smart-entry/DocumentUploadPanel.tsx',
+    'src/components/smart-entry/SmartEntryReviewScreen.tsx',
     ...fs
       .readdirSync('src/engine')
       .filter((f) => f.endsWith('.ts'))
@@ -743,6 +756,282 @@ test('regression: zero banned buzzwords in active UI & engine', () => {
     if (m) hits.push(`${rel}: ${m.join(', ')}`);
   }
   assert.deepEqual(hits, [], `Found banned buzzwords: ${hits.join('; ')}`);
+});
+
+test('smartEntry: routing parses /smart-entry cleanly', () => {
+  const parsed = parsePathname('/smart-entry');
+  assert.equal(parsed.kind, 'smart-entry');
+  assert.equal(routeToPath(parsed), '/smart-entry');
+});
+
+test('smartEntry: parseIndianAmount handles symbols, words, Hinglish, Devanagari, shorthand, and parens', () => {
+  assert.equal(parseIndianAmount('₹1,20,000'), 120000);
+  assert.equal(parseIndianAmount('one lakh twenty thousand'), 120000);
+  assert.equal(parseIndianAmount('do lakh bees hazaar'), 220000);
+  assert.equal(parseIndianAmount('पाँच हजार'), 5000);
+  assert.equal(parseIndianAmount('2.5 lakh'), 250000);
+  assert.equal(parseIndianAmount('45k'), 45000);
+  assert.equal(parseIndianAmount('(15,000)'), -15000);
+  assert.equal(parseIndianAmount('not a number'), null);
+});
+
+test('smartEntry: mapToLocalBizCategory maps LocalBiz taxonomy and flags unclear items', () => {
+  assert.equal(mapToLocalBizCategory('', 'revenue', 'Counter sales').category, 'Sales');
+  assert.equal(mapToLocalBizCategory('Kiraya', 'expense', 'Shop rent').category, 'Rent');
+  assert.equal(mapToLocalBizCategory('', 'expense', 'Staff salary April').category, 'Payroll');
+  assert.equal(mapToLocalBizCategory('', 'expense', 'Instagram ads').category, 'Marketing');
+  assert.equal(mapToLocalBizCategory('', 'expense', 'Wholesale stock purchase').category, 'Inventory / COGS');
+  assert.equal(mapToLocalBizCategory('', 'expense', 'Electricity bill').category, 'Utilities & Other');
+  const unclear = mapToLocalBizCategory('', 'expense', 'Misc payment xyz');
+  assert.equal(unclear.matchedClearly, false);
+});
+
+test('smartEntry: normalizeBalanceSheet validates equation A = L + E accurately', () => {
+  const balanced = normalizeBalanceSheet({
+    assets: [{ id: 'a1', group: 'asset', label: 'Cash', amount: 100000, confidence: 98 }],
+    liabilities: [{ id: 'l1', group: 'liability', label: 'Loan', amount: 40000, confidence: 95 }],
+    equity: [{ id: 'e1', group: 'equity', label: 'Owner Equity', amount: 60000, confidence: 95 }],
+  });
+  assert.ok(balanced);
+  assert.equal(balanced.equationBalanced, true);
+  assert.equal(balanced.equationDifference, 0);
+
+  const unbalanced = normalizeBalanceSheet({
+    assets: [{ id: 'a1', group: 'asset', label: 'Cash', amount: 100000, confidence: 98 }],
+    liabilities: [{ id: 'l1', group: 'liability', label: 'Loan', amount: 25000, confidence: 95 }],
+    equity: [{ id: 'e1', group: 'equity', label: 'Owner Equity', amount: 60000, confidence: 95 }],
+  });
+  assert.ok(unbalanced);
+  assert.equal(unbalanced.equationBalanced, false);
+  assert.equal(unbalanced.equationDifference, 15000);
+});
+
+test('smartEntry: detectNonOperatingFlags flags transfers, loans, capital, refunds', () => {
+  assert.ok(detectNonOperatingFlags('Self transfer to HDFC own account').includes('ambiguous_transfer'));
+  assert.ok(detectNonOperatingFlags('Term loan EMI principal repayment').includes('possible_loan'));
+  assert.ok(detectNonOperatingFlags('Owner capital introduced').includes('possible_owner_capital'));
+  assert.ok(detectNonOperatingFlags('UPI refund reversal').includes('refund_or_reversal'));
+});
+
+test('smartEntry: validateSmartEntry reconciles P&L, bank statement, unpaid invoices, duplicates & voice provisional flag', () => {
+  const existingLedger: FinancialLedgerEntry[] = [
+    {
+      id: 'led-existing-1',
+      businessId: 'b1',
+      date: '2026-05-10',
+      monthLabel: 'May 2026',
+      entryType: 'expense',
+      category: 'Rent',
+      costBehavior: 'Fixed',
+      amount: 45000,
+      notes: 'Shop rent Inv INV-101',
+      source: 'manual',
+    },
+  ];
+
+  // 1. P&L mismatch warning
+  const pnlRes = validateSmartEntry({
+    documentType: 'profit_loss',
+    reportingPeriod: 'May 2026',
+    documentHash: 'hash-1',
+    entries: [
+      {
+        id: 'e1',
+        date: '2026-05-01',
+        monthLabel: 'May 2026',
+        description: 'Sales',
+        entryType: 'revenue',
+        category: 'Sales',
+        incomeAmount: 100000,
+        expenseAmount: 0,
+        sourceKind: 'pdf',
+        sourceRef: 'Page 1',
+        confidence: 96,
+        confidenceBand: 'high',
+        flags: [],
+        reviewStatus: 'ready',
+        includeInImport: true,
+      },
+    ],
+    balanceSheet: null,
+    reportedTotals: { totalIncome: 120000, totalExpenses: 0, netProfitOrLoss: 120000 },
+    bankMeta: null,
+    existingLedger,
+    existingKpis: [],
+    existingDocs: [],
+  });
+  assert.ok(pnlRes.validation.issues.some((i) => i.code === 'INCOME_TOTAL_MISMATCH'));
+
+  // 2. Bank reconciliation + excluded transfer
+  const bankEntries: SmartEntryCandidate[] = [
+    {
+      id: 'b1',
+      date: '2026-05-02',
+      monthLabel: 'May 2026',
+      description: 'UPI sales settlement',
+      entryType: 'revenue',
+      category: 'Sales',
+      incomeAmount: 50000,
+      expenseAmount: 0,
+      sourceKind: 'pdf',
+      sourceRef: 'Page 1',
+      confidence: 97,
+      confidenceBand: 'high',
+      flags: [],
+      reviewStatus: 'ready',
+      includeInImport: true,
+    },
+    {
+      id: 'b2',
+      date: '2026-05-03',
+      monthLabel: 'May 2026',
+      description: 'Self transfer own account',
+      entryType: 'non_operating',
+      category: 'Utilities & Other',
+      incomeAmount: 0,
+      expenseAmount: 10000,
+      sourceKind: 'pdf',
+      sourceRef: 'Page 1',
+      confidence: 90,
+      confidenceBand: 'attention',
+      flags: ['ambiguous_transfer', 'non_operating_item'],
+      reviewStatus: 'manual_verify',
+      includeInImport: false,
+    },
+  ];
+  const bankRes = validateSmartEntry({
+    documentType: 'bank_statement',
+    reportingPeriod: 'May 2026',
+    documentHash: 'hash-bank',
+    entries: bankEntries,
+    balanceSheet: null,
+    reportedTotals: { totalIncome: null, totalExpenses: null, netProfitOrLoss: null },
+    bankMeta: {
+      accountName: 'HDFC Current',
+      openingBalance: 10000,
+      closingBalance: 50000,
+      totalCredits: 50000,
+      totalDebits: 10000,
+      reconciled: null,
+      reconciliationDifference: null,
+    },
+    existingLedger,
+    existingKpis: [],
+    existingDocs: [{ hash: 'hash-bank', fileName: 'stmt.pdf', documentType: 'bank_statement', reportingPeriod: 'May 2026', importedAt: '2026-05-31', entryCount: 2 }],
+  });
+  assert.equal(bankRes.bankMeta?.reconciled, true);
+  assert.equal(bankRes.validation.computedTotalIncome, 50000);
+  assert.equal(bankRes.validation.computedTotalExpenses, 0);
+  assert.equal(bankRes.validation.duplicateDocumentFound, true);
+  assert.ok(bankRes.validation.issues.some((i) => i.code === 'BANK_NON_OPERATING_ITEMS'));
+
+  // 3. Unpaid invoice exclusion + duplicate invoice match
+  const invRes = validateSmartEntry({
+    documentType: 'purchase_invoice',
+    reportingPeriod: 'May 2026',
+    documentHash: 'hash-inv',
+    entries: [
+      {
+        id: 'i1',
+        date: '2026-05-10',
+        monthLabel: 'May 2026',
+        description: 'Shop rent',
+        invoiceNumber: 'INV-101',
+        entryType: 'expense',
+        category: 'Rent',
+        incomeAmount: 0,
+        expenseAmount: 45000,
+        sourceKind: 'image',
+        sourceRef: 'Page 1',
+        confidence: 96,
+        confidenceBand: 'high',
+        flags: ['unpaid_invoice'],
+        reviewStatus: 'manual_verify',
+        includeInImport: true,
+      },
+    ],
+    balanceSheet: null,
+    reportedTotals: { totalIncome: null, totalExpenses: null, netProfitOrLoss: null },
+    bankMeta: null,
+    existingLedger,
+    existingKpis: [],
+    existingDocs: [],
+  });
+  assert.equal(invRes.validation.computedTotalExpenses, 0);
+  assert.equal(invRes.validation.duplicateCount, 1);
+  assert.ok(invRes.validation.issues.some((i) => i.code === 'UNPAID_INVOICE'));
+
+  // 4. Voice provisional profit flag
+  const voiceRes = validateSmartEntry({
+    documentType: 'other_financial_document',
+    reportingPeriod: 'May 2026',
+    documentHash: null,
+    isVoice: true,
+    entries: [
+      {
+        id: 'v1',
+        date: null,
+        monthLabel: 'May 2026',
+        description: 'Total sales',
+        entryType: 'revenue',
+        category: 'Sales',
+        incomeAmount: 120000,
+        expenseAmount: 0,
+        sourceKind: 'voice',
+        sourceRef: 'Voice note',
+        confidence: 95,
+        confidenceBand: 'high',
+        flags: [],
+        reviewStatus: 'ready',
+        includeInImport: true,
+      },
+      {
+        id: 'v2',
+        date: null,
+        monthLabel: 'May 2026',
+        description: 'Spent',
+        entryType: 'expense',
+        category: 'Utilities & Other',
+        incomeAmount: 0,
+        expenseAmount: 50000,
+        sourceKind: 'voice',
+        sourceRef: 'Voice note',
+        confidence: 82,
+        confidenceBand: 'attention',
+        flags: ['missing_category'],
+        reviewStatus: 'needs_attention',
+        includeInImport: true,
+      },
+    ],
+    balanceSheet: null,
+    reportedTotals: { totalIncome: null, totalExpenses: null, netProfitOrLoss: null },
+    bankMeta: null,
+    existingLedger: [],
+    existingKpis: [],
+    existingDocs: [],
+  });
+  assert.equal(voiceRes.validation.isProvisionalProfit, true);
+  assert.ok(voiceRes.validation.missingExpenseWarning);
+
+  // 5. Balance sheet notice
+  const bsRes = validateSmartEntry({
+    documentType: 'balance_sheet',
+    reportingPeriod: 'FY 2025-26',
+    documentHash: 'hash-bs',
+    entries: [],
+    balanceSheet: normalizeBalanceSheet({
+      assets: [{ id: 'a1', group: 'asset', label: 'Cash', amount: 100000, confidence: 98 }],
+      liabilities: [{ id: 'l1', group: 'liability', label: 'Loan', amount: 40000, confidence: 95 }],
+      equity: [{ id: 'e1', group: 'equity', label: 'Capital', amount: 60000, confidence: 95 }],
+    }),
+    reportedTotals: { totalIncome: null, totalExpenses: null, netProfitOrLoss: null },
+    bankMeta: null,
+    existingLedger: [],
+    existingKpis: [],
+    existingDocs: [],
+  });
+  assert.equal(bsRes.validation.computedTotalIncome, 0);
+  assert.ok(bsRes.validation.issues.some((i) => i.code === 'BALANCE_SHEET_NOTICE'));
 });
 
 const failed = results.filter((r) => !r.passed);

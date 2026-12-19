@@ -10,9 +10,21 @@ import { GoogleGenAI } from '@google/genai';
 import { SAAS_PLAN_LIST } from './src/config/plans.ts';
 import { analyzeCustomerVoice } from './src/engine/customerVoiceEngine.ts';
 import type {
+  FinancialLedgerEntry,
   IntegrationConnectionStatus,
   IntegrationHealthRecord,
+  MonthlyKpiRecord,
 } from './src/types/business.ts';
+import {
+  getSmartEntryCapabilities,
+  runSmartEntryExtraction,
+  SmartEntryServiceError,
+  transcribeSmartEntryAudio,
+} from './src/server/smartEntryExtractionService.ts';
+import type {
+  SmartEntryImportedDocRecord,
+  SmartEntrySourceKind,
+} from './src/types/smartEntry.ts';
 import {
   ADDRESS_NOT_LISTED,
   boundsToInscribedRadiusMeters,
@@ -1871,10 +1883,18 @@ async function startServer() {
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-    res.setHeader('Permissions-Policy', 'geolocation=(), camera=(), microphone=()');
+    res.setHeader('Permissions-Policy', 'geolocation=(), camera=(self), microphone=(self)');
     next();
   });
-  app.use(express.json({ limit: '1mb' }));
+  // Dedicated larger body limit strictly for Smart Entry base64 audio/image/PDF uploads; all other routes stay at 1mb.
+  app.use('/api/smart-entry', express.json({ limit: '28mb' }));
+  app.use((req, res, next) => {
+    if (req.path.startsWith('/api/smart-entry')) {
+      next();
+      return;
+    }
+    express.json({ limit: '1mb' })(req, res, next);
+  });
 
   app.get('/api/health', (_req: Request, res: Response) => {
     res.json({
@@ -3400,6 +3420,131 @@ Return JSON {"replyDraft": string}.`,
       res.json({ ok: true, replyDraft: fallbackReply, mode: 'rule-engine' });
     } catch {
       res.json({ ok: true, replyDraft: fallbackReply, mode: 'rule-engine' });
+    }
+  });
+
+  // --- Smart Entry: Voice Transcription & Multimodal Document Extraction ---
+  app.get('/api/smart-entry/capabilities', (_req: Request, res: Response) => {
+    res.json(getSmartEntryCapabilities());
+  });
+
+  app.post('/api/smart-entry/transcribe', async (req: Request, res: Response) => {
+    if (!checkRateLimit(`se-transcribe:${getClientIp(req)}`, 20, 10 * 60 * 1000)) {
+      res.status(429).json({ ok: false, code: 'RATE_LIMITED', error: 'Too many transcription requests. Please wait a few minutes.' });
+      return;
+    }
+    const auth = await verifyBearerToken(req);
+    if (auth.status === 'invalid') {
+      res.status(401).json({ ok: false, code: 'INVALID_AUTH', error: 'Invalid session token. Please sign in again.' });
+      return;
+    }
+    const body = req.body as {
+      audioBase64?: unknown;
+      mimeType?: unknown;
+      languageHint?: unknown;
+    };
+    if (typeof body?.audioBase64 !== 'string' || !body.audioBase64.trim()) {
+      res.status(400).json({ ok: false, code: 'EMPTY_AUDIO', error: 'No audio recording was received.' });
+      return;
+    }
+    try {
+      const startedAt = Date.now();
+      const result = await transcribeSmartEntryAudio({
+        base64Audio: body.audioBase64,
+        mimeType: typeof body.mimeType === 'string' ? body.mimeType : 'audio/webm',
+        languageHint: typeof body.languageHint === 'string' ? body.languageHint : undefined,
+      });
+      recordIntegrationSuccess('gemini-interactions', Date.now() - startedAt);
+      res.json({ ok: true, ...result });
+    } catch (err) {
+      if (err instanceof SmartEntryServiceError) {
+        res.status(err.status).json({ ok: false, code: err.code, error: err.message });
+        return;
+      }
+      const msg = err instanceof Error ? err.message : 'Transcription failed';
+      recordIntegrationFailure('gemini-interactions', msg, { rateLimited: msg.includes('429') });
+      res.status(502).json({
+        ok: false,
+        code: 'TRANSCRIPTION_FAILED',
+        error: 'Could not transcribe the audio recording. Please try again or type your notes directly.',
+      });
+    }
+  });
+
+  app.post('/api/smart-entry/extract', async (req: Request, res: Response) => {
+    if (!checkRateLimit(`se-extract:${getClientIp(req)}`, 25, 10 * 60 * 1000)) {
+      res.status(429).json({ ok: false, code: 'RATE_LIMITED', error: 'Too many extraction requests. Please wait a few minutes.' });
+      return;
+    }
+    const auth = await verifyBearerToken(req);
+    if (auth.status === 'invalid') {
+      res.status(401).json({ ok: false, code: 'INVALID_AUTH', error: 'Invalid session token. Please sign in again.' });
+      return;
+    }
+
+    const body = req.body as {
+      sourceKind?: unknown;
+      transcriptText?: unknown;
+      images?: Array<{ base64?: unknown; mimeType?: unknown; fileName?: unknown }>;
+      pdf?: { base64?: unknown; fileName?: unknown };
+      businessName?: unknown;
+      currencyCode?: unknown;
+      existingLedger?: FinancialLedgerEntry[];
+      existingKpis?: MonthlyKpiRecord[];
+      existingDocs?: SmartEntryImportedDocRecord[];
+    };
+
+    const sourceKind = body?.sourceKind;
+    if (sourceKind !== 'voice' && sourceKind !== 'image' && sourceKind !== 'pdf') {
+      res.status(400).json({ ok: false, code: 'INVALID_SOURCE_KIND', error: 'Invalid extraction source.' });
+      return;
+    }
+
+    const images = Array.isArray(body.images)
+      ? body.images
+          .filter((img) => img && typeof img.base64 === 'string')
+          .map((img) => ({
+            base64: String(img.base64),
+            mimeType: typeof img.mimeType === 'string' ? img.mimeType : 'image/jpeg',
+            fileName: typeof img.fileName === 'string' ? img.fileName : 'photo.jpg',
+          }))
+      : undefined;
+
+    const pdf =
+      body.pdf && typeof body.pdf.base64 === 'string'
+        ? {
+            base64: body.pdf.base64,
+            fileName: typeof body.pdf.fileName === 'string' ? body.pdf.fileName : 'statement.pdf',
+          }
+        : undefined;
+
+    try {
+      const startedAt = Date.now();
+      const extraction = await runSmartEntryExtraction({
+        sourceKind: sourceKind as SmartEntrySourceKind,
+        transcriptText: typeof body.transcriptText === 'string' ? body.transcriptText : undefined,
+        images,
+        pdf,
+        businessName: typeof body.businessName === 'string' ? body.businessName : undefined,
+        currencyCode: typeof body.currencyCode === 'string' ? body.currencyCode : 'INR',
+        existingLedger: Array.isArray(body.existingLedger) ? body.existingLedger.slice(0, 300) : [],
+        existingKpis: Array.isArray(body.existingKpis) ? body.existingKpis.slice(0, 120) : [],
+        existingDocs: Array.isArray(body.existingDocs) ? body.existingDocs.slice(0, 120) : [],
+      });
+      recordIntegrationSuccess('gemini-interactions', Date.now() - startedAt);
+      res.json({ ok: true, extraction });
+    } catch (err) {
+      if (err instanceof SmartEntryServiceError) {
+        res.status(err.status).json({ ok: false, code: err.code, error: err.message });
+        return;
+      }
+      const msg = err instanceof Error ? err.message : 'Extraction failed';
+      recordIntegrationFailure('gemini-interactions', msg, { rateLimited: msg.includes('429') });
+      res.status(502).json({
+        ok: false,
+        code: 'EXTRACTION_FAILED',
+        error: 'Could not extract financial details right now. Please retry with a clearer input.',
+      });
     }
   });
 

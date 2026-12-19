@@ -3,7 +3,6 @@ import {
   ChevronDown,
   ChevronUp,
   History,
-  Loader2,
   Plus,
   ShieldCheck,
   Sparkles,
@@ -30,8 +29,9 @@ import {
   Input,
   Modal,
   SectionHeader,
+  Skeleton,
 } from './ds';
-import { MOTION_DURATIONS, MOTION_EASE, StaggerGroup, StaggerItem } from './motion';
+import { MOTION_DURATIONS, MOTION_EASE } from './motion';
 
 interface AskLocalBizPageProps {
   profile: BusinessProfile;
@@ -328,53 +328,65 @@ export const AskLocalBizPage: React.FC<AskLocalBizPageProps> = ({
           {/* Messages */}
           <div className="space-y-4">
             {messages.length === 0 ? (
-              <div className="rounded-[16px] border border-[#E2E5DF] bg-white p-6 sm:p-7 ds-elevation-sm space-y-5">
+              <div className="rounded-[16px] border border-[#D9CCF9] bg-white p-6 sm:p-7 ds-elevation-sm space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="inline-flex items-center gap-1.5 font-mono text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#006B5F]">
-                    <Sparkles className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
+                  <div className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#5E43A6]">
+                    <Sparkles className="w-3.5 h-3.5 text-[#5E43A6]" strokeWidth={2} aria-hidden="true" />
                     <span>LOCALBIZ AI ANALYSIS</span>
                   </div>
-                  <span className="font-mono text-[11px] text-[#545F6C]">
+                  <span className="text-[11px] font-medium text-[#4E5A6B] tabular-nums">
                     {kpis.length} {kpis.length === 1 ? 'month' : 'months'} · {discovered.length} listings
                   </span>
                 </div>
                 <div className="space-y-1.5">
-                  <h2 className="text-[18px] font-semibold text-[#0C1420]">
+                  <h2 className="text-[18px] font-semibold text-[#10131B]">
                     Ready with {profile.businessName}
                     {profile.businessName.endsWith('s') ? '\u2019' : '\u2019s'} recorded numbers
                   </h2>
-                  <p className="text-[14px] text-[#545F6C] max-w-[60ch] leading-[1.6]">
+                  <p className="text-[14px] text-[#4E5A6B] max-w-[60ch] leading-[1.6]">
                     Pick a suggested question or ask your own below. All figures are read directly
                     from your workspace formulas; Google Maps review text is never included.
                   </p>
                 </div>
 
-                <StaggerGroup immediate stagger={0.08} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <StaggerItem>
-                    <div className="rounded-[12px] border border-[#E2E5DF] bg-[#F5F6F2]/75 px-4 py-3 card-lifted-hover">
-                      <div className="text-[11.5px] text-[#545F6C]">Monthly Sales</div>
-                      <div className="font-mono text-[18px] font-semibold text-[#0C1420] tabular-nums mt-1 truncate">
-                        {formatCurrency(rev, currency)}
-                      </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="rounded-[12px] border border-[#E2E6EC] bg-[#F5F6F8] px-4 py-3">
+                    <div className="text-[11.5px] text-[#4E5A6B]">Monthly Sales</div>
+                    <div className="text-[18px] font-semibold text-[#10131B] tabular-nums mt-1 truncate">
+                      {formatCurrency(rev, currency)}
                     </div>
-                  </StaggerItem>
-                  <StaggerItem>
-                    <div className="rounded-[12px] border border-[#E2E5DF] bg-[#F5F6F2]/75 px-4 py-3 card-lifted-hover">
-                      <div className="text-[11.5px] text-[#545F6C]">Operating Profit</div>
-                      <div className={`font-mono text-[18px] font-semibold tabular-nums mt-1 truncate ${profit !== null && profit < 0 ? 'text-[#BA1A1A]' : 'text-[#006B5F]'}`}>
-                        {formatCurrency(profit, currency)}
-                      </div>
+                    <div
+                      data-provenance={profile.isDemo ? 'Sample data' : 'Entered by you'}
+                      className="text-[10px] uppercase tracking-[0.06em] text-[#5D697A] mt-1"
+                    >
+                      {profile.isDemo ? 'Sample data' : 'Entered by you'}
                     </div>
-                  </StaggerItem>
-                  <StaggerItem>
-                    <div className="rounded-[12px] border border-[#E2E5DF] bg-[#F5F6F2]/75 px-4 py-3 card-lifted-hover">
-                      <div className="text-[11.5px] text-[#545F6C]">Operating Margin</div>
-                      <div className="font-mono text-[18px] font-semibold text-[#0C1420] tabular-nums mt-1">
-                        {margin !== null ? formatPercent(margin) : '—'}
-                      </div>
+                  </div>
+                  <div className="rounded-[12px] border border-[#E2E6EC] bg-[#F5F6F8] px-4 py-3">
+                    <div className="text-[11.5px] text-[#4E5A6B]">Operating Profit</div>
+                    <div className={`text-[18px] font-semibold tabular-nums mt-1 truncate ${profit !== null && profit < 0 ? 'text-[#B03632]' : 'text-[#0B7A6E]'}`}>
+                      {formatCurrency(profit, currency)}
                     </div>
-                  </StaggerItem>
-                </StaggerGroup>
+                    <div
+                      data-provenance={profile.isDemo ? 'Sample · calculated' : 'Calculated'}
+                      className="text-[10px] uppercase tracking-[0.06em] text-[#5D697A] mt-1"
+                    >
+                      {profile.isDemo ? 'Sample · calculated' : 'Calculated'}
+                    </div>
+                  </div>
+                  <div className="rounded-[12px] border border-[#E2E6EC] bg-[#F5F6F8] px-4 py-3">
+                    <div className="text-[11.5px] text-[#4E5A6B]">Operating Margin</div>
+                    <div className="text-[18px] font-semibold text-[#10131B] tabular-nums mt-1">
+                      {margin !== null ? formatPercent(margin) : '—'}
+                    </div>
+                    <div
+                      data-provenance={profile.isDemo ? 'Sample · calculated' : 'Calculated'}
+                      className="text-[10px] uppercase tracking-[0.06em] text-[#5D697A] mt-1"
+                    >
+                      {profile.isDemo ? 'Sample · calculated' : 'Calculated'}
+                    </div>
+                  </div>
+                </div>
               </div>
             ) : (
               messages.map((msg) => {
@@ -387,27 +399,31 @@ export const AskLocalBizPage: React.FC<AskLocalBizPageProps> = ({
                     key={msg.id}
                     initial={reduced ? false : { opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.35, ease: MOTION_EASE }}
+                    transition={{ duration: 0.24, ease: MOTION_EASE }}
                     className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}
                   >
                     <div
                       className={`text-left space-y-4 ${
                         isUser
-                          ? 'max-w-[min(86%,58ch)] rounded-[16px] rounded-br-[4px] bg-[#0C1420] text-[#F5F6F2] px-5 py-3.5 text-[14.5px] leading-[1.55] shadow-[0_8px_20px_rgba(12,20,32,0.12)]'
-                          : 'w-full rounded-[16px] bg-white border border-[#E2E5DF] text-[#17222D] p-6 ds-elevation-sm'
+                          ? 'max-w-[min(86%,58ch)] rounded-[16px] rounded-br-[4px] bg-[#10131B] text-[#F5F6F8] px-5 py-3.5 text-[14.5px] leading-[1.55] shadow-[0_8px_20px_rgba(16,19,27,0.12)]'
+                          : `w-full rounded-[16px] bg-white border ${isAi ? 'border-[#D9CCF9]' : 'border-[#E2E6EC]'} text-[#10131B] p-6 ds-elevation-sm`
                       }`}
                     >
                       {!isUser && (
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#006B5F]">
+                            <span
+                              className={`inline-flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] ${
+                                isAi ? 'text-[#5E43A6]' : 'text-[#0B7A6E]'
+                              }`}
+                            >
                               <Sparkles className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
                               <span>{isAi ? 'LOCALBIZ AI ANALYSIS' : 'RULE-BASED SUMMARY'}</span>
                             </span>
                             {profile.isDemo && <Badge variant="sample" />}
                           </div>
                           {msg.timestamp && (
-                            <span className="font-mono text-[11px] text-[#545F6C]">
+                            <span className="text-[11px] text-[#4E5A6B] tabular-nums">
                               {formatShortDate(msg.timestamp)}
                             </span>
                           )}
@@ -415,13 +431,10 @@ export const AskLocalBizPage: React.FC<AskLocalBizPageProps> = ({
                       )}
 
                       {!msg.content && sending ? (
-                        <div className="inline-flex items-center gap-2.5 text-[14px] text-[#545F6C]" aria-live="polite">
-                          <span className="inline-flex items-center gap-1" aria-hidden="true">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#006B5F] typing-dot" />
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#006B5F] typing-dot typing-dot-2" />
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#006B5F] typing-dot typing-dot-3" />
-                          </span>
-                          <span>Reviewing your records…</span>
+                        <div className="space-y-2.5 text-[13.5px] text-[#4E5A6B]" aria-live="polite">
+                          <Skeleton className="h-3.5 w-3/4" />
+                          <Skeleton className="h-3.5 w-1/2" />
+                          <span className="block pt-0.5 text-[12.5px] text-[#5D697A]">Reviewing your records…</span>
                         </div>
                       ) : parsed ? (
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -468,7 +481,7 @@ export const AskLocalBizPage: React.FC<AskLocalBizPageProps> = ({
                           className="pt-2 flex flex-wrap items-center justify-between gap-3"
                         >
                           <Button
-                            variant="primary"
+                            variant="secondary"
                             size="sm"
                             onClick={() => onConvertAdviceToTask(msg.content, msg.matchedTopic)}
                           >
@@ -498,7 +511,7 @@ export const AskLocalBizPage: React.FC<AskLocalBizPageProps> = ({
             }}
             className="sticky bottom-[72px] md:bottom-4 z-20 rounded-[14px] border border-[#E2E5DF] bg-white p-2 pl-4 shadow-[0_10px_28px_rgba(12,20,32,0.08)] flex items-center gap-3"
           >
-            <Sparkles className="w-4 h-4 text-[#006B5F] shrink-0" strokeWidth={1.8} aria-hidden="true" />
+            <Sparkles className="w-4 h-4 text-[#5E43A6] shrink-0" strokeWidth={1.8} aria-hidden="true" />
             <textarea
               rows={1}
               aria-label="Ask a question about your business"
@@ -512,7 +525,7 @@ export const AskLocalBizPage: React.FC<AskLocalBizPageProps> = ({
                   void sendQuestion(input);
                 }
               }}
-              className="flex-1 min-w-0 resize-none border-0 bg-transparent py-2 text-[14.5px] text-[#17222D] placeholder:text-[#545F6C]/70 focus:outline-none max-h-32 leading-[1.45] overflow-y-auto"
+              className="flex-1 min-w-0 resize-none border-0 bg-transparent py-2 text-[14.5px] text-[#10131B] placeholder:text-[#5D697A]/80 focus:outline-none max-h-32 leading-[1.45] overflow-y-auto"
             />
             <Button
               type="submit"
@@ -520,11 +533,7 @@ export const AskLocalBizPage: React.FC<AskLocalBizPageProps> = ({
               size="md"
               disabled={sending || !input.trim()}
             >
-              {sending ? (
-                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <span>Ask AI</span>
-              )}
+              <span>{sending ? 'Working…' : 'Ask AI'}</span>
             </Button>
           </form>
         </div>
@@ -541,7 +550,7 @@ export const AskLocalBizPage: React.FC<AskLocalBizPageProps> = ({
                   type="button"
                   disabled={sending}
                   onClick={() => void sendQuestion(q)}
-                  className="w-full rounded-[12px] border border-[#E2E5DF] bg-[#F5F6F2] hover:bg-[#E5F4F0]/60 hover:border-[#006B5F]/35 hover:-translate-y-[2px] p-4 text-left text-[13.5px] font-medium leading-[1.45] text-[#17222D] transition-[transform,background-color,border-color] duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer disabled:opacity-60"
+                  className="w-full rounded-[12px] border border-[#E2E6EC] bg-[#F5F6F8] hover:bg-[#F2EEFD] hover:border-[#B9A0F5]/60 hover:-translate-y-[1px] p-4 text-left text-[13.5px] font-medium leading-[1.45] text-[#10131B] transition-transform duration-[160ms] ease-[cubic-bezier(0.16,1,0.3,1)] cursor-pointer disabled:opacity-60"
                 >
                   {q}
                 </button>
@@ -549,14 +558,14 @@ export const AskLocalBizPage: React.FC<AskLocalBizPageProps> = ({
             </div>
           </div>
 
-          {/* Dark #0C1420 GROUNDED DATA CONTEXT card */}
-          <div className="rounded-[16px] border border-[#26313D] bg-[#0C1420] text-[#F5F6F2] p-5 shadow-[0_14px_30px_rgba(12,20,32,0.16)] space-y-4">
+          {/* Dark Midnight GROUNDED DATA CONTEXT card */}
+          <div className="rounded-[16px] border border-[#B9A0F5]/25 bg-[#10131B] text-[#F5F6F8] p-5 shadow-[0_14px_30px_rgba(16,19,27,0.16)] space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <p className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.09em] text-[#16B8A6]">
+              <p className="text-[10.5px] font-semibold uppercase tracking-[0.09em] text-[#B9A0F5]">
                 GROUNDED DATA CONTEXT
               </p>
               {profile.isDemo && (
-                <span className="font-mono text-[10px] uppercase tracking-[0.07em] px-2 py-0.5 rounded-full bg-[#2B1700] text-[#D49A56]">
+                <span className="text-[10px] font-semibold uppercase tracking-[0.07em] px-2 py-0.5 rounded-full bg-[#2D2010] text-[#E7A85C]">
                   Sample
                 </span>
               )}
@@ -606,8 +615,8 @@ export const AskLocalBizPage: React.FC<AskLocalBizPageProps> = ({
               )}
             </div>
 
-            <div className="rounded-[10px] bg-[#111C2B] border border-[#26313D] px-3 py-2.5 flex items-start gap-2 text-[11.5px] text-[#A1ACBB]">
-              <ShieldCheck className="w-4 h-4 text-[#16B8A6] shrink-0 mt-0.5" strokeWidth={1.75} aria-hidden="true" />
+            <div className="rounded-[10px] bg-[#18243A] border border-[#25334D] px-3 py-2.5 flex items-start gap-2 text-[11.5px] text-[#A7B3C4]">
+              <ShieldCheck className="w-4 h-4 text-[#B9A0F5] shrink-0 mt-0.5" strokeWidth={1.75} aria-hidden="true" />
               <span>Google Maps review text is never saved or passed to the assistant.</span>
             </div>
 

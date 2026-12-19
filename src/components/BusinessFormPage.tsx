@@ -5,7 +5,6 @@ import {
   ArrowRight,
   Check,
   Edit3,
-  Loader2,
   Sparkles,
 } from 'lucide-react';
 import {
@@ -1090,10 +1089,7 @@ export const BusinessFormPage: React.FC<BusinessFormPageProps> = ({
                 className="inline-flex items-center gap-2 px-6 py-2.5 text-sm font-semibold text-[#0C1420] bg-[#16B8A6] hover:bg-[#22d3be] rounded-[10px] transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-70"
               >
                 {isAnalyzing ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Running Business Intelligence Engine...</span>
-                  </>
+                  <span>Running Business Intelligence Engine…</span>
                 ) : (
                   <>
                     <Sparkles className="w-4 h-4" />

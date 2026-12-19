@@ -13,6 +13,7 @@ import {
   LogIn,
   LogOut,
   MessageSquare,
+  Mic,
   PanelLeftClose,
   PanelLeftOpen,
   Palette,
@@ -39,7 +40,7 @@ import type {
 } from '../types/business';
 import { BrandLogo } from './BrandLogo';
 import { Modal, Toast } from './ds';
-import { MOTION_EASE } from './motion';
+import { MOTION_EASE, MOTION_EASE_MOVE } from './motion';
 
 interface WorkspaceLayoutProps {
   route: ParsedRoute;
@@ -73,6 +74,7 @@ const ROUTE_TITLES: Record<ParsedRoute['kind'], string> = {
   'my-market': 'My Market',
   assistant: 'AI Assistant',
   actions: 'Growth & Actions',
+  'smart-entry': 'Smart Entry',
   settings: 'Settings',
   admin: 'Admin console',
 };
@@ -105,6 +107,7 @@ const STATIC_PAGES: SearchResultItem[] = [
   { id: 'pg-mkt-cust', group: 'Pages', title: 'My Market — Customers', subtitle: 'Logged feedback & themes', path: '/my-market/customers' },
   { id: 'pg-mkt-rep', group: 'Pages', title: 'My Market — Market Analysis', subtitle: '11-section local market report', path: '/my-market/market-analysis' },
   { id: 'pg-actions', group: 'Pages', title: 'Growth & Actions', subtitle: 'Priority steps & task tracker', path: '/actions' },
+  { id: 'pg-smart-entry', group: 'Pages', title: 'Smart Entry — Speak. Scan. Done.', subtitle: 'Voice, photo & PDF financial entry', path: '/smart-entry' },
   { id: 'pg-ai', group: 'Pages', title: 'AI Assistant', subtitle: 'Ask questions about your shop', path: '/assistant' },
   { id: 'pg-set-prof', group: 'Pages', title: 'Settings — Business profile', subtitle: 'Edit shop details & category', path: '/settings/profile' },
   { id: 'pg-set-conn', group: 'Pages', title: 'Settings — Data connections', subtitle: 'API status & freshness', path: '/settings/connections' },
@@ -395,16 +398,16 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
     .toUpperCase();
 
   return (
-    <div className="min-h-screen bg-[#F5F6F2] text-[#17222D] flex">
-      {/* Desktop & Tablet Sidebar — #0C1420 (256px / 76px collapsed) */}
+    <div className="min-h-screen bg-[#F5F6F8] text-[#10131B] flex">
+      {/* Desktop & Tablet Sidebar — #10131B (256px / 76px collapsed) */}
       <div
-        className={`hidden md:block shrink-0 bg-[#0C1420] border-r border-[#26313D]/80 transition-[width] duration-[260ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`hidden md:block shrink-0 bg-[#10131B] border-r border-[#26313D]/80 ${
           collapsed ? 'w-[76px]' : 'w-[256px]'
         }`}
       >
         <aside
           aria-label="Primary navigation"
-          className="sticky top-0 h-screen overflow-y-auto flex flex-col text-[#F5F6F2]"
+          className="sticky top-0 h-screen overflow-y-auto flex flex-col text-[#F5F6F8]"
         >
         <div
           className={`h-[64px] flex items-center border-b border-[#26313D]/80 ${
@@ -414,7 +417,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
           <button
             type="button"
             onClick={() => onNavigatePath('/home')}
-            className="cursor-pointer focus-visible:outline-2 focus-visible:outline-[#16B8A6] rounded-[10px]"
+            className="cursor-pointer focus-visible:outline-2 focus-visible:outline-[#13B8A6] rounded-[10px]"
             aria-label="Go to Home"
           >
             <BrandLogo variant="light" mode={collapsed ? 'compact' : 'full'} size="sidebar" />
@@ -424,7 +427,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
               type="button"
               onClick={() => setCollapsed(true)}
               aria-label="Collapse sidebar"
-              className="w-8 h-8 rounded-[8px] inline-flex items-center justify-center text-[#A1ACBB] hover:text-white hover:bg-[#182538] cursor-pointer transition-colors"
+              className="w-8 h-8 rounded-[8px] inline-flex items-center justify-center text-[#A1ACBB] hover:text-white hover:bg-[#18243A] cursor-pointer transition-colors"
             >
               <PanelLeftClose className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
             </button>
@@ -440,19 +443,19 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
               aria-expanded={bizMenuOpen}
               aria-haspopup="listbox"
               title={activeProfile.businessName}
-              className={`w-full rounded-[12px] border border-[#26313D] bg-[#111C2B] hover:bg-[#182538] transition-colors flex items-center gap-3 cursor-pointer ${
+              className={`w-full rounded-[12px] border border-[#26313D] bg-[#18243A] hover:bg-[#18243A] transition-colors flex items-center gap-3 cursor-pointer ${
                 collapsed ? 'justify-center p-2.5' : 'p-3.5 text-left'
               }`}
             >
               {collapsed ? (
-                <Building2 className="w-[18px] h-[18px] text-[#16B8A6] shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                <Building2 className="w-[18px] h-[18px] text-[#13B8A6] shrink-0" strokeWidth={1.75} aria-hidden="true" />
               ) : (
                 <>
                   <div className="min-w-0 flex-1">
-                    <div className="font-mono text-[10px] font-medium tracking-[0.09em] uppercase text-[#16B8A6] leading-none">
+                    <div className="font-mono text-[10px] font-medium tracking-[0.09em] uppercase text-[#13B8A6] leading-none">
                       ACTIVE STORE
                     </div>
-                    <div className="font-sans text-[14.5px] font-semibold text-[#F5F6F2] truncate leading-tight mt-1.5">
+                    <div className="font-sans text-[14.5px] font-semibold text-[#F5F6F8] truncate leading-tight mt-1.5">
                       {activeProfile.businessName}
                     </div>
                     <div className="text-[12.5px] text-[#A1ACBB] truncate mt-0.5 leading-tight">
@@ -473,7 +476,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
                   transition={{ duration: 0.16, ease: MOTION_EASE }}
                   role="listbox"
                   aria-label="Switch business"
-                  className="absolute left-3 mt-1.5 min-w-[224px] rounded-[12px] bg-[#172538] border border-[#22354A] ds-elevation-md py-1.5 z-40"
+                  className="absolute left-3 mt-1.5 min-w-[224px] rounded-[12px] bg-[#18243A] border border-[#22354A] ds-elevation-md py-1.5 z-40"
                 >
                   {savedProfiles.map((prof) => {
                     const selected = prof.id === activeProfile.id;
@@ -487,7 +490,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
                           onSelectProfile(prof.id);
                           setBizMenuOpen(false);
                         }}
-                        className="w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-2 text-[14px] text-[#F5F6F2] hover:bg-[#0C1420]/60 cursor-pointer"
+                        className="w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-2 text-[14px] text-[#F5F6F8] hover:bg-[#10131B]/60 cursor-pointer"
                       >
                         <div className="min-w-0">
                           <div className="truncate font-medium">{prof.businessName}</div>
@@ -495,7 +498,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
                             {prof.isDemo ? 'Sample data' : prof.location || prof.category}
                           </div>
                         </div>
-                        {selected && <Check className="w-4 h-4 text-[#16B8A6] shrink-0" strokeWidth={2} />}
+                        {selected && <Check className="w-4 h-4 text-[#13B8A6] shrink-0" strokeWidth={2} />}
                       </button>
                     );
                   })}
@@ -506,7 +509,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
                       setBizMenuOpen(false);
                       onCreateNew();
                     }}
-                    className="w-full px-3.5 py-2.5 text-left flex items-center gap-2 text-[14px] font-medium text-[#16B8A6] hover:bg-[#0C1420]/60 cursor-pointer"
+                    className="w-full px-3.5 py-2.5 text-left flex items-center gap-2 text-[14px] font-medium text-[#13B8A6] hover:bg-[#10131B]/60 cursor-pointer"
                   >
                     <Plus className="w-4 h-4" strokeWidth={1.9} aria-hidden="true" />
                     <span>Add a business</span>
@@ -529,30 +532,30 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
                 onClick={() => onNavigatePath(path)}
                 aria-current={active ? 'page' : undefined}
                 title={collapsed ? label : undefined}
-                className={`relative w-full h-11 rounded-[8px] flex items-center gap-3 transition-colors duration-150 cursor-pointer ${
+                className={`relative w-full h-11 rounded-[8px] flex items-center gap-3 cursor-pointer ${
                   collapsed ? 'justify-center px-2' : 'px-3 text-left'
                 } ${
                   active
-                    ? 'bg-[#182538] text-white font-medium'
-                    : 'text-[#A1ACBB] hover:text-white hover:bg-[#111C2B] font-medium'
+                    ? 'bg-[#18243A] text-white font-medium'
+                    : 'text-[#A1ACBB] hover:text-white hover:bg-[#18243A]/60 font-medium'
                 }`}
               >
                 {active && (
                   <motion.span
                     layoutId="sidebar-active-indicator"
-                    transition={{ duration: 0.26, ease: MOTION_EASE }}
-                    className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-[3px] bg-[#16B8A6]"
+                    transition={{ duration: 0.22, ease: MOTION_EASE_MOVE }}
+                    className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-[3px] bg-[#13B8A6]"
                     aria-hidden="true"
                   />
                 )}
                 <Icon
-                  className={`w-[18px] h-[18px] shrink-0 ${active ? 'text-[#16B8A6]' : 'text-[#A1ACBB]'}`}
+                  className={`w-[18px] h-[18px] shrink-0 ${active ? 'text-[#13B8A6]' : 'text-[#A1ACBB]'}`}
                   strokeWidth={1.7}
                   aria-hidden="true"
                 />
                 {!collapsed && <span className="text-[14px] truncate flex-1">{label}</span>}
                 {!collapsed && badgeCount > 0 && (
-                  <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-[#16B8A6] text-[#00201C] font-mono text-[10.5px] font-semibold tabular-nums inline-flex items-center justify-center shrink-0">
+                  <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-[#13B8A6] text-[#10131B] font-mono text-[10.5px] font-semibold tabular-nums inline-flex items-center justify-center shrink-0">
                     {badgeCount > 9 ? '9+' : badgeCount}
                   </span>
                 )}
@@ -569,7 +572,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
                 type="button"
                 onClick={() => setCollapsed(false)}
                 aria-label="Expand sidebar"
-                className="w-10 h-10 rounded-[8px] inline-flex items-center justify-center text-[#A1ACBB] hover:text-white hover:bg-[#182538] cursor-pointer transition-colors"
+                className="w-10 h-10 rounded-[8px] inline-flex items-center justify-center text-[#A1ACBB] hover:text-white hover:bg-[#18243A] cursor-pointer transition-colors"
               >
                 <PanelLeftOpen className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
               </button>
@@ -579,7 +582,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
             type="button"
             onClick={() => onNavigatePath(user ? '/settings/account' : '/signin')}
             title={user?.displayName || 'Guest owner'}
-            className={`w-full rounded-[10px] hover:bg-[#111C2B] transition-colors flex items-center gap-3 cursor-pointer ${
+            className={`w-full rounded-[10px] hover:bg-[#18243A] transition-colors flex items-center gap-3 cursor-pointer ${
               collapsed ? 'justify-center p-1.5' : 'p-1.5 text-left'
             }`}
           >
@@ -591,13 +594,13 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
                 className="w-9 h-9 rounded-full object-cover border border-[#26313D] shrink-0"
               />
             ) : (
-              <span className="w-9 h-9 rounded-full bg-[#182538] border border-[#26313D] text-[#F5F6F2] text-[13px] font-semibold inline-flex items-center justify-center shrink-0">
+              <span className="w-9 h-9 rounded-full bg-[#18243A] border border-[#26313D] text-[#F5F6F8] text-[13px] font-semibold inline-flex items-center justify-center shrink-0">
                 {userInitial}
               </span>
             )}
             {!collapsed && (
               <div className="min-w-0 flex-1">
-                <div className="text-[13.5px] font-semibold text-[#F5F6F2] truncate leading-tight">
+                <div className="text-[13.5px] font-semibold text-[#F5F6F8] truncate leading-tight">
                   {user?.displayName || 'Guest owner'}
                 </div>
                 <div className="text-[11.5px] text-[#A1ACBB] truncate mt-0.5 leading-tight">
@@ -624,7 +627,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
               <BrandLogo variant="dark" mode="compact" size="sm" />
             </button>
             <div className="flex items-center gap-2 min-w-0">
-              <span className="font-sans text-[14.5px] font-semibold text-[#17222D] truncate">
+              <span className="font-sans text-[14.5px] font-semibold text-[#10131B] truncate">
                 {ROUTE_TITLES[route.kind]}
               </span>
               {topbarStamp && (
@@ -649,7 +652,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
               type="button"
               onClick={() => setSearchOpen(true)}
               aria-label="Search workspace"
-              className="h-10 px-3 lg:w-[220px] rounded-[8px] border border-[#E2E5DF] bg-[#F5F6F2] hover:bg-[#EAECE6] hover:border-[#D5D9D2] text-[#545F6C] hover:text-[#17222D] inline-flex items-center justify-between gap-2 transition-colors cursor-pointer"
+              className="h-10 px-3 lg:w-[220px] rounded-[8px] border border-[#E2E5DF] bg-[#F5F6F8] hover:bg-[#EAECE6] hover:border-[#D5D9D2] text-[#545F6C] hover:text-[#10131B] inline-flex items-center justify-between gap-2 transition-colors cursor-pointer"
             >
               <span className="inline-flex items-center gap-2 min-w-0">
                 <Search className="w-4 h-4 shrink-0 text-[#545F6C]" strokeWidth={1.75} aria-hidden="true" />
@@ -674,12 +677,12 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
                     ? `Notifications (${notifications.length})`
                     : 'Notifications'
                 }
-                className="relative w-10 h-10 rounded-[8px] border border-[#E2E5DF] bg-white hover:bg-[#F5F6F2] text-[#545F6C] hover:text-[#17222D] inline-flex items-center justify-center transition-colors cursor-pointer"
+                className="relative w-10 h-10 rounded-[8px] border border-[#E2E5DF] bg-white hover:bg-[#F5F6F8] text-[#545F6C] hover:text-[#10131B] inline-flex items-center justify-center transition-colors cursor-pointer"
               >
                 <Bell className="w-[17px] h-[17px]" strokeWidth={1.75} aria-hidden="true" />
                 {notifications.length > 0 && (
                   <span
-                    className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#0C1420] text-[#F5F6F2] font-mono text-[10px] font-semibold ds-num inline-flex items-center justify-center"
+                    className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#10131B] text-[#F5F6F8] font-mono text-[10px] font-semibold ds-num inline-flex items-center justify-center"
                     aria-hidden="true"
                   >
                     {notifications.length}
@@ -699,7 +702,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
                     className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-[14px] bg-white border border-[#E3E8E3] ds-elevation-md overflow-hidden z-50"
                   >
                     <div className="px-4 py-3 border-b border-[#E3E8E3] flex items-center justify-between gap-2">
-                      <span className="font-sans text-[14px] font-semibold text-[#17222D]">
+                      <span className="font-sans text-[14px] font-semibold text-[#10131B]">
                         Notifications
                       </span>
                       {notifications.length > 0 && (
@@ -711,7 +714,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
                               ...notifications.map((n) => n.id),
                             ])
                           }
-                          className="text-[11.5px] font-medium text-[#0C7A6E] hover:underline cursor-pointer"
+                          className="text-[11.5px] font-medium text-[#0B7A6E] hover:underline cursor-pointer"
                         >
                           Clear all
                         </button>
@@ -719,9 +722,9 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
                     </div>
                     {notifications.length === 0 ? (
                       <div className="px-4 py-6 text-left flex items-start gap-3">
-                        <CheckCircle2 className="w-4 h-4 text-[#0C7A6E] shrink-0 mt-0.5" strokeWidth={1.75} />
+                        <CheckCircle2 className="w-4 h-4 text-[#0B7A6E] shrink-0 mt-0.5" strokeWidth={1.75} />
                         <div>
-                          <div className="text-[13.5px] font-medium text-[#0C1420]">All caught up</div>
+                          <div className="text-[13.5px] font-medium text-[#10131B]">All caught up</div>
                           <div className="text-[12px] text-[#566374] mt-0.5">
                             No open alerts or delayed tasks in this workspace.
                           </div>
@@ -737,7 +740,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
                                 setNotifOpen(false);
                                 onNavigatePath(n.path);
                               }}
-                              className="w-full px-4 py-3 text-left hover:bg-[#F5F6F2] flex items-start gap-2.5 transition-colors cursor-pointer"
+                              className="w-full px-4 py-3 text-left hover:bg-[#F5F6F8] flex items-start gap-2.5 transition-colors cursor-pointer"
                             >
                               <AlertTriangle
                                 className={`w-4 h-4 shrink-0 mt-0.5 ${
@@ -745,13 +748,13 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
                                     ? 'text-[#9F3C38]'
                                     : n.tone === 'warning'
                                       ? 'text-[#8F5A16]'
-                                      : 'text-[#0C7A6E]'
+                                      : 'text-[#0B7A6E]'
                                 }`}
                                 strokeWidth={1.75}
                                 aria-hidden="true"
                               />
                               <div className="min-w-0">
-                                <div className="text-[13px] font-semibold text-[#0C1420] leading-[1.35]">
+                                <div className="text-[13px] font-semibold text-[#10131B] leading-[1.35]">
                                   {n.title}
                                 </div>
                                 <div className="text-[12px] text-[#566374] leading-[1.4] mt-0.5 line-clamp-2">
@@ -773,7 +776,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
               type="button"
               onClick={() => onToggleLocale(locale === 'en' ? 'hi' : 'en')}
               aria-label={locale === 'en' ? 'Switch language to Hindi' : 'Switch language to English'}
-              className="h-10 px-3 rounded-[8px] border border-[#E2E5DF] bg-white text-[12.5px] font-semibold text-[#17222D] hover:bg-[#F5F6F2] cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+              className="h-10 px-3 rounded-[8px] border border-[#E2E5DF] bg-white text-[12.5px] font-semibold text-[#10131B] hover:bg-[#F5F6F8] cursor-pointer whitespace-nowrap shrink-0 transition-colors"
             >
               {locale === 'en' ? 'हिं' : 'EN'}
             </button>
@@ -788,12 +791,12 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
                 }}
                 aria-expanded={profileMenuOpen}
                 aria-haspopup="menu"
-                className="h-10 pl-1.5 pr-3 rounded-full border border-[#E2E5DF] bg-white hover:bg-[#F5F6F2] flex items-center gap-2 cursor-pointer transition-colors"
+                className="h-10 pl-1.5 pr-3 rounded-full border border-[#E2E5DF] bg-white hover:bg-[#F5F6F8] flex items-center gap-2 cursor-pointer transition-colors"
               >
-                <span className="w-7 h-7 rounded-full bg-[#0C1420] text-[#F5F6F2] text-[12px] font-semibold inline-flex items-center justify-center shrink-0">
+                <span className="w-7 h-7 rounded-full bg-[#10131B] text-[#F5F6F8] text-[12px] font-semibold inline-flex items-center justify-center shrink-0">
                   {userInitial}
                 </span>
-                <span className="hidden sm:inline text-[13px] font-medium text-[#17222D] max-w-[140px] truncate">
+                <span className="hidden sm:inline text-[13px] font-medium text-[#10131B] max-w-[140px] truncate">
                   {user?.displayName || activeProfile?.businessName || 'Menu'}
                 </span>
                 <ChevronDown className="w-3.5 h-3.5 text-[#545F6C]" strokeWidth={1.75} aria-hidden="true" />
@@ -811,7 +814,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
                     className="absolute right-0 mt-2 w-64 rounded-[14px] bg-white border border-[#E3E8E3] ds-elevation-md py-1.5 z-50"
                   >
                     <div className="px-4 py-2.5 border-b border-[#E3E8E3] text-left">
-                      <div className="text-[14px] font-semibold text-[#17222D] truncate">
+                      <div className="text-[14px] font-semibold text-[#10131B] truncate">
                         {user?.displayName || 'Guest workspace'}
                       </div>
                       <div className="text-[12.5px] text-[#566374] truncate">
@@ -831,11 +834,11 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
                               onSelectProfile(prof.id);
                               setProfileMenuOpen(false);
                             }}
-                            className="w-full px-3.5 py-1.5 text-left text-[13.5px] text-[#17222D] hover:bg-[#F5F6F2] flex items-center justify-between gap-2 cursor-pointer"
+                            className="w-full px-3.5 py-1.5 text-left text-[13.5px] text-[#10131B] hover:bg-[#F5F6F8] flex items-center justify-between gap-2 cursor-pointer"
                           >
                             <span className="truncate">{prof.businessName}</span>
                             {prof.id === activeProfile?.id && (
-                              <Check className="w-4 h-4 text-[#0C7A6E] shrink-0" strokeWidth={2} />
+                              <Check className="w-4 h-4 text-[#0B7A6E] shrink-0" strokeWidth={2} />
                             )}
                           </button>
                         ))}
@@ -844,6 +847,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
 
                     <div className="py-1">
                       {[
+                        { label: 'Smart Entry (Speak / Scan)', path: '/smart-entry', Icon: Mic },
                         { label: 'Actions & tasks', path: '/actions', Icon: CheckSquare },
                         { label: t.nav.profile, path: '/settings/profile', Icon: Building2 },
                         { label: t.nav.dataConnections, path: '/settings/connections', Icon: Plug },
@@ -860,7 +864,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
                             setProfileMenuOpen(false);
                             onNavigatePath(path);
                           }}
-                          className="w-full px-3.5 py-2 text-left text-[13.5px] text-[#17222D] hover:bg-[#F5F6F2] flex items-center gap-2.5 cursor-pointer"
+                          className="w-full px-3.5 py-2 text-left text-[13.5px] text-[#10131B] hover:bg-[#F5F6F8] flex items-center gap-2.5 cursor-pointer"
                         >
                           <Icon className="w-4 h-4 text-[#566374]" strokeWidth={1.75} aria-hidden="true" />
                           <span>{label}</span>
@@ -874,7 +878,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
                             setProfileMenuOpen(false);
                             onNavigatePath('/admin');
                           }}
-                          className="w-full px-3.5 py-2 text-left text-[13.5px] text-[#17222D] hover:bg-[#F5F6F2] flex items-center gap-2.5 cursor-pointer"
+                          className="w-full px-3.5 py-2 text-left text-[13.5px] text-[#10131B] hover:bg-[#F5F6F8] flex items-center gap-2.5 cursor-pointer"
                         >
                           <Shield className="w-4 h-4 text-[#566374]" strokeWidth={1.75} aria-hidden="true" />
                           <span>Admin console</span>
@@ -904,7 +908,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
                             setProfileMenuOpen(false);
                             onNavigatePath('/signin');
                           }}
-                          className="w-full px-3.5 py-2 text-left text-[13.5px] text-[#0C7A6E] font-medium hover:bg-[#EDFAF7] flex items-center gap-2.5 cursor-pointer"
+                          className="w-full px-3.5 py-2 text-left text-[13.5px] text-[#0B7A6E] font-medium hover:bg-[#EDFAF7] flex items-center gap-2.5 cursor-pointer"
                         >
                           <LogIn className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
                           <span>{t.nav.signIn}</span>
@@ -927,7 +931,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
       {/* Mobile Bottom Navigation — 4 primary destinations (<768px) */}
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0C1420] border-t border-white/[0.08] grid grid-cols-4 h-[58px] no-print"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#10131B] border-t border-white/[0.08] grid grid-cols-4 h-[58px] no-print"
       >
         {navItems.map(({ id, mobileLabel, path, Icon }) => {
           const active = activeSection === id;
@@ -938,11 +942,11 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
               onClick={() => onNavigatePath(path)}
               aria-current={active ? 'page' : undefined}
               className={`relative flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors ${
-                active ? 'text-[#16B8A6]' : 'text-[#A6B2BE]'
+                active ? 'text-[#13B8A6]' : 'text-[#A6B2BE]'
               }`}
             >
               {active && (
-                <span className="absolute top-0 inset-x-5 h-[2px] rounded-b bg-[#16B8A6]" aria-hidden="true" />
+                <span className="absolute top-0 inset-x-5 h-[2px] rounded-b bg-[#13B8A6]" aria-hidden="true" />
               )}
               <Icon className="w-[19px] h-[19px]" strokeWidth={1.7} aria-hidden="true" />
               <span className="text-[11px] font-medium leading-none truncate max-w-[76px]">
@@ -973,7 +977,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Jump to a page, competitor, task, recommendation, or remark…"
-              className="w-full h-12 pl-10 pr-3.5 rounded-[10px] border border-[#E3E8E3] bg-white text-[15px] text-[#17222D] placeholder:text-[#929CA5] focus:outline-none focus:ring-2 focus:ring-[#16B8A6]/30 focus:border-[#109889]"
+              className="w-full h-12 pl-10 pr-3.5 rounded-[10px] border border-[#E3E8E3] bg-white text-[15px] text-[#10131B] placeholder:text-[#929CA5] focus:outline-none focus:ring-2 focus:ring-[#13B8A6]/30 focus:border-[#109889]"
             />
           </div>
 
@@ -991,10 +995,10 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
                       setSearchOpen(false);
                       onNavigatePath(item.path);
                     }}
-                    className="w-full px-3.5 py-2.5 text-left hover:bg-[#F5F6F2] flex items-center justify-between gap-3 cursor-pointer"
+                    className="w-full px-3.5 py-2.5 text-left hover:bg-[#F5F6F8] flex items-center justify-between gap-3 cursor-pointer"
                   >
                     <div className="min-w-0">
-                      <div className="text-[13.5px] font-medium text-[#0C1420] truncate">
+                      <div className="text-[13.5px] font-medium text-[#10131B] truncate">
                         {item.title}
                       </div>
                       <div className="text-[11.5px] text-[#566374] truncate">

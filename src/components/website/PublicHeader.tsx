@@ -68,8 +68,8 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
     <header
       className={`sticky top-0 z-40 border-b ${
         isDark
-          ? 'bg-[#0C1420]/[0.96] border-[#26313D]/80 text-[#F5F6F2]'
-          : 'bg-white border-[#E2E5DF] text-[#17222D]'
+          ? 'bg-[#10131B]/[0.96] border-[#26313D]/80 text-[#F5F6F8]'
+          : 'bg-white border-[#E2E5EB] text-[#10131B]'
       }`}
     >
       <div className="max-w-[1280px] mx-auto px-5 sm:px-7 lg:px-9 h-[72px] flex items-center justify-between gap-6">
@@ -88,8 +88,8 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
               key={item.label}
               type="button"
               onClick={() => handleLinkClick(item)}
-              className={`nav-link-underline text-[14px] font-medium whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer ${
-                isDark ? 'text-[#A1ACBB] hover:text-[#F5F6F2]' : 'text-[#545F6C] hover:text-[#17222D]'
+              className={`nav-link-underline text-[14px] font-medium whitespace-nowrap shrink-0 cursor-pointer ${
+                isDark ? 'text-[#A1ACBB] hover:text-[#F5F6F8]' : 'text-[#545F6C] hover:text-[#10131B]'
               }`}
             >
               {item.label}
@@ -102,8 +102,8 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
             <button
               type="button"
               onClick={() => go('/signin', 'signin')}
-              className={`text-[14px] font-medium whitespace-nowrap transition-colors duration-150 cursor-pointer ${
-                isDark ? 'text-[#A1ACBB] hover:text-[#F5F6F2]' : 'text-[#545F6C] hover:text-[#17222D]'
+              className={`text-[14px] font-medium whitespace-nowrap cursor-pointer ${
+                isDark ? 'text-[#A1ACBB] hover:text-[#F5F6F8]' : 'text-[#545F6C] hover:text-[#10131B]'
               }`}
             >
               Sign in
@@ -112,10 +112,10 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
           <button
             type="button"
             onClick={handlePrimary}
-            className={`h-10 px-4.5 rounded-[8px] text-[14px] font-semibold whitespace-nowrap cursor-pointer transition-[transform,background-color,box-shadow] duration-[160ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-[2px] active:scale-[0.98] ${
+            className={`h-10 px-4.5 rounded-[8px] text-[14px] font-semibold whitespace-nowrap cursor-pointer transition-transform duration-[160ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-[1px] active:scale-[0.98] ${
               isDark
-                ? 'bg-[#16B8A6] text-[#00201C] hover:bg-[#1BC4B1] hover:shadow-[0_8px_22px_rgba(22,184,166,0.28)]'
-                : 'bg-[#006B5F] text-white hover:bg-[#00584E]'
+                ? 'bg-[#13B8A6] text-[#10131B] hover:bg-[#19C7B4]'
+                : 'bg-[#0B7A6E] text-white hover:bg-[#085A51]'
             }`}
           >
             Open workspace
@@ -142,12 +142,12 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
       <AnimatePresence>
         {mobileOpen && (
           <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.22, ease: MOTION_EASE }}
-            className={`lg:hidden overflow-hidden border-t ${
-              isDark ? 'border-white/[0.08] bg-[#0C1420]' : 'border-[#E3E8E3] bg-white'
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.2, ease: MOTION_EASE }}
+            className={`lg:hidden border-t ${
+              isDark ? 'border-white/[0.08] bg-[#10131B]' : 'border-[#E2E5EB] bg-white'
             }`}
           >
             <div className="px-5 py-4 space-y-1.5">
@@ -157,7 +157,7 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
                   type="button"
                   onClick={() => handleLinkClick(item)}
                   className={`block w-full text-left px-3 py-3 rounded-[10px] text-[15.5px] font-medium cursor-pointer ${
-                    isDark ? 'text-[#F5F6F2] hover:bg-white/[0.07]' : 'text-[#17222D] hover:bg-[#F5F6F2]'
+                    isDark ? 'text-[#F5F6F8] hover:bg-white/[0.07]' : 'text-[#10131B] hover:bg-[#F5F6F8]'
                   }`}
                 >
                   {item.label}
@@ -165,7 +165,7 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
               ))}
               <div
                 className={`pt-3 mt-2 border-t flex flex-col gap-2.5 ${
-                  isDark ? 'border-white/[0.08]' : 'border-[#E3E8E3]'
+                  isDark ? 'border-white/[0.08]' : 'border-[#E2E5EB]'
                 }`}
               >
                 {!isAuthenticated && (
@@ -174,8 +174,8 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
                     onClick={() => go('/signin', 'signin')}
                     className={`h-11 w-full rounded-[10px] border text-[15px] font-medium cursor-pointer ${
                       isDark
-                        ? 'border-[#3A4654] text-[#F5F6F2] hover:bg-white/[0.06]'
-                        : 'border-[#E3E8E3] text-[#17222D] hover:bg-[#EEF1EE]'
+                        ? 'border-[#3A4654] text-[#F5F6F8] hover:bg-white/[0.06]'
+                        : 'border-[#E2E5EB] text-[#10131B] hover:bg-[#EEF1F4]'
                     }`}
                   >
                     Sign in
@@ -185,7 +185,7 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
                   type="button"
                   onClick={handlePrimary}
                   className={`h-11 w-full rounded-[8px] text-[14.5px] font-semibold cursor-pointer ${
-                    isDark ? 'bg-[#16B8A6] text-[#00201C]' : 'bg-[#006B5F] text-white'
+                    isDark ? 'bg-[#13B8A6] text-[#10131B]' : 'bg-[#0B7A6E] text-white'
                   }`}
                 >
                   Open workspace

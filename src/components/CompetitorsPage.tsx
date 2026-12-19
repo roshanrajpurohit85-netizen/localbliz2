@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronDown,
   ChevronRight,
@@ -37,11 +37,12 @@ import {
   Drawer,
   EmptyState,
   ErrorState,
+  FilterChip,
   Input,
   Select,
   Skeleton,
 } from './ds';
-import { MOTION_DURATIONS, MOTION_EASE, Reveal } from './motion';
+import { MOTION_DURATIONS, MOTION_EASE } from './motion';
 
 interface CompetitorsPageProps {
   profile: BusinessProfile;
@@ -137,6 +138,11 @@ export const CompetitorsPage: React.FC<CompetitorsPageProps> = ({
   const [manualOfferings, setManualOfferings] = useState('');
   const [manualPrice, setManualPrice] = useState<'Budget' | 'Mid-Range' | 'Premium'>('Mid-Range');
   const [manualNotes, setManualNotes] = useState('');
+  const [pendingFilters, setPendingFilters] = useState<string[]>([]);
+  const [appliedFilters, setAppliedFilters] = useState<string[]>([]);
+  const [listDimmed, setListDimmed] = useState(false);
+  const [filterAnimKey, setFilterAnimKey] = useState<string | undefined>(undefined);
+  const filterTimerRef = useRef<number | null>(null);
 
   const selectedId = controlledSelectedId !== undefined ? controlledSelectedId : internalSelectedId;
   const setSelectedId = (id: string | null) => {
@@ -172,6 +178,84 @@ export const CompetitorsPage: React.FC<CompetitorsPageProps> = ({
             : 'normal';
 
   const summaryStats = useMemo(() => summarizeInAreaCompetitors(inArea), [inArea]);
+
+  useEffect(() => {
+    if (filterTimerRef.current !== null) {
+      window.clearTimeout(filterTimerRef.current);
+      filterTimerRef.current = null;
+    }
+    setPendingFilters([]);
+    setAppliedFilters([]);
+    setListDimmed(false);
+    setFilterAnimKey(undefined);
+    return () => {
+      if (filterTimerRef.current !== null) {
+        window.clearTimeout(filterTimerRef.current);
+      }
+    };
+  }, [searchedAt, profile.id]);
+
+  const filterChips = useMemo(() => {
+    if (inArea.length < 2) return [];
+    const defs: Array<{ id: string; label: string; test: (c: DiscoveredCompetitor) => boolean }> = [
+      { id: 'rated-4', label: 'Rated 4.0+', test: (c) => c.publicRating !== null && c.publicRating >= 4 },
+      { id: 'has-site', label: 'Has website', test: (c) => Boolean(c.websiteUrl) },
+      { id: 'within-2km', label: 'Within 2 km', test: (c) => c.distanceKm !== null && c.distanceKm <= 2 },
+      { id: 'direct', label: 'Direct', test: (c) => c.competitorType === 'direct' },
+    ];
+    const seenPrices = new Set<string>();
+    for (const c of inArea) {
+      const p = (c.pricePositioning || '').trim();
+      if (p && p !== 'Not publicly available' && !seenPrices.has(p)) {
+        seenPrices.add(p);
+        defs.push({ id: `price:${p}`, label: p, test: (row) => (row.pricePositioning || '').trim() === p });
+      }
+    }
+    return defs
+      .map((d) => ({ ...d, count: inArea.filter(d.test).length }))
+      .filter((d) => d.count > 0 && d.count < inArea.length);
+  }, [inArea]);
+
+  const applyFilterChange = (next: string[]) => {
+    setPendingFilters(next);
+    if (filterTimerRef.current !== null) {
+      window.clearTimeout(filterTimerRef.current);
+      filterTimerRef.current = null;
+    }
+    if (reduced) {
+      setAppliedFilters(next);
+      setListDimmed(false);
+      return;
+    }
+    setListDimmed(true);
+    filterTimerRef.current = window.setTimeout(() => {
+      setAppliedFilters(next);
+      setFilterAnimKey(`f-${Date.now()}`);
+      setListDimmed(false);
+      filterTimerRef.current = null;
+    }, 140);
+  };
+
+  const toggleFilterChip = (id: string) => {
+    const next = pendingFilters.includes(id)
+      ? pendingFilters.filter((x) => x !== id)
+      : [...pendingFilters, id];
+    applyFilterChange(next);
+  };
+
+  const filteredInArea = useMemo(() => {
+    if (appliedFilters.length === 0) return inArea;
+    return inArea.filter((row) =>
+      appliedFilters.every((fid) => {
+        if (fid === 'rated-4') return row.publicRating !== null && row.publicRating >= 4;
+        if (fid === 'has-site') return Boolean(row.websiteUrl);
+        if (fid === 'within-2km') return row.distanceKm !== null && row.distanceKm <= 2;
+        if (fid === 'direct') return row.competitorType === 'direct';
+        if (fid.startsWith('price:')) return (row.pricePositioning || '').trim() === fid.slice(6);
+        return true;
+      })
+    );
+  }, [inArea, appliedFilters]);
 
   const selectedCompetitor = useMemo(
     () =>
@@ -289,7 +373,7 @@ export const CompetitorsPage: React.FC<CompetitorsPageProps> = ({
       {/* Search form — rounded white card matching Stitch 05_my_market */}
       <form
         onSubmit={handleSubmit}
-        className="rounded-[16px] border border-[#E2E5DF] bg-white p-5 ds-elevation-sm grid grid-cols-1 md:grid-cols-12 gap-3 items-end"
+        className="rounded-[16px] border border-[#E2E6EC] bg-white p-5 ds-elevation-sm grid grid-cols-1 md:grid-cols-12 gap-3 items-end"
       >
         <Input
           wrapperClassName="md:col-span-3"
@@ -494,41 +578,49 @@ export const CompetitorsPage: React.FC<CompetitorsPageProps> = ({
 
               {/* Explicit derived metrics with exact sample basis */}
               {inArea.length > 0 && (
-                <div className="pt-3 border-t border-[#E3E8E3] grid grid-cols-3 gap-4">
-                  <div>
-                    <div className="type-label text-[#566374]">Average rating</div>
-                    <div className="text-[22px] font-medium text-[#0C1420] tabular-nums mt-0.5">
-                      {summaryStats.avgRating !== null ? `${summaryStats.avgRating.toFixed(1)} / 5` : '—'}
+                <div className="pt-3 border-t border-[#E2E6EC] space-y-2">
+                  <div className="grid grid-cols-3 gap-4">
+                    <div>
+                      <div className="type-label text-[#4E5A6B]">Average rating</div>
+                      <div className="text-[22px] font-semibold text-[#10131B] tabular-nums mt-0.5">
+                        {summaryStats.avgRating !== null ? `${summaryStats.avgRating.toFixed(1)} / 5` : '—'}
+                      </div>
+                      <div className="text-[12px] text-[#4E5A6B] tabular-nums">
+                        {summaryStats.ratedCount > 0
+                          ? `Across ${summaryStats.ratedCount} rated in-area`
+                          : 'No ratings listed'}
+                      </div>
                     </div>
-                    <div className="text-[12px] text-[#566374] tabular-nums">
-                      {summaryStats.ratedCount > 0
-                        ? `Across ${summaryStats.ratedCount} rated in-area`
-                        : 'No ratings listed'}
+                    <div>
+                      <div className="type-label text-[#4E5A6B]">Reviews</div>
+                      <div className="text-[22px] font-semibold text-[#10131B] tabular-nums mt-0.5">
+                        {summaryStats.ratedCount > 0
+                          ? summaryStats.totalReviews.toLocaleString('en-IN')
+                          : '—'}
+                      </div>
+                      <div className="text-[12px] text-[#4E5A6B]">In-area total</div>
+                    </div>
+                    <div>
+                      <div className="type-label text-[#4E5A6B]">With website</div>
+                      <div className="text-[22px] font-semibold text-[#10131B] tabular-nums mt-0.5">
+                        {summaryStats.websiteCount} / {summaryStats.total}
+                      </div>
+                      <div className="text-[12px] text-[#4E5A6B] tabular-nums">
+                        {summaryStats.noWebsiteCount} without
+                      </div>
                     </div>
                   </div>
-                  <div>
-                    <div className="type-label text-[#566374]">Reviews</div>
-                    <div className="text-[22px] font-medium text-[#0C1420] tabular-nums mt-0.5">
-                      {summaryStats.ratedCount > 0
-                        ? summaryStats.totalReviews.toLocaleString('en-IN')
-                        : '—'}
-                    </div>
-                    <div className="text-[12px] text-[#566374]">In-area total</div>
-                  </div>
-                  <div>
-                    <div className="type-label text-[#566374]">With website</div>
-                    <div className="text-[22px] font-medium text-[#0C1420] tabular-nums mt-0.5">
-                      {summaryStats.websiteCount} / {summaryStats.total}
-                    </div>
-                    <div className="text-[12px] text-[#566374] tabular-nums">
-                      {summaryStats.noWebsiteCount} without
-                    </div>
-                  </div>
+                  <p
+                    data-provenance={profile.isDemo ? 'Sample data · in-area only' : `${providerLabel} · in-area only`}
+                    className="text-[11px] uppercase tracking-[0.06em] text-[#5D697A]"
+                  >
+                    {profile.isDemo ? 'Sample data · in-area only' : `${providerLabel} · in-area only`}
+                  </p>
                 </div>
               )}
             </div>
 
-            <Reveal delay={0.08} className="lg:col-span-7">
+            <div className="lg:col-span-7">
               <GoogleCompetitorMap
                 apiKey={mapsApiKey}
                 center={resolved?.center ?? null}
@@ -537,11 +629,18 @@ export const CompetitorsPage: React.FC<CompetitorsPageProps> = ({
                 radiusMeters={activeRadius}
                 areaLabel={resolved?.name || queryInput}
                 competitors={inArea}
+                outsideCompetitors={outsideArea}
+                searchKey={`${searchedAt || resolved?.placeId || 'init'}-${inArea.length}`}
+                zeroResultMessage={
+                  resolved
+                    ? `No ${categoryInput.toLowerCase()} listings found inside ${resolved.name}.`
+                    : undefined
+                }
                 selectedId={selectedId}
                 onSelectCompetitor={(c) => setSelectedId(c.id)}
                 heightClass="h-[260px]"
               />
-            </Reveal>
+            </div>
           </div>
 
           {/* Zero-result state */}
@@ -567,18 +666,71 @@ export const CompetitorsPage: React.FC<CompetitorsPageProps> = ({
           {inArea.length > 0 && (
             <section className="space-y-3">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h3 className="type-section text-[#0C1420]">
+                <h3 className="type-section text-[#10131B]">
                   In-area listings ({inArea.length})
                 </h3>
-                <span className="text-[13px] text-[#566374]">
+                <span className="text-[13px] text-[#4E5A6B]">
                   Only businesses inside {resolved?.name || 'the searched boundary'} are counted.
                 </span>
               </div>
 
+              {filterChips.length > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter in-area listings">
+                    {filterChips.map((chip) => (
+                      <FilterChip
+                        key={chip.id}
+                        label={chip.label}
+                        count={chip.count}
+                        active={pendingFilters.includes(chip.id)}
+                        onClick={() => toggleFilterChip(chip.id)}
+                      />
+                    ))}
+                    <AnimatePresence initial={false}>
+                      {pendingFilters.length > 0 && (
+                        <motion.button
+                          key="clear-filters"
+                          type="button"
+                          initial={reduced ? { opacity: 1 } : { opacity: 0, scale: 0.9 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
+                          transition={{ duration: 0.16, ease: MOTION_EASE }}
+                          onClick={() => applyFilterChange([])}
+                          className="h-8 px-2.5 text-[12.5px] font-medium text-[#4E5A6B] hover:text-[#10131B] underline underline-offset-4 cursor-pointer"
+                        >
+                          Clear
+                        </motion.button>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                  <p
+                    data-filter-summary="true"
+                    aria-live="polite"
+                    className="text-[13px] font-medium text-[#4E5A6B] tabular-nums"
+                  >
+                    {filteredInArea.length} {filteredInArea.length === 1 ? 'result' : 'results'} in{' '}
+                    {resolved?.name || 'area'}
+                    {appliedFilters.length > 0 ? ` (filtered from ${inArea.length})` : ''}
+                  </p>
+                </div>
+              )}
+
+              {filteredInArea.length === 0 && appliedFilters.length > 0 ? (
+                <EmptyState
+                  title="No listings match the selected filters."
+                  description={`None of the ${inArea.length} in-area listings in ${
+                    resolved?.name || 'this area'
+                  } match all active filters.`}
+                  actionLabel="Clear filters"
+                  onAction={() => applyFilterChange([])}
+                />
+              ) : (
               <DataTable
                 caption={`In-area ${categoryInput.toLowerCase()} listings`}
-                rows={inArea}
+                rows={filteredInArea}
                 rowKey={(c) => c.id}
+                dimmed={listDimmed}
+                animateRowsKey={filterAnimKey}
                 onRowClick={(c) => setSelectedId(c.id)}
                 selectedRowKey={selectedId ?? undefined}
                 columns={[
@@ -687,6 +839,7 @@ export const CompetitorsPage: React.FC<CompetitorsPageProps> = ({
                   },
                 ]}
               />
+              )}
             </section>
           )}
 
@@ -717,36 +870,32 @@ export const CompetitorsPage: React.FC<CompetitorsPageProps> = ({
               <AnimatePresence initial={false}>
                 {showOutside && (
                   <motion.div
-                    initial={reduced ? false : { opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    exit={{ opacity: 0, height: 0 }}
+                    initial={reduced ? false : { opacity: 0, y: -6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={reduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
                     transition={{ duration: MOTION_DURATIONS.normal, ease: MOTION_EASE }}
-                    className="overflow-hidden"
                   >
-                    <div className="bg-[#F5F6F2] border border-dashed border-[#D4DCD6] rounded-[10px] divide-y divide-[#E3E8E3]">
-                      {outsideArea.map((c, idx) => (
-                        <motion.div
+                    <div className="bg-[#F5F6F8] border border-dashed border-[#9AA5B4] rounded-[10px] divide-y divide-dashed divide-[#CFD6E0] opacity-85">
+                      {outsideArea.map((c) => (
+                        <div
                           key={c.id}
-                          initial={reduced ? false : { opacity: 0, y: 10 }}
-                          whileInView={{ opacity: 1, y: 0 }}
-                          viewport={{ once: true, amount: 0.1 }}
-                          transition={{
-                            duration: 0.45,
-                            delay: Math.min(idx, 6) * 0.05,
-                            ease: MOTION_EASE,
-                          }}
-                          className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[13px] transition-colors duration-[160ms] hover:bg-white/75"
+                          className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[13px] hover:bg-white/70"
                         >
-                          <div className="min-w-0">
-                            <div className="font-medium text-[#17222D] truncate">{c.name}</div>
-                            <div className="text-[12.5px] text-[#566374] truncate">
+                          <div className="min-w-0 space-y-0.5">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-medium text-[#4E5A6B] truncate">{c.name}</span>
+                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10.5px] font-medium border border-dashed border-[#9AA5B4] text-[#4E5A6B] bg-white/70">
+                                Outside area
+                              </span>
+                            </div>
+                            <div className="text-[12.5px] text-[#5D697A] truncate">
                               {c.detectedArea || (c.addressUnavailable ? ADDRESS_NOT_LISTED : c.location)}
                               {c.dropReason
                                 ? ` · ${DROP_REASON_LABELS[c.dropReason as DropReason] || c.dropReason}`
                                 : ''}
                             </div>
                           </div>
-                          <div className="flex items-center gap-4 shrink-0 tabular-nums text-[#566374]">
+                          <div className="flex items-center gap-4 shrink-0 tabular-nums text-[#5D697A]">
                             <span>{c.distanceKm !== null ? `${c.distanceKm.toFixed(1)} km` : '—'}</span>
                             <span>{c.publicRating !== null ? `${c.publicRating.toFixed(1)} / 5` : '—'}</span>
                             {c.googleMapsUri && (
@@ -754,13 +903,13 @@ export const CompetitorsPage: React.FC<CompetitorsPageProps> = ({
                                 href={c.googleMapsUri}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="text-[#006B5F] hover:underline font-medium"
+                                className="text-[#0B7A6E] hover:underline font-medium"
                               >
                                 Map
                               </a>
                             )}
                           </div>
-                        </motion.div>
+                        </div>
                       ))}
                     </div>
                   </motion.div>
@@ -790,27 +939,19 @@ export const CompetitorsPage: React.FC<CompetitorsPageProps> = ({
 
         {profile.competitors.length > 0 && (
           <div className="divide-y divide-[#E3E8E3] border-t border-b border-[#E3E8E3]">
-            {profile.competitors.map((comp, idx) => (
-              <motion.div
+            {profile.competitors.map((comp) => (
+              <div
                 key={comp.id}
-                initial={reduced ? false : { opacity: 0, y: 10 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.1 }}
-                transition={{
-                  duration: 0.45,
-                  delay: Math.min(idx, 6) * 0.05,
-                  ease: MOTION_EASE,
-                }}
-                className="group py-3 px-2 -mx-2 rounded-[8px] flex items-center justify-between gap-4 text-[13.5px] transition-colors duration-[160ms] hover:bg-[#F5F6F2]/80"
+                className="group py-3 px-2 -mx-2 rounded-[8px] flex items-center justify-between gap-4 text-[13.5px] hover:bg-[#F5F6F8]/80"
               >
                 <div className="min-w-0">
-                  <div className="font-medium text-[#0C1420] group-hover:text-[#006B5F] transition-colors duration-[160ms]">
+                  <div className="font-medium text-[#10131B] group-hover:text-[#0B7A6E]">
                     {comp.name}
                     {comp.isHypothetical ? (
-                      <span className="ml-2 text-[12px] font-normal text-[#566374]">Sample</span>
+                      <span className="ml-2 text-[12px] font-normal text-[#4E5A6B]">Sample</span>
                     ) : null}
                   </div>
-                  <div className="text-[12.5px] text-[#566374] truncate">
+                  <div className="text-[12.5px] text-[#4E5A6B] truncate">
                     {comp.offerings} · {comp.priceRange}
                     {comp.strengths ? ` · ${comp.strengths}` : ''}
                   </div>
@@ -821,11 +962,11 @@ export const CompetitorsPage: React.FC<CompetitorsPageProps> = ({
                     onUpdateCompetitors(profile.competitors.filter((x) => x.id !== comp.id))
                   }
                   aria-label={`Remove ${comp.name}`}
-                  className="text-[#566374] hover:text-[#9F3C38] transition-colors duration-[160ms] cursor-pointer shrink-0"
+                  className="text-[#4E5A6B] hover:text-[#B03632] cursor-pointer shrink-0"
                 >
                   <Trash2 className="w-4 h-4" strokeWidth={1.5} aria-hidden="true" />
                 </button>
-              </motion.div>
+              </div>
             ))}
           </div>
         )}

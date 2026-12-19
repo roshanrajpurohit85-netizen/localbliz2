@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useState } from 'react';
 import { Download, LogOut, Shield, Trash2 } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
 import { useAuth } from '../contexts/AuthContext';
 import { SettingsTab } from '../routing/routes';
 import type { AppPage, BusinessProfile } from '../types/business';
@@ -13,6 +14,7 @@ import {
   Skeleton,
   Tabs,
 } from './ds';
+import { TabPanel } from './motion';
 
 const BusinessFormPage = lazy(() =>
   import('./BusinessFormPage').then((m) => ({ default: m.BusinessFormPage }))
@@ -115,6 +117,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
       />
 
       <Tabs
+        idPrefix="settings"
         ariaLabel="Settings tabs"
         activeId={activeTab}
         onChange={onChangeTab}
@@ -127,7 +130,9 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
         ]}
       />
 
+      <AnimatePresence mode="wait" initial={false}>
       {activeTab === 'profile' && (
+        <TabPanel key="profile" id="settings-panel-profile" labelledBy="settings-tab-profile">
         <Suspense fallback={<Skeleton className="h-96 w-full" />}>
           {activeProfile ? (
             <BusinessFormPage
@@ -138,7 +143,7 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
             />
           ) : (
             <Card padding="md">
-              <p className="text-[14px] text-[#566374]">
+              <p className="text-[14px] text-[#4E5A6B]">
                 No business profile yet. Start setup to add your shop.
               </p>
               <div className="pt-3">
@@ -149,15 +154,19 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
             </Card>
           )}
         </Suspense>
+        </TabPanel>
       )}
 
       {activeTab === 'connections' && (
+        <TabPanel key="connections" id="settings-panel-connections" labelledBy="settings-tab-connections">
         <Suspense fallback={<Skeleton className="h-64 w-full" />}>
           <DataConnectionsPage embedded />
         </Suspense>
+        </TabPanel>
       )}
 
       {activeTab === 'notifications' && (
+        <TabPanel key="notifications" id="settings-panel-notifications" labelledBy="settings-tab-notifications">
         <Card padding="md" className="space-y-4 max-w-2xl">
           <div className="space-y-1">
             <h2 className="text-[16px] font-semibold text-[#0C1420]">In-app alert preferences</h2>
@@ -206,9 +215,11 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
             ))}
           </div>
         </Card>
+        </TabPanel>
       )}
 
       {activeTab === 'security' && (
+        <TabPanel key="security" id="settings-panel-security" labelledBy="settings-tab-security">
         <div className="space-y-4 max-w-2xl">
           <Card padding="md" className="space-y-3">
             <div className="flex items-center justify-between gap-2">
@@ -251,9 +262,11 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
             </ul>
           </Card>
         </div>
+        </TabPanel>
       )}
 
       {activeTab === 'account' && (
+        <TabPanel key="account" id="settings-panel-account" labelledBy="settings-tab-account">
         <div className="space-y-6">
           <Card padding="md" className="space-y-4">
             <h2 className="text-[16px] font-semibold text-[#0C1420]">Your data controls</h2>
@@ -287,7 +300,9 @@ export const SettingsSection: React.FC<SettingsSectionProps> = ({
             />
           </Suspense>
         </div>
+        </TabPanel>
       )}
+      </AnimatePresence>
 
       <Modal
         open={deleteAllOpen}

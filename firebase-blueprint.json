@@ -159,7 +159,7 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "eventName", "page", "createdAt"]
-    }
+    },
     "FinancialLedgerEntry": {
       "title": "FinancialLedgerEntry",
       "description": "Itemized revenue or expense ledger record belonging to a business workspace.",
@@ -173,7 +173,7 @@
         "entryType": { "type": "string", "enum": ["revenue", "expense"] },
         "category": { "type": "string", "maxLength": 60 },
         "amount": { "type": "number" },
-        "source": { "type": "string", "enum": ["manual", "csv"] },
+        "source": { "type": "string", "enum": ["manual", "csv", "smart-entry"] },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
